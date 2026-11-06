@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-worker-pool-drain-fix",
+  "finding": "F014-WR-01",
+  "status": "AUTHOR_PENDING_QA",
+  "scope": "Private ownPool drain and close idempotence only; no RLS/types/driver/admission/protocol change.",
+  "provenance": {
+    "summary": "docs/qa/014-worker-probe-diagnostic.md",
+    "evidence": {
+      "path": "docs/qa/evidence/014-worker-probe-diagnostic.json",
+      "sha256": "2cca30f38e047e51276c74804e3077e06df1d5e7a882de25e98d0a624c7979ca"
+    },
+    "reusedCause": "One previous installed diagnostic completed seven case bodies with zero CASE_FAIL. Earlier empty client generations permanently resolved socketsClosed; end returned total0/waiting0 with one tracked client, producing two assertions. closeAll retried end and failed with PG_POOL_END_TWICE before CLOSED. No new reproduction or overlay was executed here.",
+    "historicalResults": "QA19072cf8/aab2:979 full,60 focal,lint0,build58,exact four/23+11/emissions/real READY IPC are prior observations, not validation of this delta. Diagnostic is not full consumer/RLS approval."
+  },
+  "implementation": {
+    "realHelper": "createWorkerPoolClose is a private test-support export, self-contained and injected verbatim via Function.prototype.toString.call into the actual worker before ownPool; deterministic unit fixtures call this same helper",
+    "tracking": "Register connect/remove/error listeners at pool creation. Only deletion of a known tracked client can notify the waiter. No empty latch exists during pre-close connection generations",
+    "waiter": "After the sole pool.end fulfills, inspect the current tracked set. If nonempty, create one current-close waiter; late last-client remove resolves it. A pre-close remove or unknown-client remove cannot satisfy it",
+    "promiseIdentity": "The returned non-async close function caches one Promise before end can run, using Promise.resolve().then. Concurrent, serial and reentrant calls share it. Rejections, including opaque end failures and assertion failures, stay cached with identical reason; no second end or clean retry",
+    "assertions": "Retain equal(totalCount,0),equal(waitingCount,0),equal(trackedClients,0),equal(errors,0), using original assert.equal supplied by ownPool",
+    "ownership": "Only after all assertions succeed does the existing pools.delete(resource) callback run. Failure leaves the resource in the set; closeAll receives the same cached rejection instead of ending it again. No fake CLOSED or swallowed error",
+    "boundary": "No wait sleep, timer, polling, timeout substitution, allowExitOnIdle, callback registry, public package API or new framework. Pool options and closeAll body unchanged."
+  },
+  "contraproofs": [
+    {
+      "name": "F014-WR-01: real pool close ignores an old empty generation and outsider remove, then waits for the last current client",
+      "status": "NOT_RUN",
+      "cases": "connectA/removeA before close, then connectB; end resolves with total0/waiting0 while B is tracked; close remains pending and owned; outsider remove cannot complete it; removeB permits success; concurrent and post-success calls share the same Promise/endCalls1"
+    },
+    {
+      "name": "F014-WR-01: zero-client close shares one Promise and calls end only once before and after success",
+      "status": "NOT_RUN",
+      "cases": "Initially empty pool, concurrent/serial close identity, endCalls1 and successful-drain callback exactly once"
+    },
+    {
+      "name": "F014-WR-01: end rejection keeps its opaque identity and failed resource without a second end or clean retry",
+      "status": "NOT_RUN",
+      "cases": "Opaque end rejection, shared Promise, exact rejection identity before/after later client removal, failed resource still retained, endCalls1"
+    },
+    {
+      "name": "F014-WR-01: total, waiting and error assertions stay fail-closed and cache the same rejection after counter repair",
+      "status": "NOT_RUN",
+      "cases": "Nonzero total, nonzero waiting and pool error event each reject; counter repair and subsequent close cannot turn failure into success; assertion reason identity/owned resource/endCalls1 preserved"
+    }
+  ],
+  "fixtureMechanism": "Small EventEmitter subclass supplies pg-compatible on/end/counter port and explicit deferred end outcomes only. It contains no client tracking, drain decisions or sender/worker model. Tests use finite Promise handoff points and explicit events, no sleeps/timers/poll loops. All test code remains unexecuted by the author.",
+  "sourceManifest": [
+    {"path":"packages/tenancy/tests/support/installed-consumer.ts","beforeSha256":"9fe47ebed94ab54b1e4fbd16b69daa1dbf830cfe53b3627cef1b7ab0ad3ad51d","afterSha256":"5210cb2bec37fc89569ea8a578bc39b20858509891f621b3524d4b37e5d0238d","bytes":273393,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/package-content.test.ts","beforeSha256":"8fa53a9895a809b181bcfe8514707d022ebdc3d01bf92bc6cbc2c2373d36e22a","afterSha256":"5b0f28f8e0d563819b26dc8962a2f21f79813e5f8c7a1739b9b8e2711f2fd142","bytes":158102,"baselineReconstruction":"MATCH"}
+  ],
+  "reversibleEdits": {
+    "purpose": "Review/provenance only: no checkout rollback or full old source duplication",
+    "recipe": "Require sourceManifest.afterSha256. Apply matching edits in stored order, once each; remove-between excludes end. Require reconstructed UTF8 SHA256=beforeSha256. Reconstruction performed only in memory.",
+    "edits": [
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"remove-between","start":"/** Private pool drain boundary;","end":"function workerSource("},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":"    Function.prototype.toString.call(createWorkerPoolClose),\n","beforeUtf8":""},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":" const resource={p,close:createWorkerPoolClose(p,assert.equal,()=>pools.delete(resource))};","beforeUtf8":" const clients=new Set();let errors=0,socketsDone;const socketsClosed=new Promise(resolve=>{socketsDone=resolve;});\n p.on('error',()=>errors++);p.on('connect',c=>clients.add(c));p.on('remove',c=>{clients.delete(c);if(clients.size===0)socketsDone();});\n const resource={p,async close(){await p.end();if(clients.size===0)socketsDone();await socketsClosed;assert.equal(p.totalCount,0);assert.equal(p.waitingCount,0);assert.equal(clients.size,0);assert.equal(errors,0);pools.delete(resource);}};"},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"replace-once","afterUtf8":"import { EventEmitter } from 'node:events';\n","beforeUtf8":""},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"replace-once","afterUtf8":"createExecutionControl, createWorkerPoolClose, decodeLaunchProof","beforeUtf8":"createExecutionControl, decodeLaunchProof"},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"remove-between","start":"/** Event source/pg port only:","end":"function workingWorker("}
+    ]
+  },
+  "preserved": [
+    "M4/contextual015-017,23+11 negatives, TS2551/TS2741 exact codes, assertions/tokens/restoration and rigorous flags",
+    "Existing upstream exact-four admission, pins, manifests, locks, base configs and CI metadata",
+    "Primary+cleanup helpers, canonical READY URL helper and async sender, original guard/protocol/phases/case IDs/SQL/deadlines",
+    "Validator deb80031 untouched; all src/framework/fixture/archive/AGENTS/ledger/story files outside allowlist untouched",
+    "Original Pool construction options, probe scenario bodies and closeAll body byte-for-byte unchanged"
+  ],
+  "authorValidation": {
+    "method": "Read full diagnostic Markdown, verify exact before hashes and evidence SHA256; inspect helper/wiring/assertions, invert authorized deltas in memory, serialize/read back JSON/Markdown and calculate hashes only",
+    "baselineReconstruction": "Both exact provided before hashes recovered; no other source deltas present",
+    "compiler": "NOT_RUN",
+    "lint": "NOT_RUN",
+    "typecheck": "NOT_RUN",
+    "tests": "NOT_RUN",
+    "build": "NOT_RUN",
+    "pack": "NOT_RUN",
+    "install": "NOT_RUN",
+    "database": "NOT_RUN",
+    "workerRuntime": "NOT_RUN",
+    "nodeProductImports": 0,
+    "subagents": 0,
+    "selfApproval": false
+  },
+  "executionRecord": [
+    {"id":"S1","reason":"Reuse proved diagnostic2cca and accepted19072/aab2/c1d7 context; read full MD and confirm two before hashes"},
+    {"id":"A1","reason":"One integrated minimal helper/wiring patch and four deterministic real-helper regressions; no product execution"},
+    {"id":"S2","reason":"Static source readback, exact in-memory inverse hash checks, evidence SHA256 and final report serialization/readback; no failed collection, retry, polling or gate repetition"}
+  ],
+  "cleanup": {"scope":"this authoring front only","createdTemporaryResources":0,"createdProductProcessGroups":0,"createdDatabaseResources":0,"createdSockets":0,"ownedResiduals":0,"verification":"No pool/event fixture/worker/helper/test or resource-acquiring product process was executed. Only the two authorized sources and two new reports were written. Historical diagnostic resources/evidence were not modified or swept."},
+  "documentation": {"externalApiChange":"Only documented pg Pool on(connect/remove/error)/end/counters and Node EventEmitter, plus existing Promise primitives","reused":"Principal's grounded-docs https://node-postgres.com/apis/pool consultation for pg8.23.1/pg-pool3.14.0 and prior Node26 events/fs/IPC/test documentation. No new API or dependency research required; pool.end fulfillment is not assumed to prove all remove events already fired."},
+  "memory": {"consulted":true,"reused":"2cca/19072/aab2/c1d7/ADR0010/M4/6125 task continuity and current-project pool/drain memory query; no new policy or durable page"},
+  "nextOwner": "Principal and independent QA: validate the new helper regressions/gates and real installed worker PROBES_DONE/CLOSED/consumer/example. This delivery proves only authored deltas and static provenance, not type/RLS PASS or a candidate. Stop AUTHOR_PENDING_QA."
+}

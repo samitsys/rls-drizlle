@@ -1,0 +1,92 @@
+schema: 1
+story: '007'
+gate: PASS
+status_reason: >-
+  A entrega 007 atende aos AC1–6 documentais: pin RC exato autorizado,
+  propostas e histórico coerentes, preservação delimitada e gates isolados comprovados.
+  A supersessão posterior pelo ADR 0005 é reconhecida, sem aprovar 008 ou G3/G4/G5.
+reviewer: 'Quinn (@qa), GPT-6.1 Sol — execução independente do autor'
+implementation_author: '@architect'
+gate_author: '@qa'
+reviewed_revision: 'sha256:2bcac39c05641b634da8b03ebf258798f66c4daf5d754bebb38ca2953fb61f22'
+revision_basis:
+  path: docs/stories/007-drizzle-rc5-target.md
+  algorithm: SHA-256
+  encoding: 'Bytes integrais finais do arquivo, sem normalização'
+  moment: 'Após File List, QA Results, Status e Change Log de QA'
+  author_of_final_edits: '@qa'
+  reproduction: 'shasum -a 256 docs/stories/007-drizzle-rc5-target.md'
+input_revision: 'sha256:90df591cc8dc447440e661acd245d0d5c4b9d03bd0cab9912d8f9d194a6c6bcc'
+updated: '2026-11-04T18:56:33Z'
+report: docs/qa/007-drizzle-rc5-target-review.md
+top_issues: []
+waiver:
+  active: false
+  scope: 'Este gate documental não usa waiver de QA; não altera o waiver parcial de G3 do ADR 0005.'
+lifecycle:
+  before: InReview
+  after: Done
+  change_log_version: 1.1.1
+  owner: '@qa'
+acceptance_criteria:
+  AC1: 'PASS documental — pin exato, prerelease, desenvolvimento/integração e invariantes preservados'
+  AC2: 'PASS no snapshot 007 — ADR 0004 e G3 então BLOCKED; supersessão posterior delimitada'
+  AC3: 'PASS documental — RQB v2/factory/generics baseados em 006, históricos preservados'
+  AC4: 'PASS — sem adoção executável; core/manifests/lock/exports/deps/website intactos'
+  AC5: 'PASS delimitado — links/fences/hashes/fontes e exits globais concorrentes explícitos'
+  AC6: 'PASS para execução isolada identificada — quatro gates exit 0, 179 testes; QA independente'
+evidence:
+  author_documentation:
+    path: docs/implementation/evidence/007-documentation-validation.json
+    sha256: 5c2b6db84f32b2ad1ae40528870e05f4dfdc3b87abedbbf6a07e23147e5f9ee3
+  author_gates:
+    path: docs/implementation/evidence/007-gates.json
+    sha256: b03ec7bf7de2f8567ebec8fe56f29221c424f63ef2092beb4d1033a2b3b569c6
+  input_hashes: 'Tabela completa no relatório: sete documentos atuais, snapshot 007, story inicial e fontes pertinentes.'
+  original_local_links: 68
+  current_local_links_before_qa_edits: 75
+  markdown_files_checked: 8
+  fragment_links_in_those_inputs: 0
+  snapshot_hashes_006_checked: 89
+  historical_individual_hashes_checked: 13
+  isolated_copy_input_count: 448
+  isolated_copy_manifest_sha256: 064adf4974a79284912ddde31b16733848e18238a91ce677f74042af98fa1bd1
+  tooling_file_count: 691
+  tooling_manifest_sha256: e75e04a4f4229e36ef4baebea55986c156cca8cd9ab6682fbd185c01244d0475
+  pertinent_inputs_still_equal: '30/32 atuais; dois planos diferem só nas pontes posteriores do waiver'
+  preexisting_protected_still_equal: '1908/1909; state de orquestração 007 mudou após a entrega, fora dos inputs executáveis'
+  author_global_audits: 'exit 1 às 18:44 e 18:46 UTC; adições concorrentes preservadas, sem clean global presumido'
+gates_verified:
+  origin: 'Reutilização dos logs integrais do autor; nenhum gate reexecutado por QA ou no checkout'
+  cwd: /private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/007-docs-219rv8qw/inputs-copy
+  node: v26.13.0
+  npm: 11.20.0
+  typescript: 7.0.2
+  oxlint: 1.91.0
+  commands:
+    - command: npm run lint
+      exit_code: 0
+    - command: npm run typecheck
+      exit_code: 0
+    - command: npm test
+      exit_code: 0
+    - command: npm run build
+      exit_code: 0
+  tests: { passed: 179, failed: 0, cancelled: 0, skipped: 0, todo: 0 }
+  logs: 'Full stdout/stderr conferidos no TMP; JSON do teste contém excerpt explícito, não log integral.'
+  full_record_sha256: 96334f0e332766811a37ec82d14e642ac4e0c653cac401a1a151b7bc79588ffb
+policy_boundary:
+  snapshot_007: 'G3 BLOCKED no pin RC pelos três TS2307; exit 1 de 006 preservado'
+  current: 'ADR 0005: waiver parcial das três tuplas exatas; demais verificações G3 PENDING e obrigatórias'
+  adr0005_observed_sha256: 0c84c95bbf86736a2b94fe19fb404586dae5dfb13c35dd457c44e9e4c3dfea62
+  G3_integral_approved_by_this_gate: false
+  G4_approved_or_waived_by_this_gate: false
+  G5_approved_or_waived_by_this_gate: false
+  story008_approved_by_this_gate: false
+limits:
+  - 'PASS somente da story documental 007, não compatibilidade, implementação, RLS, suporte ou release.'
+  - 'Sete hashes atuais diferem da entrega 007 por supersessão posterior; não atribuídos ao autor 007.'
+  - 'Cinco snapshots documentais pós-007 disponíveis na cópia; AGENTS/README pós-007 têm hashes originais, não cópia integral retida nesse sandbox.'
+  - 'Logs/mapas completos dependem da retenção do TMP; primeiro raw record de validação foi sobrescrito, limitação explícita.'
+  - 'CodeRabbit não executado: diretório sem Git; nenhum relatório limpo presumido.'
+  - 'Sem install, DB, Docker, probes, pack, limpeza de outputs compartilhados ou remotos pelo revisor.'

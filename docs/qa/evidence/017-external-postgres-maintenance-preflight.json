@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "story": "017",
+  "stage": "authorized-maintenance-readonly-preflight",
+  "authorization": "User selected Criar banco descartável after SQLSTATE3D000 on original DATABASE_URL",
+  "startedAtUtc": "2026-11-06T12:18:50.693Z",
+  "completedAtUtc": "2026-11-06T12:18:50.788Z",
+  "node": "v26.13.0",
+  "driver": "pg@8.23.1",
+  "maintenanceDatabase": "postgres",
+  "originalEnvUnchanged": true,
+  "result": "MAINTENANCE_PREFLIGHT_COMPLETED",
+  "observed": {"server_version_num": 180006, "transaction_read_only": true, "session_equals_current": true, "superuser": true, "bypassrls": true, "create_database": true, "create_role": true, "ssl": false, "sourceHostIsLoopback": true},
+  "ddlOrDmlExecuted": false,
+  "credentialsPrintedOrPersisted": false,
+  "clientEndCompleted": true,
+  "nextStep": "Independent review then isolated installed-package tests in a newly created disposable database with a new non-owner NOSUPERUSER NOBYPASSRLS runtime login. Never use the administrative login as evidence of RLS isolation. Cleanup only by bound object identities and ownership.",
+  "memoryConsulted": true
+}

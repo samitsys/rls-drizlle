@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-entry-env-fix",
+  "finding": "F014-ENTRY-01",
+  "status": "AUTHOR_PENDING_QA",
+  "createdAtUtc": "2026-11-05T23:44:01.639408+00:00",
+  "sources": [
+    {
+      "path": "packages/tenancy/scripts/run-consumer.mjs",
+      "beforeSha256": "f6bd076809174f48fc5628238962a194347cc390fec9f7c42e5f185346cb6d66",
+      "afterSha256": "dc36f4c877cb5dd6e80c4a4c8595e1333d5b0dcb61ddbe39b7e7480ec191dac4",
+      "beforeBytes": 26541,
+      "afterBytes": 26655,
+      "baselineCheckedBeforeFirstPatch": true,
+      "regularNlink1NoSymlinks": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "    requireClosed(!/(?:token|password|credential|authorization|_auth)/i.test(key));\n",
+          "afterUtf8": "    requireClosed(!/(?:token|password|secret|credential|authorization|_auth)/i.test(key));\n"
+        },
+        {
+          "beforeUtf8": "      if (!/cache$/i.test(key)) requireClosed(capture(value, 1024).bytes.length === 0);\n",
+          "afterUtf8": "      if (!/cache$/i.test(key)) {\n        requireClosed(path.normalize(value) === value && fs.realpathSync(value) === value);\n        requireClosed(capture(value, 0).bytes.length === 0);\n      }\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/tests/installed-consumer.integration.ts",
+      "beforeSha256": "bb72055288d720c95b4413352c5916b0a3ee2acf3b33421b72a7b383b4e8d8fc",
+      "afterSha256": "43dbfa02106fa32f92d7df23f4997c0c2191138e428488cd3af49ebea4500c82",
+      "beforeBytes": 56754,
+      "afterBytes": 57482,
+      "baselineCheckedBeforeFirstPatch": true,
+      "regularNlink1NoSymlinks": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "function parseJson(textValue: string): unknown { const value: unknown = JSON.parse(textValue); return value; }\n",
+          "afterUtf8": "/** Private test entry guard shared with offline probes, not a package export. */\nexport function assertEntryEnvironment(): void {\n  requireFact(process.version === 'v26.13.0');\n  const ownedTemporary = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/';\n  for (const key of Object.keys(process.env)) {\n    if (/^npm_config_(?:userconfig|globalconfig)$/iu.test(key)) {\n      const config = process.env[key];\n      requireFact(typeof config === 'string' && config.startsWith(ownedTemporary));\n      // Re-observe independently of the wrapper. Bound size0, O_NOFOLLOW,\n      // nlink1 and stable FD/named dev/ino/size/ctime checks forbid substitution.\n      const file = readBoundFile(config, 0);\n      requireFact(file.bytes.length === 0);\n      continue;\n    }\n    requireFact(!/^(?:PG|DATABASE_URL$|NODE_OPTIONS$|NODE_PATH$|RLS014_OWNED_PG$)|(?:TOKEN|PASSWORD|SECRET|NPM_CONFIG_USERCONFIG|NPM_CONFIG_GLOBALCONFIG)/iu.test(key));\n  }\n}\nfunction parseJson(textValue: string): unknown { const value: unknown = JSON.parse(textValue); return value; }\n"
+        },
+        {
+          "beforeUtf8": "    requireFact(process.version === 'v26.13.0');\n    requireFact(!Object.keys(process.env).some(key => /^(?:PG|DATABASE_URL$|NODE_OPTIONS$|NODE_PATH$|RLS014_OWNED_PG$)|(?:TOKEN|PASSWORD|SECRET|NPM_CONFIG_USERCONFIG|NPM_CONFIG_GLOBALCONFIG)/iu.test(key)));\n",
+          "afterUtf8": "    assertEntryEnvironment();\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "beforeSha256": "98e3b4ecdc8fdf9c3f169109b498b88fd819b2100146691d7002eeca04d56d77",
+      "afterSha256": "2d5fb276642400b1d2e65bab10f6943cd4462cc23ed21316243513bcf9754413",
+      "beforeBytes": 86352,
+      "afterBytes": 93130,
+      "baselineCheckedBeforeFirstPatch": true,
+      "regularNlink1NoSymlinks": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "import { spawnSync } from 'node:child_process';\n",
+          "afterUtf8": "import { spawnSync } from 'node:child_process';\nimport { linkSync, lstatSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';\nimport { join } from 'node:path';\n"
+        },
+        {
+          "beforeUtf8": "    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, environment)\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: environment.NODE === undefined, childPathMatched: null }));\n  }\n});\n",
+          "afterUtf8": "    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, environment)\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: environment.NODE === undefined, childPathMatched: null }));\n  }\n});\n\n// F014-ENTRY-01: real wrapper -> inherited child ENV -> real main's guard.\n// Fixtures below are created only when QA executes these tests, never by authorship.\nfunction entryEnvironmentProbe(environment: Readonly<Record<string, string>>, throughWrapper: boolean): string {\n  const entry = new URL('./installed-consumer.integration.js', import.meta.url);\n  const wrapper = new URL(import.meta.url.endsWith('.ts') ? '../scripts/run-consumer.mjs' : '../../scripts/run-consumer.mjs', import.meta.url);\n  const guardProbe = [\n    'try {',\n    `const { assertEntryEnvironment } = await import(${JSON.stringify(entry.href)});`,\n    'let admitted = false; try { assertEntryEnvironment(); admitted = true; } catch {}',\n    `const expected = ${JSON.stringify(environment)};`,\n    'const preserved = Object.entries(expected).every(([key, value]) => process.env[key] === value);',\n    'process.stdout.write(JSON.stringify({ admitted, preserved }));',\n    \"} catch { process.stderr.write('T014_ENTRY_ENV_PROBE_FAILED\\\\n'); process.exitCode = 1; }\",\n  ].join('\\n');\n  const inheritedProbe = [\n    \"import { spawnSync } from 'node:child_process';\",\n    'try {',\n    `const { runInstalledLane } = await import(${JSON.stringify(wrapper.href)});`,\n    \"const exit = await runInstalledLane('consumer', ['--014-offline-invalid-argv']);\",\n    `if (exit !== 1 || process.env.PATH !== ${JSON.stringify(bootstrapClosedPath)}) throw new Error('T014_WRAPPER_FENCE');`,\n    `const child = spawnSync(process.execPath, ['--input-type=module', '--eval', ${JSON.stringify(guardProbe)}], { env: process.env, encoding: 'utf8', timeout: 5000, maxBuffer: 1024, stdio: ['ignore', 'pipe', 'pipe'] });`,\n    \"if (child.status !== 0 || child.signal !== null || child.error !== undefined || child.stderr !== '') throw new Error('T014_CHILD_FENCE');\",\n    'process.stdout.write(child.stdout);',\n    \"} catch { process.stderr.write('T014_ENTRY_ENV_PROBE_FAILED\\\\n'); process.exitCode = 1; }\",\n  ].join('\\n');\n  const result = spawnSync(bootstrapNode, ['--input-type=module', '--eval', throughWrapper ? inheritedProbe : guardProbe], {\n    cwd: new URL('../', wrapper), encoding: 'utf8', timeout: 15000, maxBuffer: 8192, stdio: ['ignore', 'pipe', 'pipe'],\n    env: { PATH: '/lifecycle/node_modules/.bin:' + bootstrapClosedPath, NODE: bootstrapNode, LANG: 'C', LC_ALL: 'C', TZ: 'UTC', ...environment },\n  });\n  check(result.status === 0 && result.signal === null && result.error === undefined);\n  check(result.stderr === (throughWrapper ? 'INSTALLED_WRAPPER_FAILED\\n' : ''));\n  return result.stdout;\n}\nfunction withEntryConfigFiles(work: (files: Readonly<Record<'root' | 'user' | 'global' | 'nonempty' | 'symlink' | 'hardlink', string>>) => void): void {\n  const root = mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-entry-env-unit-');\n  const owned = lstatSync(root, { bigint: true });\n  try {\n    const user = join(root, 'user.npmrc'), global = join(root, 'global.npmrc'), nonempty = join(root, 'nonempty.npmrc');\n    const symlink = join(root, 'symlink.npmrc'), hardlink = join(root, 'hard.npmrc');\n    for (const file of [user, global, hardlink]) writeFileSync(file, '', { flag: 'wx', mode: 0o600 });\n    writeFileSync(nonempty, 'T014_OFFLINE_CONFIG_DATA\\n', { flag: 'wx', mode: 0o600 });\n    symlinkSync('user.npmrc', symlink); linkSync(hardlink, join(root, 'hard-alias.npmrc'));\n    work({ root, user, global, nonempty, symlink, hardlink });\n  } finally {\n    const current = lstatSync(root, { bigint: true });\n    check(current.isDirectory() && !current.isSymbolicLink() && current.dev === owned.dev && current.ino === owned.ino);\n    rmSync(root, { recursive: true });\n    let absent = false;\n    try { lstatSync(root); } catch (reason) { absent = reason instanceof Error && 'code' in reason && reason.code === 'ENOENT'; }\n    check(absent);\n  }\n}\ntest('T014-E01: real wrapper preserves owned empty npm selectors for the inherited real entry guard', () => {\n  withEntryConfigFiles(files => {\n    const environments: readonly Readonly<Record<string, string>>[] = [\n      { NPM_CONFIG_USERCONFIG: files.user, NPM_CONFIG_GLOBALCONFIG: files.global, NPM_CONFIG_CACHE: join(files.root, 'cache') },\n      { npm_config_userconfig: files.user, npm_config_globalconfig: files.global },\n      { NPM_CONFIG_USERCONFIG: files.user, npm_config_userconfig: files.global, NPM_CONFIG_GLOBALCONFIG: files.global, npm_config_globalconfig: files.user },\n    ];\n    for (const environment of environments) check(entryEnvironmentProbe(environment, true) === JSON.stringify({ admitted: true, preserved: true }));\n  });\n});\ntest('T014-E02: real entry guard rejects arbitrary config paths, links, nonempty bytes and secret ENV', () => {\n  withEntryConfigFiles(files => {\n    for (const config of [files.nonempty, files.symlink, files.hardlink, files.root, join(files.root, 'missing.npmrc'), files.root + '/./user.npmrc', '/dev/null', 'relative.npmrc']) {\n      for (const key of ['NPM_CONFIG_USERCONFIG', 'npm_config_globalconfig']) {\n        check(entryEnvironmentProbe({ [key]: config }, false) === JSON.stringify({ admitted: false, preserved: true }));\n        check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, { [key]: config })\n          === JSON.stringify({ exit: 1, normalized: false, nodePinned: true, childPathMatched: null }));\n      }\n    }\n    for (const key of ['PGPASSWORD', 'DATABASE_URL', 'NPM_TOKEN', 'PRIVATE_SECRET', 'NODE_PATH', 'RLS014_OWNED_PG']) {\n      check(entryEnvironmentProbe({ [key]: 'T014_OFFLINE_ENV_DATA' }, false) === JSON.stringify({ admitted: false, preserved: true }));\n    }\n    const mixed: readonly Readonly<Record<string, string>>[] = [\n      { NPM_CONFIG_USERCONFIG: files.user, npm_config_userconfig: files.nonempty },\n      { NPM_CONFIG_GLOBALCONFIG: files.global, npm_config_globalconfig: files.hardlink },\n      { NPM_CONFIG_USERCONFIG: files.user, NPM_TOKEN: 'T014_OFFLINE_ENV_DATA' },\n    ];\n    for (const environment of mixed) {\n      check(entryEnvironmentProbe(environment, false) === JSON.stringify({ admitted: false, preserved: true }));\n      check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, environment)\n        === JSON.stringify({ exit: 1, normalized: false, nodePinned: true, childPathMatched: null }));\n    }\n    check(entryEnvironmentProbe({ NODE_OPTIONS: '--no-warnings' }, false) === JSON.stringify({ admitted: false, preserved: true }));\n    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, { PRIVATE_SECRET: 'T014_OFFLINE_ENV_DATA' })\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: true, childPathMatched: null }));\n  });\n});\n"
+        }
+      ]
+    }
+  ],
+  "editRecipe": "Forward: on exact before SHA, replace each beforeUtf8 once in listed order. Reverse: replace afterUtf8 once in reverse order. Exact original hashes recovered by text only; no full old source/record copied.",
+  "qaInput": {
+    "path": "docs/qa/evidence/014-post-metadata-validation.json",
+    "sha256": "3a322ab662fa3e4895d32f131a06c935bbef937b38e79fdee268a56b5a2f10e4",
+    "priorResults": "39/39 focal,569/569 full from9148; fresh original receipts52/88 preserved by QA3a322. Consumer stopped before pack/G5 at ENV fence. These are reused historical facts, not author executions."
+  },
+  "implementation": {
+    "admission": "Only exact case-insensitive npm userconfig/globalconfig selector names may bypass the original name rejection, after canonical path under approvedTMP and existing readBoundFile(path,0) confirms a stable regular/nlink1 empty file. Each alias independently validated; continue never short-circuits later secrets.",
+    "identity": "Existing bounded reader has O_NOFOLLOW, no symlink parents, FD/named dev/ino/size/mtime/ctime consistency and nlink1; zero bound reads at most one growth-detection byte. Reader itself unchanged.",
+    "wrapper": "Align canonical/real path rejection and size0 empty-file check before lease; add SECRET key rejection to agree with existing entry fence. Existing Node identity/PATH closure remain intact.",
+    "fence": "Original deny regex retained for all other keys, including misleading selector suffixes and secrets. No removal of ENV fence or new waiver.",
+    "testBinding": "assertEntryEnvironment is extracted only as a private test-file export and called by real main. It accepts no fake env/FS port and is not a package export, CLI mode or new RuntimeReport/IPC/authority contract."
+  },
+  "staticAutocheck": {
+    "execution": "SOURCE_REASONING_ONLY_NOT_RUNTIME",
+    "wrapperToEntry": "Validated selector names/values remain in process.env; original009 supervisor inherits them; entry re-observes files independently before parse/ownership. No new runRoot ownership condition rejects the collector-owned canonical TMP paths.",
+    "fallback": "No selector deletion/sanitizer-to-default behavior. Explicit user/global config paths remain present, including lowercase/uppercase aliases; later npm command ENV builders already construct fresh own HOME/cache/empty user/global files rather than inherit arbitrary values.",
+    "scopedReadOnlyLocations": [
+      "wrapper cleanEnvironment",
+      "entry readBoundFile/main guard",
+      "original009 inherited ENV semantics reused",
+      "support npm_config_userconfig/globalconfig builders only, no changes/review beyond fallback question"
+    ],
+    "predictableRejects": "Traversal/./alias/links/nonempty/missing/foreign config paths reject in wrapper before lease and also in direct entry guard; SECRET rejects at wrapper rather than causing post-launch mismatch.",
+    "unchangedReaderSha256": "8e735020bf2f5ae3ec60f8a7fe1c7833c47fe22d295a50cc0733a52e0266c92a",
+    "entryReportAssertionsAndOwnership": "Original prefix before utf8 and parseEntry are byte-identical; reverse recipe recovers full bb720 source, so assertInstalledReport, all41 IDs, authority and ownership checks are preserved outside this guard delta."
+  },
+  "counterproofs": {
+    "status": "AUTHORED_NOT_RUN",
+    "T014-E01": "Real wrapper invalid-argv pre-lease call -> actual inherited Node child -> same exported guard that main invokes. Empty user/global selectors uppercase/lowercase/mixed aliases (and cache key) must admit and preserve every supplied selector value; stripping keys fails preservation check.",
+    "T014-E02": [
+      "real entry plus real wrapper reject nonempty config",
+      "symlink file, nlink2 hardlink, directory, missing file, noncanonical ./ path, /dev/null outside approvedTMP, relative path",
+      "upper USER/lower GLOBAL aliases each exercised; a valid alias cannot conceal a second nonempty/hardlinked alias",
+      "valid config followed by NPM_TOKEN still rejects",
+      "PGPASSWORD/DATABASE_URL/NPM_TOKEN/PRIVATE_SECRET/NODE_PATH/RLS014_OWNED_PG/NODE_OPTIONS reject via actual entry guard",
+      "PRIVATE_SECRET also rejects at actual wrapper before PATH normalization"
+    ],
+    "fixtures": "Future QA only: exclusive014-entry-env-unit-* root with dev/ino ownership check, private files, internal symlink/hardlink negative data, finally removal and explicit ENOENT confirmation. No author fixture or existing QA resource touched.",
+    "output": "Booleans only for admission and preserved ENV; fixed failure codes, no raw paths/config bytes/env values/Error output.",
+    "newTopLevelGroups": 2,
+    "postFixCounts": "NOT_RUN; historical39/569 are not new pass counts.",
+    "noCopiedValidatorOrProductionRuntime": "Tests import the real private guard, no regex decision copy or test-mode bypass. Eval invocation does not trigger entry main or runInstalledCandidate; invalid wrapper argv stops before lease."
+  },
+  "preservation": {
+    "supportProductionManifestsPinsFlags009Edited": false,
+    "reportIpcAuthoritySharedContractsChanged": false,
+    "assertInstalledReportAndAll41CaseIds23NegativesChanged": false,
+    "oldReportsCopiedOrEdited": false,
+    "ledgerStoryPlanAGENTSAskawaiEdited": false,
+    "qaRetainedLeaseTmpInspectedOrMutated": false,
+    "globalCleanupClaimed": false
+  },
+  "documentation": {
+    "groundedDocs": "Same-task Node26 child_process/fs/test and npmCLI11 scripts docs reused as user supplied; no new external API beyond these.",
+    "npm": "https://docs.npmjs.com/cli/v11/commands/npm-run",
+    "nodeDocs": [
+      "https://nodejs.org/docs/latest-v26.x/api/child_process.html",
+      "https://nodejs.org/docs/latest-v26.x/api/fs.html",
+      "https://nodejs.org/docs/latest-v26.x/api/test.html"
+    ],
+    "versionsFromQA": "Node26.13.0/npm11.20.0/TS7.0.2; no support/pin compatibility certification from major docs",
+    "newLookupRequired": false
+  },
+  "executionLedger": [
+    {
+      "classification": "finding",
+      "reason": "Before edits verify three supplied source baselines/no symlinks and read QA3a322; no lease/TMP/witness-resource inspection."
+    },
+    {
+      "classification": "finding",
+      "reason": "Patch only wrapper/private entry guard/unit; real boundary tests authored and statically trace inherited ENV/fallback, no Node/import/gates."
+    },
+    {
+      "classification": "finding",
+      "reason": "Reverse text edits recover all baseline hashes; bounded-reader/report prefix/parse unchanged; serialize short records and readback. No full source copies."
+    }
+  ],
+  "notRun": [
+    "Node/JS/import/runtime/compiler",
+    "npm/lint/typecheck/test/build/gates",
+    "pack/install/audit/network/DB/HTTP/Docker"
+  ],
+  "cleanup": {
+    "authorProductResourcesCreated": 0,
+    "authorTemporaryPaths": 0,
+    "authorOwnedResidues": 0,
+    "qaCleanup": "Separate parallel QA owns its retained resources; no global cleanup0 asserted. Future unit fixture cleanup is authored, NOT_RUN."
+  },
+  "coordination": {
+    "subagents": 0,
+    "polling": false,
+    "autoApproval": false,
+    "commitPushPrPublish": false,
+    "gatesRepeated": 0
+  },
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "3a322",
+      "9148",
+      "7e7f",
+      "612d",
+      "83aef",
+      "current entry/env query"
+    ],
+    "newMemoryWrite": false
+  },
+  "limits": {
+    "findingClosedByAuthor": false,
+    "G3": "exact7/native1 is not TSC PASS",
+    "G5": "strict0 mandatory, not reached by prior ENV-blocked attempt, no waiver",
+    "next": "Independent QA executes after its own resource recovery/prerequisites; author does not touch them or wait/poll."
+  },
+  "stop": "Three-source focused delta plus two reports, AUTHOR_PENDING_QA."
+}

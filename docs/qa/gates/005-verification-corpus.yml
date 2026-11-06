@@ -1,0 +1,116 @@
+schema: 1
+story: '005'
+gate: PASS
+status_reason: 'AC1–6 atendidos no recorte do corpus/validator: os dois negativos originais agora são recusados em reprodução independente, preservando HTTP adicional válido com core presente. TEST-005-01/02 fechados, 77 focais QA passaram e fan-in final179 foi auditado separadamente; FAIL anterior preservado integralmente como histórico.'
+reviewer: 'Quinn (@qa independente; GPT-6.1 Sol)'
+reviewed_revision: 'story-content-sha256:30d71c1ab3a8e4ded90dc581f820df9386f3aee8a14ec8333ba74510d33456db'
+updated: '2026-11-04T18:25:49.610167Z'
+top_issues: []
+closed_issues:
+  - id: TEST-005-01
+    severity: medium
+    status: CLOSED
+    resolution: 'Todos os destinos de todas as72 melhorias resolvidos contra matriz independente antes da interseção. Reprodução original P1-H1 válido+P9-99 e probe P5-M10 não selecionada recusados pela mensagem específica; regressões persistentes inspecionadas.'
+    location: 'packages/tenancy/tests/verification-corpus.test.ts:122–128,318–348'
+    acceptance_criteria: ['AC5']
+  - id: TEST-005-02
+    severity: medium
+    status: CLOSED
+    resolution: 'Cada .core implemented-core/unit com histórico válido é obrigatório. Reprodução original AUTH-01 e seis substituições complementares recusadas por required core subcase; HTTP adicional mantendo core aceito, sem fixar total de detalhes.'
+    location: 'packages/tenancy/tests/verification-corpus.test.ts:211–225,253–260,281–316'
+    acceptance_criteria: ['AC5', 'AC2']
+waiver: { active: false }
+revision_basis: 'SHA-256 dos bytes completos finais da story após Status Done, QA Results de re-review, Change Log1.1.5 e File List completa; Dev Record/checklist/QA histórico preservados.'
+historical_gate:
+  decision: FAIL
+  updated: '2026-11-04T17:53:01.139225Z'
+  revision: 'story-content-sha256:0c6fe9b57279098052c50beb6eec05fd24057602b0366663ee7321a0c4e8305e'
+  file_sha256: 'd5fa2411bc92098ebba6bdcf22e691e13352bcaaf1df4b0595bc59122ae2d201'
+  complete_snapshot: 'docs/qa/evidence/005-rereview.md#snapshot-textual-integral-do-gate-fail-anterior'
+  reason: 'Dois falsos verdes semânticos reproduzidos; FAIL continua sendo a decisão daquela revisão, não apagada por testes posteriores.'
+evidence:
+  - docs/qa/005-verification-corpus-review.md
+  - docs/qa/005-verification-corpus-verification.md
+  - docs/qa/evidence/005-independent-review.md
+  - docs/qa/evidence/005-rereview.md
+  - docs/implementation/005-verification-corpus.md
+  - docs/implementation/evidence/005-corpus-validation.json
+  - docs/implementation/evidence/005-corpus-gates.json
+  - docs/implementation/evidence/005-corpus-qa-fixes-validation.json
+  - docs/implementation/evidence/005-corpus-qa-fixes-gates.json
+  - docs/implementation/evidence/005-apply-fixes-recovered.json
+  - docs/implementation/evidence/003-005-wave-fan-in.json
+  - docs/implementation/evidence/003-005-wave-fan-in-final.json
+reviewed_inputs_sha256:
+  docs/testing/verification-corpus.json: 'd4f6664143a26e8dd3df396d65fef46c912ef955ad4be00f227e004afdecc630'
+  docs/testing/verification-corpus.md: 'eaf32039795bf0f4fc145198ecc0b2dfa5ea93de4293882e1005c4a7347a6917'
+  packages/tenancy/tests/verification-corpus.test.ts: 'b802f73b6433133bd7a52825ac7cacbf26a8383486009b6eaa90cf15dc0b4880'
+  docs/implementation/005-verification-corpus.md: 'beec0c4a6b5143de726f821ae47a01182a0352d2be74e4849dfa3380eae3c542'
+  docs/implementation/evidence/005-corpus-validation.json: '5cbcef23239267cababf7c7ccf4a75dd1e554fb4c8051a8760094a27df0cb849'
+  docs/implementation/evidence/005-corpus-gates.json: '86de30498cb6efb1027c15428125683b36508e1597655238e07c7627c4914915'
+  docs/implementation/evidence/005-corpus-qa-fixes-validation.json: 'a02dd21edc662f65c7211b416c9bd12967f2b66e5f2414e9d5d293b3e83a0333'
+  docs/implementation/evidence/005-corpus-qa-fixes-gates.json: '611b8b59a68b904544c93716719bcffa01ee2d11e0a5c7635f933ef14740a8f8'
+  docs/implementation/evidence/005-apply-fixes-recovered.json: '77b1f125d1d9df5e7b3c71551c7dd8161540a24a183d53e0b008d53187ad90db'
+  docs/qa/evidence/005-independent-review.md: '34f88f0bad847086fa98cce78b86ebefa548cb40753ef451a8d581dc91e9291c'
+  docs/qa/evidence/005-rereview.md: '2ea377c3267571e843d1896f2fab71e31b57d48cb73cf8d2b1261ba80740fdcf'
+  docs/implementation/evidence/003-005-wave-fan-in.json: '8a5050ba9ac27359d3d0f297b7870f9cba475d9ed70e0179f0d5a40edbbbca58'
+  docs/implementation/evidence/003-005-wave-fan-in-final.json: '7c7c744c249d4f652acddfd44d259adbc4dd27361ef4e9db3941cd4b4be6e5bf'
+focal_qa:
+  node: '26.13.0'
+  typescript: '7.0.2'
+  isolated_compile_exit: 0
+  compiled_validator_sha256: '052fada49006f211f12714dc6eed6c1a042b6e2f565dff4aa320e93fac2399a3'
+  tests: 77
+  pass: 77
+  fail: 0
+  cancelled: 0
+  skipped: 0
+  todo: 0
+  original_driver_sha256: '88d1f74f5bdc54e44d4868e653f4d41439bd5e00dff248649e3f5b19e68a55d0'
+  original_driver_expectations: 13
+  original_driver_expectations_met: 13
+  original_negative_corruptions_now_rejected: 2
+  extra_probes: 8
+  extra_expected_rejections: 7
+  extra_expected_rejections_observed: 7
+  extra_valid_http_addition_accepted: true
+  capture_sha256: '4652668ed18bfb0885606f81609da1cdd565de073294cf6232d2e0d0c48951c6'
+  collector_exit_zero_is_not_probe_success: true
+executor_red_green_audit:
+  red_tests: 77
+  red_pass: 69
+  red_fail: 8
+  red_exit: 1
+  red_sha256: '9102984ae6d842668fff1e4bd6d74058532b18a98b101280eb0f85470244f158'
+  green_pass: 77
+  green_fail: 0
+  green_exit: 0
+  green_sha256: '42943d2dcce06fa6721bacb38a42621168754325221699d5b56578e7d6b8e800'
+  failures_match_six_core_substitutions_and_two_mixed_targets: true
+  additional_http_positive_preserved: true
+root_regression:
+  source: docs/implementation/evidence/003-005-wave-fan-in-final.json
+  executed_by: coordenador
+  independently_audited_by: '@qa'
+  rerun_by_qa: false
+  node: '26.13.0'
+  sequential: true
+  lint_exit: 0
+  typecheck_exit: 0
+  test_exit: 0
+  build_exit: 0
+  tests: 179
+  pass: 179
+  fail: 0
+  cancelled: 0
+  skipped: 0
+  todo: 0
+  current_inputs_matched: 17
+  baseline_preservations_matched: 13
+limits:
+  - 'Corpus atual: 34 IDs/15 casos/19 adiamentos, seis core specified/nove planned blocked/zero executed; não se alega corrupção atual do corpus ou dos TSVs.'
+  - 'PASS do corpus e validator privado, não de executor de produto, SQL/RLS/HTTP/PACK ou suporte; FAIL histórico intacto em snapshot verificável.'
+  - 'Testes de integridade, testes core históricos e total raiz não são execução dos cenários SQL/HTTP/TYPE/PACK planejados.'
+  - 'G3/STACK-B1 BLOCKED; G4/G5 e suporte não aprovados. QA004 aprovou somente004; sua lane não é prova desta story.'
+  - 'Sem alteração de corpus/validator/testes/manifests/locks; sem install/ci/Docker/DB/escrita remota ou novos agentes pelo QA.'
+  - 'CodeRabbit não executado sem Git/config habilitada, limitação prevista; não é resultado limpo da ferramenta.'

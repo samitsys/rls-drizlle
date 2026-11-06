@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-path-bootstrap-fix",
+  "finding": "F014-BUILDER-01",
+  "status": "AUTHOR_PENDING_QA",
+  "createdAtUtc": "2026-11-05T22:57:13.535467+00:00",
+  "scope": "wrapper PATH bootstrap and offline counterproofs only; accepted10 groups/contracts not reopened",
+  "sources": [
+    {
+      "path": "packages/tenancy/scripts/run-consumer.mjs",
+      "beforeSha256": "1bd39be8d5c0baeb0b6ca0a131acb64602c1443aa37b746f9bf660a51b1bb3b6",
+      "afterSha256": "f6bd076809174f48fc5628238962a194347cc390fec9f7c42e5f185346cb6d66",
+      "beforeBytes": 26166,
+      "afterBytes": 26541,
+      "noSymlinks": true,
+      "baselineCheckedBeforePatch": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "  requireClosed(process.version === 'v26.13.0' && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));\n",
+          "afterUtf8": "  requireClosed(process.version === 'v26.13.0' && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));\n  if (process.env.NODE !== undefined) {\n    requireClosed(path.isAbsolute(process.env.NODE) && fs.realpathSync(process.env.NODE) === fs.realpathSync(NODE));\n  }\n"
+        },
+        {
+          "beforeUtf8": "  requireClosed(process.env.PATH?.split(path.delimiter)[0] === path.dirname(NODE));\n",
+          "afterUtf8": "  // npm run prepends lifecycle .bin paths. Validate identity/env first, then\n  // discard the caller's PATH entirely instead of forwarding executable search paths.\n  process.env.NODE = NODE;\n  process.env.PATH = [path.dirname(NODE), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(path.delimiter);\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "beforeSha256": "541d64867d4d6831b11cd23b6416c506337631d7e468b4682b5f6ad80cbfed22",
+      "afterSha256": "98e3b4ecdc8fdf9c3f169109b498b88fd819b2100146691d7002eeca04d56d77",
+      "beforeBytes": 82351,
+      "afterBytes": 86352,
+      "noSymlinks": true,
+      "baselineCheckedBeforePatch": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "import { createHash } from 'node:crypto';\n",
+          "afterUtf8": "import { createHash } from 'node:crypto';\nimport { spawnSync } from 'node:child_process';\n"
+        },
+        {
+          "beforeUtf8": "// End F014-RUN-05/07 offline archive counterproofs.\n",
+          "afterUtf8": "// End F014-RUN-05/07 offline archive counterproofs.\n\n// F014-BUILDER-01: isolated offline calls to the REAL wrapper. Invalid argv is\n// the pre-lease fence; neither these probes nor their child check runs npm/pack/PG.\nconst bootstrapNode = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';\nconst bootstrapClosedPath = '/Users/satanare/.nvm/versions/node/v26.13.0/bin:/usr/bin:/bin:/usr/sbin:/sbin';\nfunction bootstrapProbe(callerPath: string, extraEnvironment: Readonly<Record<string, string>> = {}): string {\n  const wrapper = new URL(import.meta.url.endsWith('.ts') ? '../scripts/run-consumer.mjs' : '../../scripts/run-consumer.mjs', import.meta.url);\n  const childCheck = `process.stdout.write(process.env.PATH === ${JSON.stringify(bootstrapClosedPath)} && process.env.NODE === ${JSON.stringify(bootstrapNode)} ? 'CLOSED' : 'UNSAFE');`;\n  const probe = [\n    \"import { spawnSync } from 'node:child_process';\",\n    'try {',\n    `const { runInstalledLane } = await import(${JSON.stringify(wrapper.href)});`,\n    \"const exit = await runInstalledLane('consumer', ['--014-offline-invalid-argv']);\",\n    `const normalized = process.env.PATH === ${JSON.stringify(bootstrapClosedPath)};`,\n    `const nodePinned = process.env.NODE === ${JSON.stringify(bootstrapNode)};`,\n    'let childPathMatched = null;',\n    'if (normalized && exit === 1) {',\n    `const child = spawnSync(process.execPath, ['--input-type=module', '--eval', ${JSON.stringify(childCheck)}], { env: process.env, encoding: 'utf8', timeout: 5000, maxBuffer: 1024, stdio: ['ignore', 'pipe', 'pipe'] });`,\n    \"childPathMatched = child.status === 0 && child.signal === null && child.error === undefined && child.stdout === 'CLOSED' && child.stderr === '';\",\n    '}',\n    // Booleans/null/exit only: never print caller PATH, env values or raw errors.\n    'process.stdout.write(JSON.stringify({ exit, normalized, nodePinned, childPathMatched }));',\n    \"} catch { process.stderr.write('T014_BOOTSTRAP_PROBE_FAILED\\\\n'); process.exitCode = 1; }\",\n  ].join('\\n');\n  const result = spawnSync(bootstrapNode, ['--input-type=module', '--eval', probe], {\n    cwd: new URL('../', wrapper), encoding: 'utf8', timeout: 15000, maxBuffer: 8192, stdio: ['ignore', 'pipe', 'pipe'],\n    env: { PATH: callerPath, NODE: bootstrapNode, LANG: 'C', LC_ALL: 'C', TZ: 'UTC', ...extraEnvironment },\n  });\n  check(result.status === 0 && result.signal === null && result.error === undefined);\n  check(result.stderr === 'INSTALLED_WRAPPER_FAILED\\n');\n  return result.stdout;\n}\ntest('T014-B01: real wrapper normalizes lifecycle and untrusted caller PATH before children', () => {\n  for (const callerPath of [\n    '/lifecycle/package/node_modules/.bin:/lifecycle/node_modules/.bin:' + bootstrapClosedPath,\n    '/untrusted-caller/bin:.:/another-untrusted/bin:/usr/bin:/bin',\n  ]) {\n    check(bootstrapProbe(callerPath, { npm_lifecycle_event: 'test:consumer' })\n      === JSON.stringify({ exit: 1, normalized: true, nodePinned: true, childPathMatched: true }));\n  }\n});\ntest('T014-B02: real wrapper still rejects mismatched Node hints, secrets and unsafe configs before normalization', () => {\n  const invalidEnvironments: readonly Readonly<Record<string, string>>[] = [\n    { NODE: '/usr/bin/env' }, { NODE: 'node' },\n    { PGPASSWORD: 'T014_OFFLINE_VALUE' }, { DATABASE_URL: 'T014_OFFLINE_VALUE' },\n    { NPM_TOKEN: 'T014_OFFLINE_VALUE' }, { PRIVATE_CREDENTIAL: 'T014_OFFLINE_VALUE' },\n    { NODE_OPTIONS: '--no-warnings' }, { NODE_PATH: '/untrusted-node-path' },\n    { RLS014_UNTRUSTED: 'T014_OFFLINE_VALUE' },\n    { npm_config_userconfig: '/untrusted-config/user.npmrc' },\n    { npm_config_globalconfig: '/untrusted-config/global.npmrc' },\n    { npm_config_cache: '/untrusted-config/cache' },\n  ];\n  for (const environment of invalidEnvironments) {\n    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, environment)\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: environment.NODE === undefined, childPathMatched: null }));\n  }\n});\n"
+        }
+      ]
+    }
+  ],
+  "editRecipe": "Starting from exact before SHA, replace each beforeUtf8 exactly once in order. Invert by replacing afterUtf8 once in reverse order. Both reconstructions checked as text only; no full source or old record copied.",
+  "qaInput": {
+    "path": "docs/qa/evidence/014-builder-fix-validation.json",
+    "sha256": "612d982353e656d52d8177bfd8699dd89642ddb7986315e9c862abc0a441f7f0",
+    "priorResults": "37/37 focal,567/567 full PASS by independent QA before this delta; consumer failed before pack/G5; not after-fix results"
+  },
+  "fix": {
+    "actualNodeIdentityGuardUnchanged": true,
+    "actualNodeIdentityGuardSha256": "c9d1938a6e6f69670066ac5807c88b4fe7628361383c51210f947898bd5bcaa5",
+    "secretAndConfigLoopUnchangedSha256": "0a39f5a76825644d4db7081685ee7efc0c35fca77f324d7f37caadb7ca679ba4",
+    "nodeHint": "If npm NODE is supplied, require absolute path resolving to pinned Node; never trust it instead of process.version/execPath. After validation, set NODE to the pin.",
+    "path": "Discard entire inherited PATH after identity and env/config validation; reconstruct pinned Node dir + /usr/bin:/bin:/usr/sbin:/sbin. No lifecycle .bin, caller prefix, empty/current-directory component or arbitrary tail propagates.",
+    "productionFlow": "Existing npm run test:consumer --workspace=packages/tenancy unchanged; direct Node used only for explicitly offline isolated guard tests, never a production workaround.",
+    "noNewPublicAPI": true
+  },
+  "counterproofs": {
+    "status": "AUTHORED_NOT_RUN",
+    "realGuard": "Actual wrapper runInstalledLane(consumer,[--014-offline-invalid-argv]) in isolated pinned Node; invalid argv remains the source-verified pre-lease fence, no validator copy/export/hook.",
+    "T014-B01": [
+      "npm lifecycle package/workspace .bin prefixes accepted then discarded",
+      "Untrusted caller/bin, current-directory and other prefixes discarded, not propagated",
+      "A bounded real child inherits exactly the closed PATH and pinned NODE; result is fixed boolean, not printed env"
+    ],
+    "T014-B02": [
+      "NODE resolves to /usr/bin/env instead of pinned Node",
+      "NODE is relative",
+      "PGPASSWORD",
+      "DATABASE_URL",
+      "NPM_TOKEN",
+      "PRIVATE_CREDENTIAL",
+      "NODE_OPTIONS=--no-warnings (benign data, still rejected)",
+      "NODE_PATH",
+      "RLS014_UNTRUSTED",
+      "npm_config_userconfig outside approvedTMP",
+      "npm_config_globalconfig outside approvedTMP",
+      "npm_config_cache outside approvedTMP"
+    ],
+    "negativeExpectations": "exit1, PATH not normalized yet, no descendant probe; actual wrapper emits only INSTALLED_WRAPPER_FAILED. No raw env/secret/error output forwarded by assertions.",
+    "identityLimit": "New negatives exercise mismatched npm NODE hints. No alternate real Node binary was executed by the author; the actual version/execPath realpath predicate is byte-preserved.",
+    "newTopLevelGroups": 2,
+    "postFixPassCount": "NOT_RUN; do not extrapolate historical37/567 into an observed new count"
+  },
+  "documentation": {
+    "reusedGroundedDocsFromSameTask": true,
+    "npmUrl": "https://docs.npmjs.com/cli/v11/commands/npm-run",
+    "npmMajor": "11",
+    "installedVersionFromQA": "11.20.0",
+    "contract": "npm adds node_modules/.bin and supplies NODE for its Node executable",
+    "localCorroborationFromQA": "npm11.20.0 @npmcli/run-script/lib/set-path.js27-39 plus actual npm call-sites; reused, not reexecuted",
+    "nodeDocs": "Node26 child_process/test documentation already consulted in task; spawnSync/cwdURL/timeouts and existing node:test usage only",
+    "nodePin": "26.13.0",
+    "newExternalAPIBeyondConsultedDocs": false,
+    "majorDocsNotPinSupportCertification": true
+  },
+  "preservation": {
+    "wrapperOutsideTwoEditsUnchanged": true,
+    "unitBeforeAppendAndOneImportUnchanged": true,
+    "supportOrManifestFlagsContractsGuardsReopened": false,
+    "oldRecordsEditedOrCopied": false,
+    "ledgerStoryPlanAGENTSAskawaiEdited": false
+  },
+  "futureQa": {
+    "counterproofsAndGates": "NOT_RUN by author; independent QA executes delta and continues real npm bootstrap with fresh original receipts",
+    "G3": "exact7/native1 is not TSC PASS",
+    "G5": "strict0 remains mandatory, prior bootstrap did not reach G5",
+    "findingClosedByAuthor": false
+  },
+  "executionLedger": [
+    {
+      "classification": "finding",
+      "reason": "Verify supplied two baselines/no symlinks and reuse QA612d/native finding and memory, not prior gate reruns."
+    },
+    {
+      "classification": "finding",
+      "reason": "Patch real environment bootstrap and append two isolated offline counterproof groups; zero author Node/npm execution."
+    },
+    {
+      "classification": "finding",
+      "reason": "Read/hash/text-invert exact edits and serialize these two short reports; no syntax/runtime validation."
+    }
+  ],
+  "cleanup": {
+    "authorProductResourcesCreated": 0,
+    "authorTemporaryProductPaths": 0,
+    "authorProcessesContainersNetworks": 0,
+    "authorOwnedResidues": 0,
+    "reason": "Only finite read/hash/text edits and durable reports; tests are authored, not run."
+  },
+  "notRun": [
+    "Node/JS/import/syntax-check",
+    "npm/compiler/lint/test/build/gates",
+    "pack/install/audit/network/PG/HTTP/Docker"
+  ],
+  "coordination": {
+    "subagents": 0,
+    "polling": false,
+    "autoApproval": false,
+    "commitPushPrPublish": false,
+    "onlyWrites": [
+      "packages/tenancy/scripts/run-consumer.mjs",
+      "packages/tenancy/tests/package-content.test.ts",
+      "docs/implementation/014-path-bootstrap-fix.md",
+      "docs/implementation/014-path-bootstrap-fix.json"
+    ]
+  },
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "QA612d",
+      "37/567 historical PASS",
+      "83aef",
+      "current bootstrap memory query"
+    ],
+    "newMemoryWrite": false
+  },
+  "stop": "Patch plus two reports, AUTHOR_PENDING_QA; no other front/work/gates authorized."
+}

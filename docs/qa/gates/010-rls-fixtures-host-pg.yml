@@ -1,0 +1,65 @@
+schema: 1
+story: '010'
+gate: PASS
+delivery: PASS_ENTREGA_CONDICIONADA_AO_WAIVER
+integrated_verdict: PASS_ENTREGA_CONDICIONADA_AO_WAIVER
+status_reason: 'AC1–6 mantidos no recorte privado. Novo QA-A delta fecha QA-A-LINT-01: lint0, root445 incluindo86 harness/host, MJS19+9 e build fresco60. PG19/13Pools/38ausências reutilizados por hashes integrais inalterados, sem novo DB; não é executor/G4/G5/Nest.'
+reviewer: 'Quinn / GPT-6.1 Sol; independente dos autores de harness, host helper e regressões'
+updated: '2026-11-05'
+story_status_changed: false
+top_issues: []
+inherited_integrated_issue: 'QA-A-LINT-01 CLOSED_BY_HASH in lint-delta review'
+historical_parent:
+  integrated_verdict: CONCERNS
+  evidence: docs/qa/evidence/009-010-integrated-review.json
+  evidence_sha256: '140c87612bc0c581401e03a77c95772f4a62781cfc2d0b39ba7e510506eb4dad'
+pg_evidence_reuse: 'All applicable source/SQL/tests/config/pins unchanged vs parent; no new Docker/PG execution in this delta'
+closed_by_hash:
+  - id: SEC010-HOST-01
+    source_sha256: '58f87875ae2d77a8c1255f985de85138364e8d4cd7544dce74765dd2f1224aae'
+    independent_regression_reused: '11/11; not rerun'
+  - id: LOW010-CANCEL-PRECEDENCE-01
+    resolution: CLOSED_DOCS
+  - id: F010-DOCTOR-CASE-RACE-01
+    source_sha256: '773ad2ac3ad93558801621cdb83fb5b27995178c42faa4fc8307ee6e656dba9a'
+    test_sha256: '20aa41222623381141c07de3a358c9a24177ba79961e07c634dfa0e87c4cf7e0'
+    resolution: CLOSED_BY_HASH
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  docker: '29.6.1'
+  platform: linux/arm64
+  rls_lane_exit: 0
+  harness004_lane_exit: 0
+  rls_resource_pairs: 14
+  harness004_resource_pairs: 5
+  profiles: 3
+  named_semantics: 28
+  sqlstate_oracles_matched: 36
+  pools_closed_before_docker_cleanup: 13
+  exact_id_final_absence_checks: 38
+  residual_resources: 0
+waiver:
+  active: true
+  scope: 'Emissão integrada condicionada ADR0006/0007; checker1/emissor2/wrapper0 com sete exatos, não tsc PASS'
+cleanup:
+  delta_known_pids_absent: 194
+  delta_known_pgids_absent: 132
+  parent_known_pids_absent: 381
+  parent_known_pgids_absent: 148
+  own_tmp_absent: true
+  shared_lease_absent: true
+  staging_absent: true
+  emergency_recovery: false
+limits:
+  - 'Fixtures SQL privadas, não biblioteca RLS integrada/executor Drizzle.'
+  - 'Sem rerun37 doctor, host11 ou PG010/004; signals009 reexecutado uma vez junto ao cleanup19 por novo driver.'
+  - 'G4/G5 sem waiver; G6 não aprovado.'
+  - 'Coordinator owns lifecycle; no Done transition by this review.'
+evidence:
+  - docs/qa/009-010-lint-delta-review.md
+  - docs/qa/evidence/009-010-lint-delta-review.json
+  - docs/qa/009-010-integrated-review.md
+  - docs/qa/evidence/009-010-integrated-review.json
+  - docs/qa/evidence/010-host-cancellation-fix-review.json
+  - docs/qa/evidence/010-doctor-extension-review.json

@@ -1,59 +1,234 @@
 # RLS Drizzle
 
-Biblioteca nova para multitenancy NestJS + Drizzle + PostgreSQL RLS. O
+Biblioteca nova para contexto RLS tipado e multitenancy NestJS + Drizzle + PostgreSQL. O
 `nestjs-tenancy` é somente referência funcional, não código-base ou dependência.
 
 ## Estado atual
 
-Fundação privada em `packages/tenancy/`: contratos próprios, erros e núcleo interno
-de autorização/contexto. **Ainda não há executor SQL, módulo NestJS ou isolamento
-RLS fornecido pelo pacote.** O entrypoint não exporta run, contexto, bypass ou DB.
-Nome/escopo e licença de publicação não foram definidos; os pacotes são privados.
+Pacote privado `@rls-drizzle/tenancy-internal`, em `packages/tenancy/`.
+**Candidato local experimental validado em 06/11/2026**, incluindo executor
+PostgreSQL/Drizzle, integração NestJS, contexto tipado e CLI instalado.
+[QA independente](docs/qa/014-cli-final-validation.md): **988/988 testes**,
+lint/build0 e **88/88 casos instalados** no consumidor e exemplo pelo mesmo tgz.
+Não é TSC/G5 strict PASS, suporte geral ou release publicada. Nome/licença de
+publicação e revisão jurídica continuam pendentes.
 
-A avaliação de tipos Drizzle continua separada desta fundação. Um build verde do
-core não demonstra suporte integrado a NestJS/Drizzle nem segurança no PostgreSQL.
-Veja [compatibilidade](docs/compatibility.md),
-[arquitetura](docs/architecture.md) e
-[ADR do bootstrap independente](docs/decisions/0002-independent-core-bootstrap.md).
+**Evolução015–017 preservada e exercitada no pacote instalado, sem commit.**
+`defineRlsContext`, `createContextDatabase`, `TenancyModule.forContext/forContextAsync`
+e `CONTEXT_DATABASE` fazem parte do candidato. I-CONTEXT executou17 cenários e9
+HTTP em cada lane; isso não significa cobertura universal dos modos de falha.
+Não instalar os placeholders dos templates. Artefato, comandos, versões e limites:
+[guia do candidato local](docs/implementation/014-local-package-candidate.md).
+
+[Validação PostgreSQL externo18.6](docs/qa/017-external-postgres-validation-r2.md):
+16/16 casos instalados, incluindo falhas nativas/ACK no segundo/último setter,
+com role runtime restrita,18 oracles e cleanup completo. Complementa a evidência
+anterior; não altera o artefato nem declara TSC/G5 strict PASS.
+
+**Fechamento001/015/016/017:** [QA conjunta independente](docs/qa/001-015-017-closure-review.md)
+aceitou o recorte local experimental, com ressalvas explícitas; as quatro stories
+foram encerradas após reconciliação documental. O snippet TS abaixo
+foi compilado literalmente contra o pacote instalado: zero diagnósticos locais,
+native1 e somente os quatro TS2420 admitidos. Isso não é TSC strict PASS; o SQL
+ilustrativo não foi executado nessa compilação. Não há publicação autorizada.
+
+Snapshots anteriores, sem reclassificação: [QA14](docs/qa/017-context-consumer-types-report-review.md),
+[mesclagem M4](docs/qa/017-worktree-merge-fix-review.md) e
+[reconciliação](docs/implementation/017-worktree-reconciliation.md).
+
+| Superfície | Implementação | Evidência aceita no repositório |
+| --- | --- | --- |
+| Root | Contratos de autorização e `TenancyError`; sem DB ou bypass | Fundação e gates integrados |
+| `/drizzle` | `createTenantDatabase`, transação explícita e savepoints próprios | [011](docs/stories/011-tenant-sql-executor.md): SQL21, handoff, falhas nativas e sinais |
+| `/nest` | `TenancyModule`, `TENANT_DATABASE`, configuração síncrona/assíncrona | [012](docs/stories/012-nest-http-integration.md): DI29 e HTTP26 |
+| `/cli` e bin privado `tenancy-internal` | Help, `inventory` e `doctor` read-only | [QA instalado014](docs/qa/014-cli-final-validation.md):12 casos por lane, incluindo SIGINT tratado/native5 |
+
+O tgz validado tem SHA256
+`08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2`:
+59 membros,58 outputs, sem maps, bin0755. Core-only passou types/build/smoke;
+Nest/exemplo usaram admissão experimental dos quatro TS2420, com23+11 negativos
+instalados preservados. Quatro audits de grafos distintos não reportaram
+vulnerabilidades; isso não equivale a ausência universal de vulnerabilidades.
+Veja [compatibilidade](docs/compatibility.md), [segurança](docs/security.md) e
+[arquitetura](docs/architecture.md).
 
 ## Alvo de desenvolvimento autorizado
 
-**Atualização vigente — execução009:** o usuário escolheu **“Aceitar quatro
-TS2420”**, registrados no [ADR0007](docs/decisions/0007-g3-four-ts2420-waiver.md).
-G3 tem waiver parcial de **sete tuplas exatas** (três TS2307 + quatro TS2420),
-não somente as três do histórico006 abaixo. A instalação pinada foi realizada
-na009; executor/Nest/RLS do produto ainda não implementados. Flags e exit nativo
-preservados, demais verificações obrigatórias/PENDING, G4/G5 sem waiver.
+- Node.js **26.13.0**, TypeScript **7.0.2**, Drizzle **`1.0.0-rc.5` exato**,
+  `pg`/`@types/pg` **8.23.1** e NestJS **12.3.3** nas evidências atuais.
+- Drizzle é **prerelease**, não stable nem suporte geral comprovado. Outra versão
+  exige decisão explícita e validação; não há troca automática de pin.
+- G3/G5 admitem somente **quatro TS2420 exatos**, conforme
+  [ADR0010](docs/decisions/0010-mysql2-and-undefined-type-admission.md).
+  `mysql2@3.24.6` exato foi instalado no desenvolvimento e nas fixtures Nest/exemplo;
+  os três TS2307 desapareceram. `npm run typecheck` conserva **native1**:
+  não é TSC/G3/G5 strict PASS. MySQL não é runtime nem suporte do pacote.
+- Emissão local é condicionada ao pipeline do
+  [ADR0006](docs/decisions/0006-waiver-aware-artifact-emission.md), sem alterar
+  `strict:true`, `exactOptionalPropertyTypes:true` ou `skipLibCheck:false`.
+- **G4 sem waiver.** Emissão experimental condicionada conserva native2,
+  negativos, inventário e flags rigorosas. Os ADRs anteriores permanecem históricos;
+  outra versão Drizzle, patch, shim ou relaxamento global não estão autorizados.
 
-Por decisão explícita do usuário, **`drizzle-orm@1.0.0-rc.5` exato** é o alvo de
-desenvolvimento/integração, não somente um spike. É **prerelease**, não stable nem
-suporte comprovado. O [ADR 0004](docs/decisions/0004-drizzle-rc5-target.md) substitui
-pontualmente a política anterior de latest estável Drizzle e o limite probe-only de
-006, sem alterar os registros históricos. Nenhum range/dist-tag flutuante ou troca
-automática por outra RC/beta/estável: mudanças futuras exigem decisão explícita e
-validação; releases estáveis devem ser avaliadas, não presumidas suportadas.
-NestJS continua **latest estável** (12.3.3 na observação 006 de 04/11/2026).
+## Uso e limites
 
-**G3 — waiver parcial dos três TS2307; demais verificações PENDING e obrigatórias.**
-O usuário aceitou: “considero como aceitavel, remova o bloqueio”. O
-[ADR 0005](docs/decisions/0005-g3-known-types-waiver.md) limita a exceção às três
-tuplas exatas path/posição/código/mensagem de
-[006](docs/implementation/006-drizzle-rc5-validation.md) no pin RC.5: os mínimos e
-fixtures adaptadas falharam com exit 1, três upstream / zero locais. Somente esse
-impedimento ao avanço integrado é removido, não é PASS ou correção técnica. Novos
-erros/locais diferentes bloqueiam normalmente; os 70 erros da 0.45.4 não estão aceitos.
-Futuro type gate separará os diagnósticos aceitos do exit nativo não zero, sem dizer
-que tsc passou. Inferência/negativos, engines, build/exports, biblioteca integrada e
-consumidor seguem por validar; **G4/G5 sem waiver**.
-Instalação/ci e runtime import/geração SQL passaram no sandbox sem DB; não são
-compilação aprovada. Os 70 erros da estável 0.45.4 são comparação histórica, não o
-gate primário atual. Não se autoriza mysql2, patch/shim/supressão ou relaxamento de
-tipagem. SQL, HTTP, RLS, distribuição e suporte integrado continuam não comprovados.
+O [source do exemplo Nest HTTP](examples/nest-http/src/main.ts) foi compilado e
+executado fora do repo com o tgz validado. Os manifests no checkout continuam
+templates com placeholder, materializados somente pelo runner. O README dentro
+do template é um snapshot hash-pinned preservado, não o status atual; use o
+[guia vigente](docs/implementation/014-local-package-candidate.md).
+O snippet TypeScript inline foi compilado separadamente pela QA conjunta, sob
+strict/EOPT e skipLibCheck:false, com a admissão exata acima. Não houve execução
+de `demo(pool)` ou do SQL ilustrativo nessa validação. Não há instalação pública
+nem publicação anunciada nesta etapa.
 
-O core não recebe Drizzle/peers nesta story documental. A instalação do pin e a
-integração ficam para story de implementação própria, com validação integral.
-As propostas RQB v2 (`defineRelations`, config `relations` e novos generics públicos)
-estão na [arquitetura](docs/architecture.md); não são API implementada da biblioteca.
+Queries usam `tx.db`; `tx.transaction` e `tx.rollback` pertencem à biblioteca,
+não ao lifecycle Drizzle. Autenticação/membership e o Pool pertencem à aplicação.
+O tenant autorizado é configurado na mesma conexão/transação das queries.
+RLS exige policies e role runtime adequadas: contexto ALS sozinho não isola dados.
+
+Callbacks são código confiável, não sandbox SQL. Handles já obtidos não são
+revogados; HTTP abort/sinais não garantem cancelamento SQL. COMMIT rejeitado pode
+ter resultado incerto: não há retry/replay ou garantia de desfazimento posterior.
+
+## Contexto tipado — guia017
+
+Snippet de configuração/uso TS compilado literalmente no recorte experimental;
+nomes de tabelas e policies são da aplicação. O principal abaixo é autenticado **somente pelo autenticador demo**;
+troque-o por autenticação e membership reais. Nunca aceite `profile` do cliente.
+O handler fixa o perfil e o authorizer é a única fonte de `values` canônicos.
+
+```ts
+import { Module } from '@nestjs/common';
+import type { FactoryProvider, InjectionToken } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { Pool } from 'pg';
+import { defineRelations } from 'drizzle-orm';
+import { pgTable, integer, text, uuid } from 'drizzle-orm/pg-core';
+import { defineRlsContext } from '@rls-drizzle/tenancy-internal';
+import type { ContextAuthorizer } from '@rls-drizzle/tenancy-internal';
+import { createContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
+import type { ContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
+import { CONTEXT_DATABASE, TenancyModule } from '@rls-drizzle/tenancy-internal/nest';
+
+const identities = pgTable('identities', {
+  userId: uuid('user_id').notNull(), id: integer('id').notNull(), value: text('value').notNull(),
+});
+const records = pgTable('scoped_records', {
+  organizationId: uuid('organization_id').notNull(), accountId: uuid('account_id').notNull(),
+  userId: uuid('user_id').notNull(), id: integer('id').notNull(), value: text('value').notNull(),
+});
+const relations = defineRelations({ identities, records });
+const context = defineRlsContext({
+  dimensions: {
+    organization: { settingKey: 'app.tenant_id', type: 'uuid' },
+    subject: { settingKey: 'app.user_id', type: 'uuid' },
+    accounts: { settingKey: 'app.account_scope', type: 'uuid[]' },
+  },
+  profiles: {
+    identity: { allowed: ['subject'], required: ['subject'], empty: {} },
+    organization: { allowed: ['organization'], required: ['organization'], empty: {} },
+    accounts_subject: { allowed: ['organization', 'accounts', 'subject'], required: ['organization', 'accounts', 'subject'], empty: { accounts: 'deny' } },
+    identity_optional_accounts: { allowed: ['subject', 'accounts'], required: ['subject'], empty: { accounts: 'allow' } },
+  },
+});
+type Db = ContextDatabase<typeof relations, typeof context.dimensions, typeof context.profiles>;
+
+// PRIVATE demo principal; untrusted JSON cannot manufacture this object identity.
+const demoPrincipal = Object.freeze({ authenticatedDemo: true });
+const permission = Object.freeze({
+  organization: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  subject: '11111111-1111-4111-8111-111111111111',
+  accounts: ['33333333-3333-4333-8333-333333333333'],
+});
+const authenticateDemo = (bearer: string): object | null => bearer === 'demo-token-a' ? demoPrincipal : null;
+const authorizer: ContextAuthorizer<typeof context.dimensions, typeof context.profiles> = {
+  async authorize(request) {
+    if (request.principal !== demoPrincipal) return null;
+    // A candidate alias is not the organization UUID persisted to SQL.
+    if (request.candidates !== undefined && request.candidates !== 'alias-A') return null;
+    switch (request.profile) {
+      case 'identity': return { profile: 'identity', values: { subject: permission.subject } };
+      case 'organization': return { profile: 'organization', values: { organization: permission.organization } };
+      case 'accounts_subject': return { profile: 'accounts_subject', values: permission };
+      case 'identity_optional_accounts': return { profile: 'identity_optional_accounts', values: { subject: permission.subject, accounts: [] } };
+    }
+  },
+};
+
+// pool is dedicated, provisioned/owned by the application, never a client DSN.
+export async function demo(pool: Pool, bearer: string) {
+  const options = { pool, relations, context, authorizer };
+  const db = createContextDatabase(options); // Inferred Db, no generic erasure.
+  const principal = authenticateDemo(bearer);
+  if (principal === null) throw new Error('AUTH_REQUIRED');
+  const ownIdentity = await db.transaction({ profile: 'identity', principal }, async (tx, metadata) => {
+    const subject: string = metadata.values.subject; void subject;
+    // No organization/tenant exists in this metadata; not an admin bypass.
+    return tx.db.select().from(identities);
+  });
+  const token: InjectionToken<Db> = CONTEXT_DATABASE;
+  const provider: FactoryProvider<{ readonly db: Db }> = {
+    provide: 'RECORDS_SERVICE', inject: [token], useFactory: (injected: Db) => ({ db: injected }),
+  };
+  class AppModule {}
+  Module({ imports: [TenancyModule.forContext(options)], providers: [provider] })(AppModule);
+  const app = await NestFactory.createApplicationContext(AppModule, { logger: false, abortOnError: false });
+  try {
+    const service = app.get<{ readonly db: Db }>('RECORDS_SERVICE');
+    await service.db.transaction({ profile: 'accounts_subject', principal, candidates: 'alias-A' }, async (tx, metadata) => {
+      const accountId = metadata.values.accounts[0];
+      if (accountId === undefined) throw new Error('NO_ACCOUNT');
+      // Explicit canonical fields, never spreading a request body.
+      return tx.db.insert(records).values({ organizationId: metadata.values.organization,
+        accountId, userId: metadata.values.subject, id: 100, value: 'demo' }).returning();
+    });
+    return ownIdentity;
+  } finally {
+    try { await app.close(); } finally { await pool.end(); } // Application owns shutdown.
+  }
+}
+```
+
+SQL correspondente, aplicado pela role de migration **da aplicação**, não pelo
+bootstrap da biblioteca. `app_runtime` precisa ser login sem superuser/BYPASSRLS,
+ownership ou memberships recuperáveis. O schema/role devem ser segregados e
+revisados antes de executar qualquer DDL; não são comandos para um DB existente.
+
+```sql
+CREATE TABLE identities (user_id uuid NOT NULL, id integer NOT NULL, value text NOT NULL,
+  PRIMARY KEY (user_id, id));
+CREATE TABLE scoped_records (organization_id uuid NOT NULL, account_id uuid NOT NULL,
+  user_id uuid NOT NULL, id integer NOT NULL, value text NOT NULL,
+  PRIMARY KEY (organization_id, account_id, id));
+ALTER TABLE identities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE identities FORCE ROW LEVEL SECURITY;
+ALTER TABLE scoped_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scoped_records FORCE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON identities, scoped_records TO app_runtime;
+CREATE POLICY identity_context ON identities FOR ALL TO app_runtime
+  USING (user_id = NULLIF(pg_catalog.current_setting('app.user_id', true), '')::uuid)
+  WITH CHECK (user_id = NULLIF(pg_catalog.current_setting('app.user_id', true), '')::uuid);
+CREATE POLICY records_context ON scoped_records FOR ALL TO app_runtime
+  USING (organization_id = NULLIF(pg_catalog.current_setting('app.tenant_id', true), '')::uuid
+    AND user_id = NULLIF(pg_catalog.current_setting('app.user_id', true), '')::uuid
+    AND account_id = ANY(NULLIF(pg_catalog.current_setting('app.account_scope', true), '')::uuid[]))
+  WITH CHECK (organization_id = NULLIF(pg_catalog.current_setting('app.tenant_id', true), '')::uuid
+    AND user_id = NULLIF(pg_catalog.current_setting('app.user_id', true), '')::uuid
+    AND account_id = ANY(NULLIF(pg_catalog.current_setting('app.account_scope', true), '')::uuid[]));
+```
+
+RLS não demonstra que uma conta pertence à organização: o authorizer deve resolver
+essa relação e negar uma conta de B num pedido de A. `[]` em `accounts_subject`
+gera `CONTEXT_EMPTY_DENIED` antes de acquire; `[]` permitido no perfil independente
+não habilita ler `scoped_records` porque organization não foi configurada. Ausência,
+`null`, `undefined`, `''`, string `'{}'` e array `[]` não são equivalentes.
+
+Migração: `createTenantDatabase`/`TENANT_DATABASE` e `{tenantId}` continuam legados,
+no mesmo engine; novo factory usa `{profile, principal, candidates?}` e metadata
+readonly `{profile, values}`. Não passar `settingKey` no topo do factory contextual
+nem `context` no legado. Não misturar registros Nest legado/contextual numa app.
+`forContextAsync` usa `imports/inject/useFactory` tipados; não `useClass/useExisting`.
 
 ## Desenvolvimento
 
@@ -84,7 +259,7 @@ O site em `website/` mantém dependências e lock próprios, fora do workspace d
 biblioteca. Seus comandos estão em [website/README.md](website/README.md).
 Não usar seus resultados como evidência de qualidade ou isolamento da biblioteca.
 
-O planejamento e os probes em `docs/planning/` registram a Etapa 2; seus resultados
-upstream não substituem os testes da implementação. O progresso deste incremento
-está na [story 002](docs/stories/002-library-foundation.md).
+O planejamento e os probes em `docs/planning/` não substituem testes do produto.
+O progresso integrado está em [stories](docs/stories/) e no
+[plano de execução](docs/planning/integrated-execution-waves.md).
 # rls-drizlle

@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "dimensions": {
+    "organization": { "settingKey": "app.tenant_id", "type": "uuid" },
+    "subject": { "settingKey": "app.user_id", "type": "uuid" },
+    "accounts": { "settingKey": "app.account_scope", "type": "uuid[]" },
+    "organization_text": { "settingKey": "app.organization_text", "type": "text" }
+  },
+  "runtimeRole": "fixture_app",
+  "schemas": ["context_fixture"],
+  "emptyIntent": false,
+  "tables": [
+    {
+      "schema": "context_fixture", "name": "organization_text", "scope": "protected", "forceRls": true,
+      "bindings": { "organization": { "dimension": "organization_text", "column": "organization_id", "columnType": "text", "requireNotNull": true } },
+      "policy": { "profile": "pg18-context-v2", "command": "all", "mode": "permissive", "roles": ["fixture_app"],
+        "using": { "op": "eq", "binding": "organization" }, "withCheck": { "op": "eq", "binding": "organization" } }
+    },
+    {
+      "schema": "context_fixture", "name": "organizations", "scope": "protected", "forceRls": true,
+      "bindings": { "organization": { "dimension": "organization", "column": "organization_id", "columnType": "uuid", "requireNotNull": true } },
+      "policy": { "profile": "pg18-context-v2", "command": "all", "mode": "permissive", "roles": ["fixture_app"],
+        "using": { "op": "eq", "binding": "organization" }, "withCheck": { "op": "eq", "binding": "organization" } }
+    },
+    {
+      "schema": "context_fixture", "name": "identities", "scope": "protected", "forceRls": true,
+      "bindings": { "subject": { "dimension": "subject", "column": "user_id", "columnType": "uuid", "requireNotNull": true } },
+      "policy": { "profile": "pg18-context-v2", "command": "all", "mode": "permissive", "roles": ["fixture_app"],
+        "using": { "op": "eq", "binding": "subject" }, "withCheck": { "op": "eq", "binding": "subject" } }
+    },
+    {
+      "schema": "context_fixture", "name": "accounts", "scope": "protected", "forceRls": true,
+      "bindings": {
+        "organization": { "dimension": "organization", "column": "organization_id", "columnType": "uuid", "requireNotNull": true },
+        "subject": { "dimension": "subject", "column": "subject_id", "columnType": "uuid", "requireNotNull": true },
+        "accounts": { "dimension": "accounts", "column": "account_id", "columnType": "uuid", "requireNotNull": true }
+      },
+      "policy": { "profile": "pg18-context-v2", "command": "all", "mode": "permissive", "roles": ["fixture_app"],
+        "using": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "accounts" }] },
+        "withCheck": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "accounts" }] } }
+    },
+    {
+      "schema": "context_fixture", "name": "children", "scope": "protected", "forceRls": true,
+      "bindings": {
+        "organization": { "dimension": "organization", "column": "organization_id", "columnType": "uuid", "requireNotNull": true },
+        "subject": { "dimension": "subject", "column": "subject_id", "columnType": "uuid", "requireNotNull": true },
+        "accounts": { "dimension": "accounts", "column": "account_id", "columnType": "uuid", "requireNotNull": true }
+      },
+      "policy": { "profile": "pg18-context-v2", "command": "all", "mode": "permissive", "roles": ["fixture_app"],
+        "using": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "accounts" }] },
+        "withCheck": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "accounts" }] } }
+    }
+  ]
+}

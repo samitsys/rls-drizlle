@@ -1,0 +1,73 @@
+
+
+# Environment & Secrets (AIOX)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Dependencies (AIOX)
+node_modules/
+node_modules
+
+# Build & Logs (AIOX)
+dist/
+build/
+.test-dist/
+*.log
+logs/
+
+# IDE & OS (AIOX)
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# AIOX Local (AIOX)
+.aiox-core/local/
+.claude/settings.local.json
+.aiox/install-log.txt
+
+# Local agent installations and IDE configuration (not library dependencies)
+/.ai-memory.toml
+/.aiox-core/*
+!/.aiox-core/constitution.md
+/.aiox/*
+!/.aiox/integrated-execution.json
+!/.aiox/rls-context-execution.json
+/.antigravity/
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.kimi/
+/.opencode/
+/.github/agents/
+
+# Regenerated compiler receipts must not be adopted by a fresh checkout
+/packages/tenancy/.checked-*.json
+
+# Historical raw investigations remain local; retain required test fixtures
+/docs/planning/evidence/
+/docs/research/evidence/
+/docs/implementation/evidence/*
+!/docs/implementation/evidence/002-qa-rereview.json
+!/docs/implementation/evidence/013-fixtures.json
+!/docs/implementation/evidence/014-pg-owned-consumer-templates.json
+!/docs/implementation/evidence/014-template-manifest-amendments.json
+!/docs/implementation/evidence/014-mysql2-consumer-template-amendments.json
+/docs/qa/QA*
+/docs/qa/evidence/*
+!/docs/qa/evidence/README.md
+!/docs/qa/evidence/001-015-017-closure-review.*
+!/docs/qa/evidence/009-bootstrap-static-review.json
+!/docs/qa/evidence/014-cli-final-*.json
+!/docs/qa/evidence/014-cli-final-*.mjs
+!/docs/qa/evidence/014-cli-final-*.py
+!/docs/qa/evidence/014-cli-final-*.tgz
+!/docs/qa/evidence/014-local-candidate-closure.json
+!/docs/qa/evidence/014-root-supply-chain-review.json
+!/docs/qa/evidence/015-context-suite-fixes-review.json
+!/docs/qa/evidence/016-doctor-golden-fixes-review.json
+!/docs/qa/evidence/017-external-postgres-*

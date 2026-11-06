@@ -1,0 +1,28 @@
+schema: 1
+story: '002'
+gate: PASS
+status_reason: 'Fundação privada atende aos ACs delimitados: M01/M02 resolvidos, quatro gates repetidos pelo QA com exit 0 e 67 testes passando. STACK-B1/G3 e suporte SQL/Nest/Drizzle/consumer permanecem não aprovados.'
+reviewer: 'Quinn'
+reviewed_revision: 'story-content-sha256:4eddafe60c1494914dc2708b8bfbf40f3aa8b537421d69e27c7fa4d20abc750e'
+updated: '2026-11-04T17:10:31.294161+00:00'
+top_issues: []
+waiver: { active: false }
+revision_basis: 'SHA-256 dos bytes completos atuais de docs/stories/002-library-foundation.md após complemento documental de três paths na File List; Done/QA Results/Change Log inalterados, 20 inputs verificados sem mudança.'
+previous_reviewed_revision: 'story-content-sha256:d6cd6e7a20ac2aa0e01a1069eabb386bb05885d5e01660c1e071d080f64c5aeb'
+initial_decision_updated: '2026-11-04T17:08:39.483189+00:00'
+reviewed_inputs_sha256: '64879cd8d4ac23cb6e212a527d56d4c01d0d646902bc5297c4b262e3dd5faf3d'
+closed_findings:
+  - QA002-M01
+  - QA002-M02
+evidence:
+  - docs/qa/002-foundation-review.md
+  - docs/implementation/evidence/002-qa-rereview.json
+  - docs/implementation/evidence/002-qa-fixes-initial.json
+  - docs/implementation/evidence/002-qa-fixes-gates.json
+  - docs/implementation/evidence/002-qa-fixes-clean.json
+  - docs/implementation/evidence/002-qa-fixes-types.json
+  - docs/implementation/evidence/002-tooling-registry-reconfirmation.json
+limits:
+  - 'Somente bootstrap privado e core interno de autorização/contexto; sem SQL, RLS, NestJS, Drizzle ou consumidor instalado.'
+  - 'CodeRabbit não executado: sem Git/config habilitada, limitação já prevista na story; não é resultado limpo da ferramenta.'
+  - 'Sem benchmark ou claim de performance. G3/G4/G5 não recebem aprovação por extensão.'

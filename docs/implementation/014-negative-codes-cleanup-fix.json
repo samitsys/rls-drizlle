@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-negative-codes-cleanup-fix",
+  "status": "AUTHOR_PENDING_QA",
+  "scope": "Two exact installed-negative oracle codes and preservation of primary+cleanup failures in the existing emission path. No new admission policy.",
+  "provenance": {
+    "previousAuthorReport": {
+      "path": "docs/implementation/014-four-undefined-admission.json",
+      "sha256": "b62f187466c427496d9219fa9964ef54682563dac5c342d366527bffc63d4382"
+    },
+    "independentQa": {
+      "path": "docs/qa/evidence/014-four-f05-validation.json",
+      "sha256": "f3b0cdd0873311888cfc2b0d39be38304c1bcf8359d4c2d90390599a6fba8607",
+      "summaryPath": "docs/qa/014-four-f05-validation.md",
+      "reuseOnly": "57 focal/976 full/build58/bin0755/fresh pack08d00b5a/core0 are prior QA observations, not results for this delta. Consumer failed on stale negative oracle codes; later lanes/example remain unproven."
+    },
+    "nativeNegativeEvidence": {
+      "path": "docs/qa/evidence/014-four-f05-consumerResources-014-run-RrpN7v-nest-esm-negative-native-15.json",
+      "sha256": "9ed3957d6cba8a1e0a6aa7c0951533eb2f826d592dcf690696bff937df9d6b98",
+      "observedByPreviousQa": "native1;27 diagnostics=23 local rejections+4 upstream; all23 invalid operations rejected",
+      "reanalysis": "Read the same retained stdout only; all three updated23-code arrays match its23 local codes exactly. No product rerun."
+    }
+  },
+  "codeCorrections": [
+    {"zeroBasedIndex":8,"caseId":"pg-owned-no-setTransaction","source":"src/contracts.types.ts","line":92,"column":13,"before":"TS2339","after":"TS2551","messageTokensPreserved":["setTransaction"],"nativeMessage":"Property setTransaction is absent; suggestion transaction"},
+    {"zeroBasedIndex":13,"caseId":"access-shape","source":"src/contracts.types.ts","line":104,"column":18,"before":"TS2345","after":"TS2741","messageTokensPreserved":["principal"],"nativeMessage":"Property principal is missing but required in TenantAccessRequest"}
+  ],
+  "cleanupChange": {
+    "primary": "Capture Presence<unknown> in the emission catch and propagate the original value, including falsy/opaque values",
+    "cleanup": "Only when !accepted: retain owned-path selection, matchDirectory, recursive removal of that owned path, and explicit ENOENT verification; collect failures instead of a direct throw in finally",
+    "aggregation": "Invoke the existing unchanged throwInstalledFailures(primary,cleanup): preserve primary identity, first-seen distinct cleanup order and fail-closed errors; no flattening of opaque AggregateError primaries",
+    "success": "accepted=true still skips cleanup; promotion/ownership/inventory guards unchanged",
+    "lintResult": "NOT_RUN; no suppression added and no lint PASS claimed"
+  },
+  "contraproofs": [
+    {
+      "name": "T014 emission cleanup: real helper keeps opaque primary identity, distinct order and cleanup-only causes",
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "status": "NOT_RUN",
+      "mechanism": "Direct calls to the existing real throwInstalledFailures helper; no fabricated native emission proof",
+      "cases": ["Opaque primary stays first and retains Object.is identity","Two distinct cleanup errors preserve supplied order and deduplicate repeats","No-primary aggregate retains cleanup order","Mutually identical primary/cleanup is rethrown without wrapper","Single cleanup-only repeated error preserves identity","No primary/no cleanup succeeds"],
+      "existingTests": "Q4-F3 falsy/opaque primary regression remains byte-for-byte unchanged"
+    }
+  ],
+  "preserved": [
+    "Principal fixes projectionannotation Omit and F05 g3DiagnosticData(true): exact before93325e baseline recovered by inversion",
+    "23 legacy+11 contextual cases; exact positions, existing message tokens, repaired TS2578 and source restoration",
+    "Four upstream diagnostics and CLEAN/EXACT_FOUR_WAIVER policy; strict/EOPT/skipLibCheck:false; mysql2/Drizzle/TypeScript pins",
+    "All source/config/manifest/template/archive/ledger/story/AGENTS files outside the three-source allowlist; no new public API or helper abstraction",
+    "Existing throwInstalledFailures implementation, filesystem ownership guards, fail-closed promotion and accepted success branch"
+  ],
+  "sourceManifest": [
+    {"path":"packages/tenancy/tests/support/installed-consumer.ts","beforeSha256":"d4a8d795827593e6c7eb2977a41647e5abae133552962c71ece0aa358ce903f1","afterSha256":"3be37d028c090d9480b649937c566c9dd2fdd9ee981f758bb3bc6fb4e9e2a91e","bytes":271697,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/installed-consumer.integration.ts","beforeSha256":"c9921b842bc6dfa38ddfcf9e46aaf3bcc15f819349a2baf9449e2d37394494af","afterSha256":"deb8003155e3a8aee7c76b0a0690de92ed3067d8b4ba51b3e9a3d59cc9dd4046","bytes":83397,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/package-content.test.ts","beforeSha256":"93325e515c3bc0313c2ec059de0a2df99cf0b2686e5a743daec28ec4e03f714c","afterSha256":"d664c41dc5c3f6749ffb0d72190a7fff30c41a800771ca896de0bfcaa4bca64f","bytes":151406,"baselineReconstruction":"MATCH"}
+  ],
+  "reversibleEdits": {
+    "purpose": "Textual review/provenance only. No checkout reversal executed and no full old source duplicated.",
+    "recipe": "Require afterSha256; for each source apply both sharedLiteralInverseEdits exactly once, then matching pathInverseEdits in order. remove-between excludes end. Require reconstructed UTF8 SHA256=beforeSha256. All reconstruction occurred only in memory.",
+    "sharedLiteralInverseEdits": [
+      ["'TS2339', 'TS2339', 'TS2339', 'TS2551', 'TS2540'","'TS2339', 'TS2339', 'TS2339', 'TS2339', 'TS2540'"],
+      ["'TS2554', 'TS2741', 'TS2322'","'TS2554', 'TS2345', 'TS2322'"]
+    ],
+    "pathInverseEdits": [
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":"  let emissionPrimary: Presence<unknown> = { present: false };\n","beforeUtf8":""},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-between","start":"  } catch (reason) {\n    emissionPrimary =","end":"\n}\n\nfunction observed<T>","beforeUtf8":"  } finally {\n    if (!accepted) { const owned = { ...staging, path: promoted ? destination : staging.path }; matchDirectory(owned); fs.rmSync(owned.path, { recursive: true });\n      try { fs.lstatSync(owned.path); failure(); } catch (reason) { if (!(reason instanceof Error && 'code' in reason && reason.code === 'ENOENT')) throw reason; } }\n  }"},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"remove-between","start":"test('T014 emission cleanup:","end":"function canonical("}
+    ]
+  },
+  "authorValidation": {
+    "method": "Python read-only JSON/regex/SHA256 and textual inverse comparisons, not a product parser or runtime",
+    "arrays": "Exactly23 entries in each array; indices8/13 aligned to the retained native codes, other21 entries unchanged",
+    "baselines": "All three exact before hashes recovered; accepted principal fixes therefore preserved",
+    "compiler": "NOT_RUN",
+    "typecheck": "NOT_RUN",
+    "lint": "NOT_RUN",
+    "tests": "NOT_RUN",
+    "build": "NOT_RUN",
+    "pack": "NOT_RUN",
+    "install": "NOT_RUN",
+    "runtime": "NOT_RUN",
+    "database": "NOT_RUN",
+    "nodeProductImports": 0,
+    "subagents": 0,
+    "approval": false
+  },
+  "executionRecord": [
+    {"id":"S1","kind":"static-preflight","reason":"Verify the three supplied baselines and reuse current QA/raw evidence before editing"},
+    {"id":"S1a","kind":"falha própria","reason":"First collector used docs/qa/014-four-f05-validation.json, which does not exist. Read the actual docs/qa/evidence/ path linked in the QA Markdown and confirmed f3b0; no product execution or rerun"},
+    {"id":"A1","kind":"authoring","reason":"One integrated small batch: two exact codes in three arrays, primary-preserving emitter cleanup, one helper regression"},
+    {"id":"S2","kind":"static-readback","reason":"Reanalyze the same raw, compare all23 local codes, invert only authorized edits in memory, hash/serialize/read back the reports. No new functional finding or product repetition"}
+  ],
+  "cleanup": {"scope":"this authoring front only","createdTemporaryResources":0,"createdDatabaseResources":0,"createdProductProcessGroups":0,"ownedResiduals":0,"verification":"No resource-acquiring helper, Node product process or DB command was executed. Only three authorized sources and the two new reports were written. No historical resource cleanup attempted."},
+  "documentation": {"externalApiChange":false,"reused":"Previously consulted Node26.13.0 fs/child_process/test, npm11.20.0 and TS7.0.2 documentation; internal Presence/throwInstalledFailures reuse requires no new external API lookup"},
+  "memory": {"consulted":true,"reused":"f3b0/b62f/ADR0010/M4/6125/da6b task continuity and current-project memory query; no new policy or durable page"},
+  "nextOwner": "Principal and independent QA: one integrated gate+consumer/example round on the updated source tree. No self-approval, no waiver/pin/config change, no new runtime result claimed. Stop AUTHOR_PENDING_QA."
+}

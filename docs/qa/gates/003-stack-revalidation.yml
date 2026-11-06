@@ -1,0 +1,57 @@
+schema: 1
+story: '003'
+gate: PASS
+status_reason: 'AC1–6 da investigação atendidos, DOC-003-01 resolvido e fan-in raiz conferido com quatro exits0 e 170 testes passando. O PASS encerra somente o diagnóstico: compiles principais mantêm exit1/70 upstream/zero locais e G3/STACK-B1 BLOCKED.'
+reviewer: 'Quinn (@qa independente; GPT-6.1 Sol)'
+reviewed_revision: 'story-content-sha256:932dd0ab49c0e1322fce366ac7540db60e466028796ec87f446baf6522850738'
+updated: '2026-11-04T17:53:01.139225Z'
+top_issues: []
+waiver: { active: false }
+revision_basis: 'SHA-256 dos bytes completos finais da story após Status Done, QA Results, Change Log 1.0.6 e File List factual; Dev Record e checklist históricos preservados.'
+closed_findings:
+  - id: DOC-003-01
+    resolution: 'Documentação distingue ambiente fornecido/observado e chave adicional, sem presumir origem/impacto; cinco evidências originais inalteradas.'
+  - id: PEND-003-01
+    resolution: 'Fan-in raiz posterior auditado: quatro gates sequenciais exit0, 170 pass, zero fail/cancelled/skipped/todo; 17 inputs atuais e 13 preservações conferidos.'
+evidence:
+  - docs/qa/003-stack-revalidation-review.md
+  - docs/qa/003-stack-revalidation-verification.md
+  - docs/implementation/003-stack-revalidation.md
+  - docs/implementation/evidence/003-stack-registry.json
+  - docs/implementation/evidence/003-stack-fixtures.json
+  - docs/implementation/evidence/003-stack-commands.jsonl
+  - docs/implementation/evidence/003-stack-diagnostics.json
+  - docs/implementation/evidence/003-stack-preservation.json
+  - docs/implementation/evidence/003-005-wave-fan-in.json
+reviewed_inputs_sha256:
+  docs/implementation/003-stack-revalidation.md: '13560daa80805d4df75541f3d16d0cc15d3e7004c274cf59fc7f8f8db213b9ae'
+  docs/implementation/evidence/003-stack-registry.json: '6be7358bbf782592dafa26c6ce1e23fc61b0088dc2e4a662f161f42ad6824560'
+  docs/implementation/evidence/003-stack-fixtures.json: 'f7f661df7b18dc76ea9b6320ce6fdf3d5b0311dc413d55bb9f24b934de995ef5'
+  docs/implementation/evidence/003-stack-commands.jsonl: '6b2d556b76b9eff67b8b9da0e2372c5e57b019e4e88ab0f1d6de066d9577de40'
+  docs/implementation/evidence/003-stack-diagnostics.json: '45d023dc4bcad3716e4c0ea004b703e74346d2dadf703ce765fc1c449014ab6c'
+  docs/implementation/evidence/003-stack-preservation.json: '77fb944ae8692593e7d974d7dc81b82c5fd1f19d25ed15ffa91ae95d6cf6502f'
+  docs/implementation/evidence/003-005-wave-fan-in.json: '8a5050ba9ac27359d3d0f297b7870f9cba475d9ed70e0179f0d5a40edbbbca58'
+root_regression:
+  source: docs/implementation/evidence/003-005-wave-fan-in.json
+  executed_by: coordenador
+  independently_audited_by: '@qa'
+  rerun_by_qa: false
+  node: '26.13.0'
+  sequential: true
+  lint_exit: 0
+  typecheck_exit: 0
+  test_exit: 0
+  build_exit: 0
+  tests: 170
+  pass: 170
+  fail: 0
+  cancelled: 0
+  skipped: 0
+  todo: 0
+limits:
+  - 'Somente conclusão da investigação U01: não encerra U01 integrado nem aprova compatibilidade G3.'
+  - 'G3/STACK-B1 BLOCKED; G4/G5, suporte SQL/RLS/Nest/consumer e story 004 não aprovados.'
+  - 'S11/S12/S14/S15 permanecem exit1 com 70 upstream/zero locais; S20 exit0 é reprodução, não compilação aprovada.'
+  - '20 comandos e cinco hashes históricos preservados, sem patch/shim/downgrade/skipLibCheck ou instalação adicional pelo QA.'
+  - 'Sem DB/Docker/pack/consumer nesta revisão; resíduos e cleanup de 004 não condicionam este gate independente.'
+  - 'CodeRabbit não executado sem Git/config habilitada, limitação prevista; não é resultado limpo da ferramenta.'

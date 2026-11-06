@@ -1,0 +1,31 @@
+{
+  "name": "rls-drizzle",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": "26.13.0"
+  },
+  "workspaces": [
+    "packages/tenancy"
+  ],
+  "scripts": {
+    "lint": "npm run lint --workspace=packages/tenancy",
+    "typecheck": "npm run typecheck --workspace=packages/tenancy",
+    "test": "npm run test --workspace=packages/tenancy",
+    "build": "npm run build --workspace=packages/tenancy",
+    "test:rls-fixtures": "npm run test:rls-fixtures --workspace=packages/tenancy",
+    "test:sql": "npm run test:sql --workspace=packages/tenancy",
+    "test:http": "npm run test:http --workspace=packages/tenancy",
+    "test:doctor": "npm run test:doctor --workspace=packages/tenancy",
+    "test:consumer": "npm run test:consumer --workspace=packages/tenancy",
+    "test:example": "npm run test:example --workspace=packages/tenancy",
+    "test:tooling": "npm run test:tooling --workspace=packages/tenancy"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "oxlint": "1.91.0",
+    "typescript": "7.0.2"
+  }
+}

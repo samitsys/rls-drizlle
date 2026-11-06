@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "story": "017",
+  "stage": "read-only-preflight",
+  "startedAtUtc": "2026-11-06T12:16:40.489Z",
+  "completedAtUtc": "2026-11-06T12:16:40.522Z",
+  "node": "v26.13.0",
+  "driver": "pg@8.23.1",
+  "connectionSource": "current repository .env DATABASE_URL; value never retained",
+  "result": "BLOCKED_CONNECTION_DATABASE_NOT_FOUND",
+  "sqlState": "3D000",
+  "nativeExit": 1,
+  "catalogPreflightCompleted": false,
+  "runtimeTestsExecuted": false,
+  "ddlOrDmlExecuted": false,
+  "credentialsPrintedOrPersisted": false,
+  "clientEndCompleted": true,
+  "createdDatabaseObjects": 0,
+  "executions": [{"reason": "New user-authorized external PostgreSQL endpoint, first bounded connection preflight", "attempts": 1}],
+  "nextStep": "Correct DATABASE_URL to an existing authorized database, or explicitly authorize a maintenance connection and creation of a disposable test database. Do not switch databases or run migrations silently.",
+  "memoryConsulted": true
+}

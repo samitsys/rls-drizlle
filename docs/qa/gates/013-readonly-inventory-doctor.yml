@@ -1,0 +1,76 @@
+schema: 1
+story: '013'
+gate: PASS
+delivery: PASS_SCOPED
+status_reason: 'AC1–6 atendidos no CLI-fonte mínimo inventory/doctor-v1: auditoria independente de execuçãoPG atual37/38pass e16fronteiras,57invocações,18inputs/230grafo native0semwaiver, perfil fechado e38pares/Pools limpos. ReusoQA-A445/lint0/build60 por hashes, sem rerun. Não é bin instalado, TLS, isolamento, G6 integral ou G4/G5.'
+reviewer: 'Quinn / GPT-6.1 Sol; independente de produção, testes e execuçãoPG013'
+updated: '2026-11-05'
+story_status_changed: false
+top_issues: []
+scope:
+  cli: 'Source ESM, inventory/doctor single-target, JSON-v1/exits0–5'
+  database: 'PostgreSQL18.6, templates TEXT/UUID/override observados, loopback plaintext explicitamente consentido'
+  G6: PASS_SCOPED_MINIMUM_SOURCE_CLI
+  isolation_certification: false
+  installed_bin_or_consumer: false
+  tls_verified: false
+acceptance:
+  AC1: PASS
+  AC2: 'PASS_SOURCE_CLI; installed bin delegated014'
+  AC3: PASS_SCOPED
+  AC4: PASS
+  AC5: 'PASS_SCOPED; fixed output projection, actual native faults and inherited cleanup30; no universal fault injection claim'
+  AC6: 'PASS_SOURCE_CLI; resource closure proved; pack/bin/installed digest remain014'
+author_execution_audited:
+  evidence: docs/implementation/evidence/013-postfix-pg-execution.json
+  evidence_sha256: '5c460020a741b6222edbca42cd77012e1a1bbdb8f21711e657cbfc4ae3b5ad7a'
+  driver_sha256: '5e15be5c1a6555d55d3156595e795b1b7130b54ceeb2c72ef59152e7860fbfd4'
+  node: '26.13.0'
+  typescript: '7.0.2'
+  pg: '8.23.1'
+  native_exit: 0
+  diagnostics: 0
+  waiver_used: false
+  project_inputs: 18
+  program_files: 230
+  physical_vendor_packages_verified: 19
+  matrix_case_fixtures: 37
+  matrix_test_pass_with_parent: 38
+  frontier_scenarios_pass: 16
+  total_cli_invocations: 57
+  observed_cli_exits: { '0': 8, '1': 19, '2': 4, '3': 5, '4': 17, '5': 4 }
+  readonly_positive_wire_traces: 3
+  queries_per_trace: 19
+  bind_messages_per_trace: 14
+cleanup_audited:
+  resource_pairs: 38
+  pools_closed_before_docker: 38
+  closed_listeners: 16
+  closed_proxy_socket_endpoints: 22
+  recorded_node_pids: 63
+  separate_preflight_supervisor_recorded: true
+  author_snapshots_absent: true
+  own_qa_tmp_absent: true
+  new_db_or_compiler_or_runtime_runs_by_final_qa: 0
+evidence_reuse:
+  qa_a: docs/qa/evidence/009-010-lint-delta-review.json
+  qa_a_sha256: '5a4443f6c1b51758d0168d9d4250db9f393695f9d3fd729f1a2162fa34fc1d04'
+  root_units: 445
+  root_lint_exit: 0
+  root_build_wrapper_exit: 0
+  root_build_artifacts: 60
+  global_typecheck_native_exit: 1
+  global_waiver: 'Exactly7 per ADR0005/0007; not strict compile PASS'
+pending_not_claimed:
+  - 'Installed bin/exports/same tarball digest014 and G5.'
+  - 'TLS/certificate integration; default verify-full source is not tested TLS support.'
+  - 'Native FileHandle.close/client.end rejection or arbitrary nested-driver payload injection.'
+  - 'Backend still executing SQL on signal; current proof is native client/query pending after real frame.'
+  - 'Wiretrace of37 mutators and semantic equality of every bind value.'
+  - 'Admin login followed by SET ROLE as a supported CLI mode; arbitrary startup role options are refused.'
+G4: 'NOT_APPROVED; no waiver'
+G5: 'NOT_APPROVED; no waiver'
+human_AC3_011: 'NOT_ACCEPTED; outside this gate'
+evidence:
+  - docs/qa/013-cli-final-review.md
+  - docs/qa/evidence/013-cli-final-review.json

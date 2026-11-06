@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "settingKey": "app.tenant_id",
+  "tenantIdType": "text",
+  "runtimeRole": "fixture_app",
+  "schemas": ["Fixture Text"],
+  "emptyIntent": false,
+  "tables": [
+    {
+      "schema": "Fixture Text",
+      "name": "parents",
+      "scope": "tenant",
+      "tenantColumn": "tenant_id",
+      "tenantColumnType": "text",
+      "requireNotNull": true,
+      "forceRls": true,
+      "policyProfile": "pg18-rls-v1"
+    },
+    {
+      "schema": "Fixture Text",
+      "name": "children",
+      "scope": "tenant",
+      "tenantColumn": "tenant_id",
+      "tenantColumnType": "text",
+      "requireNotNull": true,
+      "forceRls": true,
+      "policyProfile": "pg18-rls-v1"
+    }
+  ]
+}

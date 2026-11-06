@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-bin-mode-fix",
+  "finding": "F014-PACK-02 HIGH",
+  "status": "AUTHOR_PENDING_QA",
+  "createdAtUtc": "2026-11-06T00:31:17.934798+00:00",
+  "sources": [
+    {
+      "path": "packages/tenancy/scripts/compile-checked.mjs",
+      "beforeSha256": "bdd3556f3ac332976caab5236f6045be5d916dffcecdfe8d80939f0affd8b588",
+      "afterSha256": "c7de69b4ecd4ceecf602304c3292191e293a083c44663bffb48787b52b8b19b1",
+      "beforeBytes": 20102,
+      "afterBytes": 26181,
+      "baselineVerifiedBeforePatch": true,
+      "regularNlink1NoSymlink": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "export function prepare(pkg = packageRoot, target) {\n",
+          "afterUtf8": "/** Private tooling seam: only prepare's owned, fully inventoried BUILD staging. */\nexport function finalizeBuildBin(pkg, staging, owner, files, manifestHash) {\n  requireThat(path.isAbsolute(pkg) && path.normalize(pkg) === pkg && path.dirname(staging) === pkg\n    && path.normalize(staging) === staging && /^\\.checked-staging-[A-Za-z0-9]+$/.test(path.basename(staging)), 'Unsafe bin staging path');\n  const sameStat = (left, right) => ['dev', 'ino', 'mode', 'nlink', 'size', 'uid', 'gid', 'mtimeNs', 'ctimeNs'].every(key => left[key] === right[key]);\n  const assertStage = () => {\n    plainParents(staging);\n    const current = fs.lstatSync(staging, { bigint: true });\n    requireThat(current.isDirectory() && fs.realpathSync(staging) === staging\n      && current.dev === owner.dev && current.ino === owner.ino && current.uid === owner.uid && current.gid === owner.gid\n      && current.mode === owner.mode && (Number(current.mode) & 0o7777) === 0o700, 'Bin staging ownership changed');\n  };\n  const regular = stat => requireThat(stat.isFile() && stat.nlink === 1n\n    && !(Number(stat.mode) & 0o7000), 'Unsafe bin input/output file');\n  const readBytes = (fd, size) => {\n    const bytes = Buffer.alloc(Number(size) + 1);\n    requireThat(fs.readSync(fd, bytes, 0, bytes.length, 0) === Number(size), 'Bin input/output size changed');\n    return bytes.subarray(0, Number(size));\n  };\n  const manifestPath = path.join(pkg, 'package.json');\n  const readManifest = () => {\n    plainParents(pkg);\n    const fd = fs.openSync(manifestPath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);\n    try {\n      const before = fs.fstatSync(fd, { bigint: true }); regular(before);\n      requireThat(before.size <= 65536n, 'Oversized bin manifest');\n      const bytes = readBytes(fd, before.size);\n      const after = fs.fstatSync(fd, { bigint: true }), named = fs.lstatSync(manifestPath, { bigint: true });\n      requireThat(sameStat(before, after) && sameStat(after, named) && sha256(bytes) === manifestHash, 'Bin manifest changed');\n      return { stat: after, value: JSON.parse(bytes.toString('utf8')) };\n    } finally { fs.closeSync(fd); }\n  };\n  assertStage();\n  const manifest = readManifest(), metadata = manifest.value;\n  requireThat(metadata.private === true && metadata.version === '0.0.0' && metadata.license === 'UNLICENSED'\n    && digest(metadata.bin) === digest({ 'tenancy-internal': './dist/cli/main.js' })\n    && digest(metadata.exports) === digest({\n      '.': { types: './dist/index.d.ts', import: './dist/index.js' },\n      './drizzle': { types: './dist/drizzle/index.d.ts', import: './dist/drizzle/index.js' },\n      './nest': { types: './dist/nest/index.d.ts', import: './dist/nest/index.js' },\n      './cli': { types: './dist/cli/index.d.ts', import: './dist/cli/index.js' },\n    }), 'Unauthorized private bin/exports');\n  const binRelative = 'cli/main.js', bin = path.join(staging, binRelative);\n  requireThat(Object.hasOwn(files, binRelative), 'Missing inventoried bin');\n  const modes = () => Object.fromEntries(Object.keys(files).map(relative => {\n    requireThat(!path.isAbsolute(relative) && !relative.includes('\\\\')\n      && relative.split('/').every(part => part !== '' && part !== '.' && part !== '..'), 'Unsafe bin inventory path');\n    const name = path.join(staging, relative); plainParents(path.dirname(name));\n    const stat = fs.lstatSync(name, { bigint: true }); regular(stat);\n    return [relative, Number(stat.mode) & 0o777];\n  }));\n  const beforeModes = modes();\n  requireThat(digest(inventory(staging)) === digest(files), 'Bin inventory changed before mode finalization');\n  const parent = fs.lstatSync(path.dirname(bin), { bigint: true });\n  requireThat(parent.isDirectory() && parent.uid === owner.uid && !(Number(parent.mode) & 0o7000), 'Unsafe bin parent mode/owner');\n  const assertParent = () => {\n    assertStage(); plainParents(path.dirname(bin));\n    requireThat(sameStat(parent, fs.lstatSync(path.dirname(bin), { bigint: true })), 'Bin parent changed');\n  };\n  assertParent();\n  const fd = fs.openSync(bin, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);\n  let finalizedStat;\n  try {\n    const before = fs.fstatSync(fd, { bigint: true }); regular(before);\n    requireThat(before.uid === owner.uid && before.size <= 16777216n\n      && [0o644, 0o755].includes(Number(before.mode) & 0o777), 'Unsafe initial bin owner/mode/size');\n    const bytes = readBytes(fd, before.size);\n    requireThat(bytes.subarray(0, 20).toString('utf8') === '#!/usr/bin/env node\\n'\n      && sha256(bytes) === files[binRelative], 'Bin bytes/shebang differ from inventory');\n    assertParent();\n    requireThat(sameStat(before, fs.fstatSync(fd, { bigint: true }))\n      && sameStat(before, fs.lstatSync(bin, { bigint: true })), 'Bin identity changed before chmod');\n    if ((Number(before.mode) & 0o777) !== 0o755) fs.fchmodSync(fd, 0o755);\n    const after = fs.fstatSync(fd, { bigint: true }); regular(after);\n    requireThat(['dev', 'ino', 'size', 'uid', 'gid', 'mtimeNs'].every(key => before[key] === after[key])\n      && (Number(after.mode) & 0o7777) === 0o755, 'Bin identity/mode changed after chmod');\n    requireThat(sha256(readBytes(fd, after.size)) === files[binRelative], 'Bin bytes changed after chmod');\n    assertParent();\n    requireThat(sameStat(after, fs.fstatSync(fd, { bigint: true }))\n      && sameStat(after, fs.lstatSync(bin, { bigint: true })), 'Bin named identity changed after chmod');\n    finalizedStat = after;\n  } finally { fs.closeSync(fd); }\n  requireThat(digest(modes()) === digest({ ...beforeModes, [binRelative]: 0o755 })\n    && digest(inventory(staging)) === digest(files), 'Bin finalization changed other outputs/bytes');\n  requireThat(sameStat(manifest.stat, readManifest().stat), 'Bin manifest identity changed');\n  assertParent();\n  requireThat(sameStat(finalizedStat, fs.lstatSync(bin, { bigint: true })), 'Final bin identity changed');\n}\n\nexport function prepare(pkg = packageRoot, target) {\n"
+        },
+        {
+          "beforeUtf8": "      const identity = installation(pkg);\n",
+          "afterUtf8": "      const stagingOwner = fs.lstatSync(staging, { bigint: true });\n      const identity = installation(pkg);\n"
+        },
+        {
+          "beforeUtf8": "      const files = verifyArtifacts(pkg, target, emitted, emission, staging);\n",
+          "afterUtf8": "      const files = verifyArtifacts(pkg, target, emitted, emission, staging);\n      if (target === 'build') finalizeBuildBin(pkg, staging, stagingOwner, files, inputs[path.join(pkg, 'package.json')]);\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/scripts/run-consumer.mjs",
+      "beforeSha256": "dc36f4c877cb5dd6e80c4a4c8595e1333d5b0dcb61ddbe39b7e7480ec191dac4",
+      "afterSha256": "f4967203bf42f3945a82485f04ab74a235df366ff42ac0bcf5a5f1be2f20be13",
+      "beforeBytes": 26655,
+      "afterBytes": 27340,
+      "baselineVerifiedBeforePatch": true,
+      "regularNlink1NoSymlink": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "/** The only producer of pack authority: real verified009 receipts plus independently\n * captured output/package/document bytes, before pack or TAR inspection. */\n",
+          "afterUtf8": "/** Private capture used by the sole authority producer and real-file probes. */\nexport function captureBuildArtifact(root, relative, expectedHash) {\n  // Private tooling seam, not a package export or a second authority producer.\n  requireClosed(path.isAbsolute(root) && path.normalize(root) === root\n    && !path.isAbsolute(relative) && !relative.includes('\\\\')\n    && relative.split('/').every(part => part !== '' && part !== '.' && part !== '..'));\n  const read = capture(path.join(root, relative)); requireClosed(read.identity.sha256 === expectedHash);\n  if (relative === 'cli/main.js') requireClosed(read.observation.mode === 0o755);\n  return { ...read, packMode: relative === 'cli/main.js' ? read.observation.mode : read.observation.mode & 0o111 ? 0o755 : 0o644 };\n}\n\n/** The only producer of pack authority: real verified009 receipts plus independently\n * captured output/package/document bytes, before pack or TAR inspection. */\n"
+        },
+        {
+          "beforeUtf8": "    const read = capture(path.join(packageRoot, 'dist', relative)); requireClosed(read.identity.sha256 === expectedHash);\n",
+          "afterUtf8": "    const read = captureBuildArtifact(path.join(packageRoot, 'dist'), relative, expectedHash);\n"
+        },
+        {
+          "beforeUtf8": "      mode: relative === 'cli/main.js' || read.observation.mode & 0o111 ? 0o755 : 0o644,\n",
+          "afterUtf8": "      mode: read.packMode,\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/scripts/checked-tooling.test.mjs",
+      "beforeSha256": "3b41f22ab1899d79a124671e4388847bc09dfa0f81e5a9af7b5735e1940d21c3",
+      "afterSha256": "7fa32f42f6129afa04a509ae413be04b25bca11828a1be063a9de02a3c742b1c",
+      "beforeBytes": 21781,
+      "afterBytes": 31905,
+      "baselineVerifiedBeforePatch": true,
+      "regularNlink1NoSymlink": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "  parseCompiler, snapshot, declaredHashes } from './type-diagnostics.mjs';\nimport { lease, leaseAsync, fixedPaths, verifyArtifacts } from './compile-checked.mjs';\n",
+          "afterUtf8": "  parseCompiler, snapshot, declaredHashes, sha256 } from './type-diagnostics.mjs';\nimport { lease, leaseAsync, fixedPaths, verifyArtifacts, inventory, finalizeBuildBin } from './compile-checked.mjs';\nimport { captureBuildArtifact } from './run-consumer.mjs';\n"
+        },
+        {
+          "beforeUtf8": "  } finally { release(); fs.rmSync(directory, { recursive: true }); assert.equal(fs.existsSync(directory), false); }\n});\n",
+          "afterUtf8": "  } finally { release(); fs.rmSync(directory, { recursive: true }); assert.equal(fs.existsSync(directory), false); }\n});\n\ntest('bin finalization: real BUILD promotes0755, preserves bytes/other modes and refuses unsafe staging inputs', () => {\n  const f = fixture();\n  try {\n    const built = f.run('compile-checked.mjs', ['build']);\n    assert.equal(built.status, 0, built.stdout + built.stderr);\n    const dist = path.join(f.pkg, 'dist'), manifestPath = path.join(f.pkg, 'package.json');\n    const manifestBytes = fs.readFileSync(manifestPath), manifest = JSON.parse(manifestBytes);\n    const receipt = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-build-receipt.json')));\n    const evidence = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-build-last.json')));\n    const binRelative = 'cli/main.js', builtBin = path.join(dist, binRelative), bytes = fs.readFileSync(builtBin);\n    assert.equal(bytes.subarray(0, 20).toString(), '#!/usr/bin/env node\\n');\n    assert.equal(sha256(bytes), receipt.files[binRelative]);\n    for (const relative of Object.keys(receipt.files)) {\n      assert.equal(fs.statSync(path.join(dist, relative)).mode & 0o111, relative === binRelative ? 0o111 : 0);\n    }\n    assert.equal(fs.statSync(builtBin).mode & 0o7777, 0o755);\n    assert.equal(captureBuildArtifact(dist, binRelative, receipt.files[binRelative]).packMode, 0o755);\n    const sentinel = path.join(f.directory, 'bin-sentinel'); fs.writeFileSync(sentinel, bytes, { mode: 0o644 });\n    const variants = [\n      ['already0755', () => {}, true],\n      ['emitted0644', stage => fs.chmodSync(path.join(stage, binRelative), 0o644), true],\n      ['world-writable', stage => fs.chmodSync(path.join(stage, binRelative), 0o777), false],\n      ['setuid', stage => fs.chmodSync(path.join(stage, binRelative), 0o4755), false],\n      ['setgid', stage => fs.chmodSync(path.join(stage, binRelative), 0o2755), false],\n      ['sticky', stage => fs.chmodSync(path.join(stage, binRelative), 0o1755), false],\n      ['parent-privileged', stage => fs.chmodSync(path.join(stage, 'cli'), 0o2755), false],\n      ['other-output-privileged', stage => fs.chmodSync(path.join(stage, 'index.js'), 0o4755), false],\n      ['symlink', stage => { fs.unlinkSync(path.join(stage, binRelative)); fs.symlinkSync(sentinel, path.join(stage, binRelative)); }, false],\n      ['hardlink', stage => { fs.unlinkSync(path.join(stage, binRelative)); fs.linkSync(sentinel, path.join(stage, binRelative)); }, false],\n      ['parent-symlink', stage => { fs.rmSync(path.join(stage, 'cli'), { recursive: true }); fs.symlinkSync(path.join(dist, 'cli'), path.join(stage, 'cli')); }, false],\n      ['stage-replaced', stage => { fs.renameSync(stage, stage + '-saved'); fs.cpSync(dist, stage, { recursive: true }); }, false],\n      ['wrong-inventory', stage => fs.appendFileSync(path.join(stage, binRelative), '\\n// changed'), false],\n      ['no-shebang', stage => fs.writeFileSync(path.join(stage, binRelative), 'export {};\\n'), false],\n    ];\n    for (const [label, mutate, accepted] of variants) {\n      const stage = fs.mkdtempSync(path.join(f.pkg, '.checked-staging-'));\n      const saved = stage + '-saved';\n      try {\n        fs.cpSync(dist, stage, { recursive: true });\n        const owner = fs.lstatSync(stage, { bigint: true });\n        const files = verifyArtifacts(f.pkg, 'build', evidence.emitted,\n          { emitted: Object.keys(receipt.files).map(relative => path.join(stage, relative)) }, stage);\n        mutate(stage);\n        const file = path.join(stage, binRelative), before = fs.lstatSync(file, { bigint: true });\n        const expectedFiles = label === 'no-shebang' ? inventory(stage) : files;\n        const finish = () => finalizeBuildBin(f.pkg, stage, owner, expectedFiles, sha256(manifestBytes));\n        if (accepted) {\n          finish();\n          const after = fs.lstatSync(file, { bigint: true });\n          assert.equal(Number(after.mode) & 0o7777, 0o755); assert.equal(after.ino, before.ino);\n          if (label === 'already0755') assert.equal(after.ctimeNs, before.ctimeNs);\n          assert.deepEqual(inventory(stage), files);\n          for (const relative of Object.keys(files).filter(relative => relative !== binRelative)) {\n            assert.equal(fs.statSync(path.join(stage, relative)).mode & 0o7777, fs.statSync(path.join(dist, relative)).mode & 0o7777);\n          }\n        } else {\n          assert.throws(finish);\n          assert.equal(fs.lstatSync(file, { bigint: true }).mode, before.mode, label);\n        }\n        assert.deepEqual(fs.readFileSync(sentinel), bytes);\n        assert.equal(fs.statSync(sentinel).mode & 0o7777, 0o644);\n        assert.deepEqual(fs.readFileSync(builtBin), bytes);\n        assert.equal(fs.statSync(builtBin).mode & 0o7777, 0o755);\n      } finally {\n        for (const owned of [stage, saved]) {\n          if (fs.existsSync(owned)) fs.rmSync(owned, { recursive: true });\n          assert.equal(fs.existsSync(owned), false);\n        }\n      }\n    }\n    const stage = fs.mkdtempSync(path.join(f.pkg, '.checked-staging-'));\n    try {\n      fs.cpSync(dist, stage, { recursive: true });\n      const owner = fs.lstatSync(stage, { bigint: true });\n      const bin = path.join(stage, binRelative); fs.chmodSync(bin, 0o644);\n      const invalidMetadata = [\n        { ...manifest, private: false },\n        ...['../outside.js', './dist/cli/../main.js', '/dist/cli/main.js', './dist/other.js'].map(value => ({ ...manifest, bin: { 'tenancy-internal': value } })),\n        { ...manifest, bin: { ...manifest.bin, extra: './dist/index.js' } },\n        { ...manifest, exports: { ...manifest.exports, './cli': { types: './dist/cli/index.d.ts', import: './dist/index.js' } } },\n      ];\n      for (const value of invalidMetadata) {\n        const changed = JSON.stringify(value); fs.writeFileSync(manifestPath, changed);\n        assert.throws(() => finalizeBuildBin(f.pkg, stage, owner, receipt.files, sha256(changed)));\n        assert.equal(fs.statSync(bin).mode & 0o7777, 0o644);\n      }\n      fs.writeFileSync(manifestPath, manifestBytes);\n      assert.throws(() => finalizeBuildBin(f.pkg, stage, owner, receipt.files, sha256('different manifest')));\n      assert.throws(() => finalizeBuildBin(f.pkg, dist, owner, receipt.files, sha256(manifestBytes)));\n      const alias = path.join(f.pkg, 'bin-manifest-owned.json');\n      for (const kind of ['symlink', 'hardlink']) {\n        fs.renameSync(manifestPath, alias);\n        try {\n          if (kind === 'symlink') fs.symlinkSync(alias, manifestPath);\n          else fs.linkSync(alias, manifestPath);\n          assert.throws(() => finalizeBuildBin(f.pkg, stage, owner, receipt.files, sha256(manifestBytes)));\n          assert.equal(fs.statSync(bin).mode & 0o7777, 0o644);\n          assert.deepEqual(fs.readFileSync(alias), manifestBytes);\n        } finally { fs.unlinkSync(manifestPath); fs.renameSync(alias, manifestPath); }\n      }\n      for (const files of [Object.fromEntries(Object.entries(receipt.files).filter(([relative]) => relative !== binRelative)),\n        { ...receipt.files, '../outside.js': sha256(bytes) }]) {\n        assert.throws(() => finalizeBuildBin(f.pkg, stage, owner, files, sha256(manifestBytes)));\n        assert.equal(fs.statSync(bin).mode & 0o7777, 0o644);\n      }\n    } finally { fs.writeFileSync(manifestPath, manifestBytes); fs.rmSync(stage, { recursive: true }); assert.equal(fs.existsSync(stage), false); }\n    // Exercise the unchanged real rollback path after an admitted emission but\n    // unauthorized metadata, rather than blessing a helper-only rejection.\n    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, bin: { 'tenancy-internal': './dist/index.js' } }));\n    assert.notEqual(f.run('compile-checked.mjs', ['build']).status, 0);\n    assert.equal(fs.existsSync(dist), false);\n    assert.equal(fs.existsSync(path.join(f.pkg, '.checked-build-receipt.json')), false);\n    assert.equal(fs.existsSync(path.join(f.pkg, '.checked-lease')), false);\n    assert.deepEqual(fs.readdirSync(f.pkg).filter(name => name.startsWith('.checked-staging-')), []);\n  } finally { f.dispose(); }\n});\n\ntest('pack authority: real file0755 is observed;0644/unsafe modes, links and paths cannot invent execute permission', () => {\n  const f = fixture();\n  try {\n    const root = path.join(f.pkg, 'authority-output'); fs.mkdirSync(path.join(root, 'cli'), { recursive: true });\n    const bin = path.join(root, 'cli/main.js'), bytes = Buffer.from('#!/usr/bin/env node\\nexport {};\\n');\n    fs.writeFileSync(bin, bytes, { mode: 0o755 });\n    for (const mode of [0o755, 0o644, 0o700, 0o777, 0o4755, 0o2755, 0o1755]) {\n      fs.chmodSync(bin, mode);\n      if (mode === 0o755) {\n        const read = captureBuildArtifact(root, 'cli/main.js', sha256(bytes));\n        assert.equal(read.observation.mode, mode); assert.equal(read.packMode, mode); assert.deepEqual(read.bytes, bytes);\n      } else assert.throws(() => captureBuildArtifact(root, 'cli/main.js', sha256(bytes)));\n      assert.equal(fs.statSync(bin).mode & 0o7777, mode); assert.deepEqual(fs.readFileSync(bin), bytes);\n    }\n    fs.chmodSync(bin, 0o755);\n    assert.throws(() => captureBuildArtifact(root, 'cli/main.js', sha256('different')));\n    for (const relative of ['../cli/main.js', '/cli/main.js', 'cli/../cli/main.js', 'cli\\\\main.js', './cli/main.js']) {\n      assert.throws(() => captureBuildArtifact(root, relative, sha256(bytes)));\n    }\n    const linked = path.join(root, 'alias.js'); fs.linkSync(bin, linked);\n    assert.throws(() => captureBuildArtifact(root, 'cli/main.js', sha256(bytes))); fs.unlinkSync(linked);\n    fs.renameSync(bin, linked); fs.symlinkSync('../alias.js', bin);\n    assert.throws(() => captureBuildArtifact(root, 'cli/main.js', sha256(bytes)));\n    fs.unlinkSync(bin); fs.renameSync(linked, bin);\n    for (const [mode, expected] of [[0o644, 0o644], [0o700, 0o755]]) {\n      const ordinary = path.join(root, 'index.js'); fs.writeFileSync(ordinary, bytes); fs.chmodSync(ordinary, mode);\n      assert.equal(captureBuildArtifact(root, 'index.js', sha256(bytes)).packMode, expected);\n      assert.equal(fs.statSync(ordinary).mode & 0o7777, mode);\n    }\n  } finally { f.dispose(); }\n});\n"
+        }
+      ]
+    }
+  ],
+  "editRecipe": "Forward: from exact beforeSha256, replace beforeUtf8 once per edit in listed order. Reverse: replace afterUtf8 once in reverse order. Both exact byte reconstructions verified by text only. Only changed/new spans, never full baseline sources or old records.",
+  "qaInput": {
+    "path": "docs/qa/evidence/014-maps-fixture-validation.json",
+    "sha256": "594b8dbcccdff6f373b9597f216f5875410703e3fd956457a9f3ef1c1df1d28c",
+    "reused": "571/571, lint0, build44 and pack45 without maps are prior independent QA facts. Rejected tgz05753fe4 had real bin0644 and authority0755. Cleanup0 belonged to that QA. No author reruns.",
+    "artifactSha256": "05753fe495d346e4a0fa7e3a14a48b4be6be77c702f5d189a154278ac5f44864"
+  },
+  "implementation": {
+    "buildOrder": "Capture staging owner under existing preparation try/finally before compilation. After admitted emission, option checks and complete verifyArtifacts, finalize only BUILD bin; then original input snapshot, receipt and rename promotion. No ad-hoc dist/prepack/QA chmod or receipt editing.",
+    "closedScope": "Private0.0.0/UNLICENSED manifest must match its snapshot SHA and sole tenancy-internal ./dist/cli/main.js bin plus existing exact exports. Only canonical .checked-staging-* direct child of pkg with captured dev/ino/uid/gid/mode0700 is eligible.",
+    "fileChecks": "Closed relative inventory paths; no symlink parents/files, hardlinks or privileged file modes. Manifest read via O_NOFOLLOW with bounded positional FD read and full FD/named metadata consistency. Bin parent identity and nonprivileged ownership checked; bin O_NOFOLLOW, fstat/named dev/ino/nlink1/uid/gid/size/mtime/ctime/mode checked before and after. Original bin0644 or0755 only; fchmodSync(fd,0755) only for0644. Already0755 is left untouched.",
+    "preservation": "Before/after complete inventories and every output mode checked. Only bin execute permissions may change; bound bin re-read preserves SHA/shebang/size/mtime and inode; all other outputs retain modes and bytes. Manifest and staging identity rechecked before return. Any failure uses unchanged existing rollback/cleanup path.",
+    "authority": "Sole capturePackAuthority now uses its actual file capture helper. Bin must actually be0755, and authority uses that observed value. Ordinary files keep prior npm0644/0755 normalization. Helper never chmods anything; modes0644/0700/0777 or privileged bits cannot fabricate execute permission.",
+    "internalSeams": "finalizeBuildBin and captureBuildArtifact are private scripts exports for original real-file fixtures, not package exports, new public support/launch/report/receipt contracts or lease APIs."
+  },
+  "staticChecks": {
+    "kind": "HASH_AND_TEXT_ONLY_NOT_RUNTIME",
+    "allThreeBaselineInversionsExact": true,
+    "finalizationAfterInventoryBeforeReceiptPromotion": true,
+    "stagingOwnerCaptureInsideExistingTryFinally": true,
+    "singleProductionFchmodCallOnBoundBinFd": true,
+    "already0755SkipsFchmod": true,
+    "envGuardByteIdentical": true,
+    "verifyArtifactsByteIdentical": true,
+    "oldMapFixtureThreeLinesPreserved": true,
+    "noWholeBaselineCopied": true
+  },
+  "counterproofs": {
+    "status": "AUTHORED_NOT_RUN",
+    "newTopLevelGroups": 2,
+    "realBuildFixture": "Original fixture() and original compiler/prepare pipeline. Fresh BUILD must promote actual0755 and receipt-bound bytes/shebang, no execute bits on other outputs. Copies of these real emitted outputs go through original verifyArtifacts and actual finalizer, not a regex/model.",
+    "buildCases": [
+      "already0755 leaves bin ctime/inode unchanged",
+      "actual0644 becomes0755, same hashes and all other modes",
+      "0777/setuid/setgid/sticky bin rejected",
+      "privileged parent/other output rejected",
+      "bin symlink/hardlink/parent symlink and actual stage-directory replacement rejected without touching outside sentinels",
+      "changed inventory bytes and no shebang rejected",
+      "nonprivate metadata, traversal/absolute/different/extra bin and unauthorized CLI export rejected before chmod",
+      "manifest SHA mismatch, manifest symlink/hardlink, missing bin inventory, traversal inventory and dist rather than staging rejected",
+      "second original BUILD with unauthorized bin metadata exercises original emission failure/rollback; no dist/receipt/staging/lease residue"
+    ],
+    "authorityCases": [
+      "captureBuildArtifact reads real0755 bytes/mode unchanged",
+      "actual0644/0700/0777/privileged modes reject without chmod",
+      "real bin hardlink/symlink/hash mismatch and traversal paths reject",
+      "ordinary0644 and0700 files retain prior TAR-normalization projection with actual file mode unchanged"
+    ],
+    "cleanupInFutureTests": "Only original fixture-owned root and deliberately created/copied stage/saved paths. Each stage removal checks absence, and original fixture.dispose confirms owned root absent. Tests have not run; no existing QA resource is adopted or removed.",
+    "observedPostFixCounts": "NOT_RUN; do not add2 to571 and call it observed PASS."
+  },
+  "readOnlyFreeze": [
+    {
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "sha256": "2d5fb276642400b1d2e65bab10f6943cd4462cc23ed21316243513bcf9754413",
+      "modified": false
+    },
+    {
+      "path": "packages/tenancy/tests/installed-consumer.integration.ts",
+      "sha256": "43dbfa02106fa32f92d7df23f4997c0c2191138e428488cd3af49ebea4500c82",
+      "modified": false
+    },
+    {
+      "path": "packages/tenancy/tests/support/installed-consumer.ts",
+      "sha256": "0d9da752a39a5184b40a81699ebcd3cf326137ac03a831d4bf7385818810fd44",
+      "modified": false
+    },
+    {
+      "path": "packages/tenancy/package.json",
+      "sha256": "879db6d27d77f8a2c2e4698ed1c9e80058792f0ad1418f6db7d55bfb4717b35a",
+      "modified": false
+    },
+    {
+      "path": "packages/tenancy/tsconfig.build.json",
+      "sha256": "6f479a0ac7f3beaeff427b3309557a230e4e6bfc5d2846f345d9ded52362a2d7",
+      "modified": false
+    }
+  ],
+  "preservation": {
+    "classifierAdmissionNativeExitStrictFlagsNegativeChecksChanged": false,
+    "leaseRollbackCleanupAPIsChanged": false,
+    "receiptFormatOrManualReceiptChanged": false,
+    "inspectorMapsModeExecGuardsChanged": false,
+    "envAcceptedGroupsSqlNestContractsReopened": false,
+    "manifestsConfigsPinsSupportEntryUnitChanged": false,
+    "ledgerStoryAGENTSAskawaiOrOldEvidenceWritten": false
+  },
+  "documentation": {
+    "groundedDocsReusedFromTask": true,
+    "fsUrl": "https://nodejs.org/docs/latest-v26.x/api/fs.html#fsfchmodsyncfd-mode",
+    "contract": "fs.fchmodSync(fd, mode) sets FD permissions and returns undefined; no return value is treated as evidence. fstat/named observations provide evidence. Existing Node26 fs positional reads/O_NOFOLLOW and test/child_process plus npm11 docs reused.",
+    "pinsFromQA": "Node26.13.0/npm11.20.0/TS7.0.2/Drizzle1.0.0-rc.5",
+    "newExternalLibraryOrUndocumentedAPI": false,
+    "majorDocumentationNotSupportCertification": true
+  },
+  "executionLedger": [
+    {
+      "classification": "finding",
+      "reason": "Read/hash supplied QA594b and baselines/metadata; memory briefing/list/query reused current front rather than redoing prior gates or unrelated handoffs."
+    },
+    {
+      "classification": "finding",
+      "reason": "Patch3 allowed scripts, author2 real-fixture regression groups; no product execution."
+    },
+    {
+      "classification": "finding",
+      "reason": "Static boundaries, exact reverse/forward hashes, serialize short delta record and readback; no parser/import/syntax/gates."
+    },
+    {
+      "classification": "falha própria",
+      "reason": "Inherited RTK.md reference was unavailable (File not found); read-only instrumentation issue, no product finding/retry or side effects."
+    }
+  ],
+  "notRun": [
+    "Node product scripts/imports/syntax check",
+    "compiler/lint/typecheck/test/build/pack/install",
+    "DB/network product operations or G3/G5 gates"
+  ],
+  "cleanup": {
+    "authorProductResourcesCreated": 0,
+    "authorTemporaryProductPaths": 0,
+    "authorOwnedProductResidues": 0,
+    "noQaLeaseTmpArtifactsTouched": true,
+    "globalCleanupClaim": false
+  },
+  "coordination": {
+    "subagents": 0,
+    "polling": false,
+    "autoApproval": false,
+    "publishPushPrCommit": false,
+    "onlyWrites": [
+      "packages/tenancy/scripts/compile-checked.mjs",
+      "packages/tenancy/scripts/run-consumer.mjs",
+      "packages/tenancy/scripts/checked-tooling.test.mjs",
+      "docs/implementation/014-bin-mode-fix.md",
+      "docs/implementation/014-bin-mode-fix.json"
+    ]
+  },
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "594b",
+      "5e8f",
+      "1a52",
+      "1386",
+      "3a322",
+      "9148",
+      "checkpoint and current bin/mode query"
+    ],
+    "handoffsFromOtherFrontsClaimed": false,
+    "newDurableMemoryWrite": false
+  },
+  "limits": {
+    "findingClosedByAuthor": false,
+    "candidateApproved": false,
+    "G3": "exact7/native1 is NOT TSC/G3 PASS; no waiver expanded",
+    "G5": "strict0 mandatory; installation/G5 remain NOT_RUN",
+    "stop": "AUTHOR_PENDING_QA after3-script delta and2 reports. Independent QA owns execution/approval."
+  }
+}

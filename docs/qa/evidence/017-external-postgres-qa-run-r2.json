@@ -1,0 +1,405 @@
+{
+  "format": 1,
+  "runId": "69733052a33d703be8a91147f6d32108",
+  "outcome": "PASS",
+  "stage": "ORACLE",
+  "artifactSha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+  "artifactSha512": "3ef4ca98d0cb2d57cbb31d2e7184b0ea9f79418dc097da7d043e5dca5550b3820a7cff1a748ebe1ee8f02f1f1c2349fc537a587666dca0d6d1a65d76edb5f190",
+  "toolchain": {
+    "node": "v26.13.0",
+    "npm": "11.20.0",
+    "pg": "8.23.1",
+    "pgPool": "3.14.0",
+    "drizzle": "1.0.0-rc.5",
+    "mysql2Development": "3.24.6"
+  },
+  "install": {
+    "pid": 35750,
+    "nativeExit": 0,
+    "signal": null,
+    "deadline": false,
+    "forced": false,
+    "outputBytes": 234,
+    "spawnFailed": false,
+    "protocolFailed": false,
+    "startedAt": "2026-11-06T13:34:03.341Z",
+    "endedAt": "2026-11-06T13:34:09.900Z"
+  },
+  "worker": {
+    "pid": 36032,
+    "nativeExit": 0,
+    "signal": null,
+    "deadline": false,
+    "forced": false,
+    "outputBytes": 0,
+    "spawnFailed": false,
+    "protocolFailed": false,
+    "startedAt": "2026-11-06T13:34:10.892Z",
+    "endedAt": "2026-11-06T13:34:11.223Z",
+    "closedAcknowledged": true
+  },
+  "cases": [
+    {
+      "id": "ROLE",
+      "outcome": "PASS",
+      "facts": {
+        "oid": 75380,
+        "same": true,
+        "rolsuper": false,
+        "rolbypassrls": false,
+        "rolcreatedb": false,
+        "rolcreaterole": false,
+        "rolinherit": false,
+        "rolreplication": false,
+        "memberships": 0,
+        "owns": false
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "OUTSIDE",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90621,
+        "counts": [
+          0,
+          0,
+          0
+        ],
+        "absent": 3
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "IDENTITY",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90621,
+        "users": [
+          1
+        ],
+        "organizations": [],
+        "contacts": [],
+        "settings": 1
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "ORGANIZATION",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90621,
+        "users": [
+          1
+        ],
+        "organizations": [
+          1
+        ],
+        "contacts": [],
+        "settings": 2,
+        "optionalSubjectAbsent": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "ACCOUNTS_A",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90621,
+        "users": [
+          1
+        ],
+        "organizations": [
+          1
+        ],
+        "contacts": [
+          1
+        ],
+        "settings": 3
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "ACCOUNTS_B",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90621,
+        "users": [
+          2
+        ],
+        "organizations": [
+          2
+        ],
+        "contacts": [
+          3
+        ],
+        "settings": 3
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "HEALTHY_REUSE",
+      "outcome": "PASS",
+      "facts": {
+        "pids": [
+          90621,
+          90621,
+          90621,
+          90621,
+          90621
+        ],
+        "units": 3,
+        "rollback": 1,
+        "absent": 3
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "CROSS_WRITE",
+      "outcome": "PASS",
+      "facts": {
+        "sqlstate": "42501",
+        "causeDepth": 1,
+        "inserted": 0
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "CRUD_ROLLBACK",
+      "outcome": "PASS",
+      "facts": {
+        "inserted": 1,
+        "updated": 1,
+        "deleted": 1,
+        "rollbackIdentity": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "EMPTY_DENY",
+      "outcome": "PASS",
+      "facts": {
+        "acquired": 0,
+        "works": 0,
+        "code": "CONTEXT_EMPTY_DENIED"
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "CONCURRENT",
+      "outcome": "PASS",
+      "facts": {
+        "entered": 2,
+        "pids": [
+          90623,
+          90624
+        ],
+        "contacts": [
+          1,
+          3
+        ]
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "native-second",
+      "outcome": "PASS",
+      "facts": {
+        "target": 2,
+        "native": true,
+        "sqlstate": "22012",
+        "code": null,
+        "works": 0,
+        "called": 2,
+        "confirmed": 1,
+        "preflights": [
+          0,
+          1,
+          2
+        ],
+        "setterKeys": [
+          0,
+          1
+        ],
+        "firstSetterIndex": 4,
+        "rollback": 1,
+        "rollbackAck": 1,
+        "commit": 0,
+        "removed": 1,
+        "clientEnded": 1,
+        "before": 90625,
+        "after": 90626,
+        "clean": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "native-last",
+      "outcome": "PASS",
+      "facts": {
+        "target": 3,
+        "native": true,
+        "sqlstate": "22012",
+        "code": null,
+        "works": 0,
+        "called": 3,
+        "confirmed": 2,
+        "preflights": [
+          0,
+          1,
+          2
+        ],
+        "setterKeys": [
+          0,
+          1,
+          2
+        ],
+        "firstSetterIndex": 4,
+        "rollback": 1,
+        "rollbackAck": 1,
+        "commit": 0,
+        "removed": 1,
+        "clientEnded": 1,
+        "before": 90626,
+        "after": 90627,
+        "clean": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "ack-second",
+      "outcome": "PASS",
+      "facts": {
+        "target": 2,
+        "native": false,
+        "sqlstate": null,
+        "code": "TENANT_TRANSACTION_COMMAND_UNCONFIRMED",
+        "works": 0,
+        "called": 2,
+        "confirmed": 2,
+        "preflights": [
+          0,
+          1,
+          2
+        ],
+        "setterKeys": [
+          0,
+          1
+        ],
+        "firstSetterIndex": 4,
+        "rollback": 1,
+        "rollbackAck": 1,
+        "commit": 0,
+        "removed": 1,
+        "clientEnded": 1,
+        "before": 90627,
+        "after": 90628,
+        "clean": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "ack-last",
+      "outcome": "PASS",
+      "facts": {
+        "target": 3,
+        "native": false,
+        "sqlstate": null,
+        "code": "TENANT_TRANSACTION_COMMAND_UNCONFIRMED",
+        "works": 0,
+        "called": 3,
+        "confirmed": 3,
+        "preflights": [
+          0,
+          1,
+          2
+        ],
+        "setterKeys": [
+          0,
+          1,
+          2
+        ],
+        "firstSetterIndex": 4,
+        "rollback": 1,
+        "rollbackAck": 1,
+        "commit": 0,
+        "removed": 1,
+        "clientEnded": 1,
+        "before": 90628,
+        "after": 90629,
+        "clean": true
+      },
+      "independentOracle": true
+    },
+    {
+      "id": "CLEAN_FINAL",
+      "outcome": "PASS",
+      "facts": {
+        "pid": 90629,
+        "counts": [
+          0,
+          0,
+          0
+        ],
+        "absent": 3
+      },
+      "independentOracle": true
+    }
+  ],
+  "catalogValidated": true,
+  "oracleChecks": 18,
+  "server": {
+    "version": 180006,
+    "systemIdentifierSha256": "dd934996c1200206ec06d37ee1c87aa83f934ac9c59350dff047c0fa67d82a29"
+  },
+  "temporary": {
+    "basename": "rls017-C1fbzB",
+    "dev": "16777233",
+    "ino": "111270722",
+    "markerSha256": "e546e15727d3fc1397ebcd635b983d0fcec649f7f931cc2d5893fce98bc1587e",
+    "markerAck": true
+  },
+  "owned": {
+    "dbName": "rls017_8d0ba8b8fefef3891c1f35a9",
+    "roleName": "rls017r_8d0ba8b8fefef3891c1f35a9",
+    "dbOid": 75379,
+    "roleOid": 75380,
+    "ownerOid": 10,
+    "markerSha256": "b737868fada47bbd9d236a1cd3a47fff91b25c4467817c4c2f8b0e3bb0789757",
+    "dbAttempted": true,
+    "roleAttempted": true,
+    "dbAck": true,
+    "roleAck": true,
+    "dbMarked": true,
+    "roleMarked": true
+  },
+  "cleanup": {
+    "forced": false,
+    "runtimeSessionsAbsent": true,
+    "dbAbsent": true,
+    "roleAbsent": true,
+    "adminClosed": true,
+    "tmpAbsent": true,
+    "childrenAbsent": true,
+    "outerGroupAbsent": "OUTER_OBSERVER_REQUIRED",
+    "codes": []
+  },
+  "deadlines": {
+    "workMs": 200000,
+    "installMs": 90000,
+    "workerMs": 90000,
+    "cleanupMs": 25000,
+    "queryMs": 5000,
+    "lockMs": 2000,
+    "originalOuterMs": 240000
+  },
+  "credentialPrinted": false,
+  "limits": [
+    "Experimental artifact/native type waiver unchanged; no new typecheck",
+    "Admin is provisioning/oracle only, never RLS proof",
+    "Existing DBs/PUBLIC grants outside the new DB are untouched",
+    "Only runtime query-hook faults identified here; no ORM patch",
+    "Live runner cannot prove its own PGID absent; original009 outer observer required"
+  ],
+  "installedLockSha256": "3f829fb5a5f326f1eebce9693a5e7eed7e773586483797a974593e2261eb0bfa"
+}

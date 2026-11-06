@@ -1,0 +1,73 @@
+schema: 1
+story: '008'
+story_title: 'Waiver documental restrito de tipos G3'
+gate: PASS
+scope: DOCS_ONLY
+status_reason: 'AC1–5 atendidos: a documentação registra somente a aceitação humana das três tuplas TS2307 exatas no pin RC.5, com falha nativa e evidências preservadas. PASS documental não aprova G3 técnico integral, G4/G5, suporte, release ou RLS.'
+reviewer: 'Quinn (@qa), execução independente do autor/executor documental'
+reviewed_revision: 'sha256:ffefd75512546990f1fb112a837428afc93894343979b0acb97bf8fa13087df1'
+updated: '2026-11-04T19:10:23.071956Z'
+top_issues: []
+waiver:
+  active: false
+lifecycle:
+  from: InReview
+  to: Done
+  change_log_version: '1.1.1'
+review:
+  report: docs/qa/008-g3-types-waiver-review.md
+  report_sha256: '4f633ad84e3de817a22f3da543c15555d2623970d13c3d991e02976679589543'
+  evidence: docs/qa/evidence/008-waiver-verification.json
+  evidence_sha256: '8bb98615c1abf88deac5b2193991723d8e18880094c2673299c7dac6760ba4f7'
+  acceptance_criteria:
+    AC1: met
+    AC2: met
+    AC3: met
+    AC4: met
+    AC5: met
+verification:
+  method: 'Auditoria independente read-only de bytes, manifests, snapshots, diagnósticos, logs e política; sem executar scripts históricos.'
+  protected_baseline_files_equal: 445
+  physical_copy_inputs_verified: 453
+  tooling_entries_verified: 694
+  pertinent_inputs_current_and_copy_equal: 32
+  pertinent_input_manifest_sha256: '3f4fc463f146bf55f560e755e13f4aca22eeb102dea21e4f8850e3e9a294f4af'
+  snapshot_contents_hash_verified: 640
+  exact_historical_positive_commands_exit_1: 5
+  local_links_verified: 85
+  anchors_verified: 1
+  final_preservation_recheck_utc: '2026-11-04T19:10:23.071956Z'
+core_gate_evidence:
+  source: docs/implementation/evidence/008-gates.json
+  source_sha256: '499c2692987606e54550c309c57602fb1fe4c0f86d87a9e0e3fc3a5549cdc1c3'
+  attribution: 'Gates novos do executor reutilizados após conferir todos os logs/manifests e os 32 inputs pertinentes atuais; não nova execução por QA.'
+  node: '26.13.0'
+  npm: '11.20.0'
+  typescript: '7.0.2'
+  isolated_copy: true
+  root_script_exit_codes:
+    lint: 0
+    typecheck: 0
+    test: 0
+    build: 0
+  tests: 179
+  pass: 179
+  fail: 0
+  skipped: 0
+  integrated_rc_or_rls_proof: false
+dependency_policy_not_qa_waiver:
+  authority: 'Aceitação humana já dada: considero como aceitavel, remova o bloqueio; ADR 0005.'
+  pin: 'drizzle-orm@1.0.0-rc.5'
+  G3: 'WAIVER PARCIAL somente das três tuplas exatas; demais verificações PENDING e obrigatórias, não PASS.'
+  G4: 'Sem waiver; não aprovado nesta revisão.'
+  G5: 'Sem waiver; não aprovado nesta revisão.'
+  native_compiler_result: 'FAIL/exit 1 histórico preservado; futuro gate separa aceitos/demais diagnósticos e exit nativo não zero.'
+  new_diagnostics_or_positions: 'Bloqueiam normalmente.'
+  other_versions_local_errors_and_negative_rejections: 'Não abrangidos; inclusive 0.45.4 e seus 70 erros.'
+  compiler: 'strict=true; skipLibCheck=false; nenhum contorno técnico autorizado.'
+limitations:
+  - 'CodeRabbit não executado: Git/configuração indisponíveis; não alegada análise limpa.'
+  - 'Logs completos do executor e instrumentação permanecem no TMP documentado; preservá-lo ou repetir gates isolados em auditoria futura.'
+  - 'Alterações externas concorrentes da 007 são observações separadas, não falha de preservação da 008.'
+  - 'Sem install/ci, rede, DB/Docker, consumer, remotos, scripts históricos, outputs compartilhados ou agentes adicionais.'
+  - 'PASS exclusivamente documental da 008; não aprova compilação RC, integração, distribuição, suporte, release ou isolamento.'

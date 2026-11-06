@@ -1,0 +1,143 @@
+{
+  "format": 1,
+  "story": "017",
+  "front": "external-postgres-installed-tests-author",
+  "status": "AUTHOR_PENDING_QA",
+  "date": "2026-11-06",
+  "authorRole": "DEV",
+  "independentApproval": false,
+  "validationLevel": "STATIC_TEXT_HASH_JSON_ONLY",
+  "writeAllowlist": [
+    "docs/qa/evidence/017-external-postgres-runner.mjs",
+    "docs/qa/evidence/017-external-postgres-worker.mjs",
+    "docs/implementation/017-external-postgres-tests.md",
+    "docs/implementation/017-external-postgres-tests.json"
+  ],
+  "initialAbsence": "Confirmed before creating all four new files; reports rechecked before their creation",
+  "sourceManifest": [
+    { "path": "docs/qa/evidence/017-external-postgres-runner.mjs", "role": "NEW_PRIVATE_RUNNER", "bytes": 37762, "sha256": "7fbcea6839833662e852466f2e9539ff389c5f153dfc8c3aa29d5f6e480461e8" },
+    { "path": "docs/qa/evidence/017-external-postgres-worker.mjs", "role": "NEW_PRIVATE_WORKER", "bytes": 20622, "sha256": "7df2a9892cc661be4f341a949354e09b7ac4a2086988c932bfe108ce782dc39c" },
+    { "path": "docs/qa/014-cli-final-validation.md", "role": "READONLY_PRIOR_QA", "bytes": 6998, "sha256": "56a74364e1b03581d3fd9913a0c8326c326bd5d35e1fb38d07d360fde726f1f7" },
+    { "path": "docs/qa/evidence/014-cli-final-validation.json", "role": "READONLY_PRIOR_QA", "bytes": 186084, "sha256": "c44870e1fc3be483d4bb6ce9b7cdd3bbcb44fd27a91333ebc1f2faa2077fa788" },
+    { "path": "packages/tenancy/tests/sql-executor.integration.ts", "role": "READONLY_SOURCE_FAULT_CONTRACT_233_317", "bytes": 97328, "sha256": "96ff2395df8414e42e57f3e00ee138b5092e60f4df55828467a9e2ddc1be0f33" },
+    { "path": "packages/tenancy/src/drizzle/executor.ts", "role": "READONLY_PREFLIGHT_SETTER_ACK_CONTRACT", "bytes": 20010, "sha256": "4c623abe8cb17de1f865c2735eb16ca1bc6d3a6e81c48ac55bb58d1d3f3f1e08" },
+    { "path": "packages/tenancy/src/drizzle/contracts.ts", "role": "READONLY_PUBLIC_TRANSACTION_CONTRACT", "bytes": 2810, "sha256": "cce700c7ee2a21591c7c7cf5bb0e22f577014784fc64a491f7e1bd9c16a2964d" },
+    { "path": "packages/tenancy/tests/support/installed-consumer.ts", "role": "READONLY_LOCAL_DRAIN_PATTERN_NOT_IMPORTED", "bytes": 281297, "sha256": "9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01" },
+    { "path": "packages/tenancy/scripts/run-tests.mjs", "role": "READONLY_ORIGINAL009_OUTER_SUPERVISOR", "bytes": 10892, "sha256": "59e5d50aed02a6fc2b9c59dab23d562283c108a10f550f5f12bcc0776ebd33b9" },
+    { "path": "node_modules/pg/package.json", "role": "READONLY_METADATA", "bytes": 1668, "sha256": "b1e53333a3d0c2c47c49a5cb919d221135dc03145df740925b899bc2baacc435" },
+    { "path": "node_modules/pg-pool/package.json", "role": "READONLY_METADATA_EXPORTS_CONSTRAINT", "bytes": 1083, "sha256": "0a9924def9e06f791b09a44eaefb227f323a39199887f6ce17b44cb5a9193134" },
+    { "path": "docs/decisions/0010-mysql2-and-undefined-type-admission.md", "role": "READONLY_EXISTING_ADMISSION", "bytes": 4900, "sha256": "d29f44d9c2a934ef7cb3f72dba77e297e4c830d8fb75b8830791a7cab1145000" }
+  ],
+  "artifact": {
+    "path": "docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+    "bytes": 54322,
+    "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+    "sha512": "3ef4ca98d0cb2d57cbb31d2e7184b0ea9f79418dc097da7d043e5dca5550b3820a7cff1a748ebe1ee8f02f1f1c2349fc537a587666dca0d6d1a65d76edb5f190",
+    "priorInventoryMembers": 59,
+    "inventoryProvenance": "Prior QA c448; author checked packed bytes/hashes only, no extraction, build or pack",
+    "newInstalledValidation": "NOT_RUN"
+  },
+  "target": {
+    "node": "26.13.0", "npm": "11.20.0", "postgresql": "18.6",
+    "drizzle-orm": "1.0.0-rc.5", "pg": "8.23.1", "pg-poolMetadataBaseline": "3.14.0",
+    "@types/pg": "8.23.1", "mysql2DevelopmentOnly": "3.24.6",
+    "newDependencyChanges": false,
+    "newTypecheckClaim": false,
+    "existingAdmission": "ADR0010; strict/EOPT/skipLibCheck:false and four upstream TS2420 remain unchanged"
+  },
+  "authorActivity": {
+    "productExecutions": 0, "nodeExecutions": 0, "productImports": 0,
+    "installs": 0, "connections": 0, "sqlStatementsExecuted": 0, "tcpProbes": 0,
+    "compilers": 0, "gates": 0, "builds": 0, "packs": 0, "envValuesRead": 0,
+    "subagents": 0, "remoteMutations": 0, "commits": 0,
+    "allowedChecks": ["Read source/metadata/documentation", "Python standard-library text/hash/JSON checks", "Git status read-only"],
+    "syntaxCheck": "NOT_RUN_INCLUDING_NODE_CHECK",
+    "cleanup": { "resourcesCreated": 0, "cleanupOperations": 0, "runtimeCleanup": "NOT_RUN", "basis": "No install, process fixture, DB/role, network or TMP test resource was created by author" }
+  },
+  "guardProof": {
+    "kind": "STATIC_SOURCE_ANCHORS_NOT_EXECUTED_PROOF",
+    "runner": [
+      { "anchor": "main / members", "contract": "Explicit opt-in, exact absolute Node/version, repo cwd, absolute new report, own PGID under original009; no detached supervisor added" },
+      { "anchor": "archive / installed", "contract": "Immutable packed SHA256/SHA512, TAR checksums/types/modes/59 members, installed bytes/exports/no links and lock SRI before DDL; rechecked after worker" },
+      { "anchor": "INSTALL / environment", "contract": "Normal engine-strict pinned install in newly owned TMP with closed HOME/cache/config/PATH; no inherited credentials in child env/argv/files" },
+      { "anchor": "AUTHORITY / observeServer", "contract": "parseEnv in parent RAM only, maintenance changes pathname only, URI override allowlist, loopback or TLS, real18.6/admin identity rechecked" },
+      { "anchor": "CREATE_DB / CREATE_ROLE / persist", "contract": "Absent random names, ACK/OID/owner/bound marker; checkpoint projected IDs/ACKs before continuing, no adoption by prefix after uncertain DDL" },
+      { "anchor": "SCHEMA / catalog / privileges / oracle", "contract": "Only new DB/schema: real FORCE+ENABLE and USING/WITH CHECK, runtime CRUD only, no owner/memberships/bypass, full independent fixed seed before/after cases" },
+      { "anchor": "WORKER / checkFacts", "contract": "Runtime URI only over private IPC; exact shapes/run/binding/sequence/digest/closed cases, parent oracle before every CONTINUE; no arbitrary output retained" },
+      { "anchor": "finally / ownedDb / ownedRole", "contract": "Worker closed before cleanup, scoped datid+roleOid sessions, terminate only verified runtime sessions, forced blocks success; exact owned DB/role drops and catalog absence; admin/TMP/process drain" },
+      { "anchor": "persist / primary / cleanup.codes", "contract": "New exclusive0600 report journal, closed projections only; no raw message/stack/cause/SQL/rows/credentials, uncertain cleanup remains non-success" }
+    ],
+    "worker": [
+      { "anchor": "imports / defineRlsContext / createContextDatabase", "contract": "Installed public entrypoints only; no source or test-internal imports; context and seed identifiers are private test constants" },
+      { "anchor": "ROLE / OUTSIDE / ORGANIZATION", "contract": "Effective runtime OID/role proof, NULLIF absence/zero reads, organization with subject and optional subject omitted" },
+      { "anchor": "HEALTHY_REUSE / CROSS_WRITE / CRUD_ROLLBACK / EMPTY_DENY / CONCURRENT", "contract": "Healthy A/B/A same PID distinct from error replacement; real42501 cause; CRUD and sentinel rollback; empty denial before acquire; causal barrier with finally release/allSettled" },
+      { "anchor": "fault", "contract": "Real pg client query seam before release, exact artifact SQL, 3 preflights before setters, real22012 target2/3 or corrupted ACK only after realSET; work0/rollback1 confirmed/commit0; actual remove+end/new PID/clean context; query descriptor restored in finally" },
+      { "anchor": "ownPool / CLOSED", "contract": "Close promise cached including rejection, native end once, waits current tracked removes rather than old empty latch; zero counts before CLOSED plus parent observes native exit" }
+    ],
+    "staticCrossChecks": ["16 unique ordered cases identical in runner/worker", "Literal worker SHA matches final worker bytes", "pg-pool metadata read physically; no blocked ./package.json export resolution"]
+  },
+  "cases": [
+    { "id": "ROLE", "outcome": "NOT_RUN" },
+    { "id": "OUTSIDE", "outcome": "NOT_RUN" },
+    { "id": "IDENTITY", "outcome": "NOT_RUN" },
+    { "id": "ORGANIZATION", "outcome": "NOT_RUN" },
+    { "id": "ACCOUNTS_A", "outcome": "NOT_RUN" },
+    { "id": "ACCOUNTS_B", "outcome": "NOT_RUN" },
+    { "id": "HEALTHY_REUSE", "outcome": "NOT_RUN" },
+    { "id": "CROSS_WRITE", "outcome": "NOT_RUN" },
+    { "id": "CRUD_ROLLBACK", "outcome": "NOT_RUN" },
+    { "id": "EMPTY_DENY", "outcome": "NOT_RUN" },
+    { "id": "CONCURRENT", "outcome": "NOT_RUN" },
+    { "id": "native-second", "outcome": "NOT_RUN" },
+    { "id": "native-last", "outcome": "NOT_RUN" },
+    { "id": "ack-second", "outcome": "NOT_RUN" },
+    { "id": "ack-last", "outcome": "NOT_RUN" },
+    { "id": "CLEAN_FINAL", "outcome": "NOT_RUN" }
+  ],
+  "documentation": {
+    "priority": "grounded-docs MCP",
+    "reusedCurrentTask": [
+      "Node26 util.parseEnv/process/fs/child_process/test",
+      "pg8.23.1 config/query/end/pool public methods",
+      "Drizzle1.0 docs; exactRC.5 public declarations/source cross-check supplied by coordinator",
+      "PostgreSQL18 CREATE/DROP DATABASE/ROLE and row security",
+      "npm11.20.0 installation baseline014 and exact metadata"
+    ],
+    "additionalConsultations": [
+      { "url": "https://www.postgresql.org/docs/18/functions-info.html", "apis": ["shobj_description", "pg_control_system"] },
+      { "url": "https://www.postgresql.org/docs/18/functions-admin.html", "apis": ["pg_terminate_backend(pid,timeout)"] },
+      { "url": "https://nodejs.org/docs/latest-v26.x/api/zlib.html", "apis": ["gunzipSync", "maxOutputLength"] }
+    ],
+    "limit": "No exactRC.5 documentation index presumed; current task's installed declarations/source evidence reused, not a claim that generic1.0 documentation provesRC.5 runtime"
+  },
+  "executionRegister": [
+    { "id": "AUTHOR_STATIC", "reason": "Authorized new installed fault lane; source/read-only evidence reused; author new pair and reports", "kind": "AUTHORING_TEXT_HASH_JSON", "productExecutionCount": 0 },
+    { "id": "STATIC_READ_CORRECTION", "reason": "Nonexistent context-database.ts lookup corrected to executor.ts; no product rerun", "classification": "falha própria", "productExecutionCount": 0 },
+    { "id": "STATIC_PRE_HANDOFF", "reason": "Metadata export correction, local drain rejection/optional-subject checks and final hash binding after new code; no test retries", "kind": "TEXT_HASH_JSON_READBACK", "productExecutionCount": 0 }
+  ],
+  "qaHandoff": {
+    "runCountAuthorized": 1,
+    "status": "NOT_RUN",
+    "entrypoint": "docs/qa/evidence/017-external-postgres-runner.mjs",
+    "arguments": ["--report", "NEW_ABSOLUTE_docs/qa/evidence/017-external-postgres-qa-RUN.json"],
+    "optIn": "RLS017_ALLOW_EXTERNAL_CREATE=1",
+    "outer": "Original009 superviseRuntime from packages/tenancy/scripts/run-tests.mjs; absolute Node26.13.0; cwd repo; timeout240000; own PGID and external groupEmpty observation required",
+    "mustObserve": ["Native worker exit0 and CLOSED", "16 valid case facts and independent dataset oracles", "No forced cleanup", "Exact owned DB/role and scoped sessions absent", "Admin clients/TMP/children drained", "Original009 outer groupEmpty after runner exit"],
+    "failurePolicy": "Preserve the projected report and classify real failure; no automatic retry/autofix, no adoption/drop of uncertain objects; raw sensitive output is never evidence to publish"
+  },
+  "rollback": {
+    "type": "ADD_FILE_ONLY",
+    "automaticRemovalAuthorized": false,
+    "precondition": "Only the four allowlisted new paths, after explicit coordinator decision and exact byte/hash equality with the reviewed delivery; preserve any later changes; never git reset/checkout or broad removal"
+  },
+  "memory": { "consulted": true, "reused": "017 installed second/last-setter gap, source faults contract and prior014 c448 evidence; no approval borrowed from source or previous runtime" },
+  "limits": [
+    "No syntax/runtime/installation/PostgreSQL verification in this authoring front; independent QA is mandatory",
+    "Prior988 suite and88 installed cases belong to014 c448, not to these scripts",
+    "No new TSC/G3/G5 PASS, support claim, waiver, dependency change or publication",
+    "Original target DB is not created/adopted; only maintenancepostgres and random test DB/role are authorized",
+    "A live runner cannot prove its own PGID absent; external original009 observation remains required",
+    "Process hard-kill, DDL uncertainty or broken connection may leave owned IDs requiring coordinator handling; such outcomes never become PASS",
+    "No ledger/story/old reports/core/config/env/Askawai writes and no subagent dispatch"
+  ]
+}

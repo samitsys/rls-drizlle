@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-template-provenance-fix",
+  "finding": "F014-EXP01 HIGH",
+  "qaFindingAlias": "F014-EXPRESS-01",
+  "status": "AUTHOR_PENDING_QA",
+  "createdAtUtc": "2026-11-06T01:34:56.733504+00:00",
+  "sources": [
+    {
+      "path": "packages/tenancy/tests/support/installed-consumer.ts",
+      "beforeSha256": "0d9da752a39a5184b40a81699ebcd3cf326137ac03a831d4bf7385818810fd44",
+      "afterSha256": "9fad6e05c8cfd6ef436eb0bcc8d4198f527151dba69033e8cf4fff0dabf05371",
+      "beforeBytes": 206551,
+      "afterBytes": 211848,
+      "baselineVerifiedBeforePatch": true,
+      "regularNlink1NoSymlinks": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "/** External normal install+ci and strict consumer checks. The library's seven\n * diagnostic waiver never authorizes consumer emission or runtime. */\n",
+          "afterUtf8": "const TEMPLATE_PARENT_SHA256 = 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e';\nconst TEMPLATE_AMENDMENT_SHA256 = '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1';\nconst templateTargets = [\n  'fixtures/consumers/nest-esm/package.json', 'fixtures/consumers/nest-esm/tsconfig.json',\n  'fixtures/consumers/nest-esm/src/main.ts', 'fixtures/consumers/nest-esm/src/contracts.types.ts',\n  'fixtures/consumers/core-only/package.json', 'fixtures/consumers/core-only/tsconfig.json', 'fixtures/consumers/core-only/src/main.ts',\n  'examples/nest-http/package.json', 'examples/nest-http/tsconfig.json', 'examples/nest-http/src/main.ts', 'examples/nest-http/README.md',\n];\ntype FrozenTemplate = Readonly<{ targetPath: string; producedSha256: string; sourceUtf8: string }>;\n\n/** Private structural seam shared with tests; copyConsumerTemplate ALWAYS pins raw bytes first. */\nexport function reconcileTemplateInventory(parentValue: unknown, amendmentValue: unknown): readonly FrozenTemplate[] {\n  const parent = object(parentValue), amendment = exact(amendmentValue, ['schemaVersion', 'parentSha256', 'amendments']);\n  if (parent.schemaVersion !== 1 || !Array.isArray(parent.candidates) || parent.candidates.length !== 11\n    || amendment.schemaVersion !== 1 || amendment.parentSha256 !== TEMPLATE_PARENT_SHA256\n    || !Array.isArray(amendment.amendments) || amendment.amendments.length !== 2) return failure();\n  const candidates = new Map<string, FrozenTemplate>();\n  for (const raw of parent.candidates) {\n    const candidate = object(raw), targetPath = safeRelative(candidate.targetPath);\n    const sourceUtf8 = text(candidate.sourceUtf8, 16 * 1024 * 1024), producedSha256 = hash(candidate.producedSha256);\n    if (!templateTargets.includes(targetPath) || candidates.has(targetPath) || sha(sourceUtf8) !== producedSha256\n      || integer(candidate.utf8Bytes, 16 * 1024 * 1024) !== Buffer.byteLength(sourceUtf8)) return failure();\n    candidates.set(targetPath, Object.freeze({ targetPath, sourceUtf8, producedSha256 }));\n  }\n  const amended = new Set<string>();\n  for (const raw of amendment.amendments) {\n    const entry = exact(raw, ['targetPath', 'beforeSha256', 'afterSha256', 'sourceUtf8']), targetPath = safeRelative(entry.targetPath);\n    if (!['fixtures/consumers/nest-esm/package.json', 'examples/nest-http/package.json'].includes(targetPath)\n      || amended.has(targetPath)) return failure();\n    const before = candidates.get(targetPath); if (!before || hash(entry.beforeSha256) !== before.producedSha256) return failure();\n    const sourceUtf8 = text(entry.sourceUtf8, 65536), producedSha256 = hash(entry.afterSha256);\n    if (sha(sourceUtf8) !== producedSha256) return failure();\n    const original = object(parsed(before.sourceUtf8)), devDependencies = object(original.devDependencies);\n    if (Object.hasOwn(devDependencies, '@types/express')) return failure();\n    // Only this devDependency may change. Runtime dependencies, scripts, engines,\n    // compiler flags and every other JSON field retain their original semantics.\n    same(parsed(sourceUtf8), { ...original, devDependencies: { ...devDependencies, '@types/express': '5.0.6' } });\n    amended.add(targetPath); candidates.set(targetPath, Object.freeze({ targetPath, sourceUtf8, producedSha256 }));\n  }\n  return Object.freeze([...candidates.values()]);\n}\n\nfunction templateParents(filename: string): void {\n  for (let parent = path.dirname(filename); ; parent = path.dirname(parent)) {\n    const stat = fs.lstatSync(parent); if (!stat.isDirectory() || stat.isSymbolicLink()) return failure();\n    if (parent === path.dirname(parent)) break;\n  }\n}\nfunction templateBytes(filename: string, maximum: number): Buffer {\n  absolute(filename); templateParents(filename);\n  const fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);\n  try {\n    const before = fs.fstatSync(fd, { bigint: true });\n    if (!before.isFile() || before.nlink !== 1n || before.size > BigInt(maximum) || Number(before.mode) & 0o7000) return failure();\n    const buffer = Buffer.alloc(Number(before.size) + 1);\n    if (fs.readSync(fd, buffer, 0, buffer.length, 0) !== Number(before.size)) return failure();\n    const after = fs.fstatSync(fd, { bigint: true }), current = fs.lstatSync(filename, { bigint: true });\n    for (const key of ['dev', 'ino', 'size', 'mode', 'nlink', 'uid', 'gid', 'mtimeNs', 'ctimeNs'] as const) {\n      if (before[key] !== after[key] || after[key] !== current[key]) return failure();\n    }\n    if (!current.isFile() || current.isSymbolicLink()) return failure();\n    templateParents(filename);\n    return buffer.subarray(0, Number(before.size));\n  } finally { fs.closeSync(fd); }\n}\n\n/** Actual runtime copier; private test export, no hash overrides or fallback reader. */\nexport function copyConsumerTemplate(workspace: string, lane: InstallScope, target: string, artifact: string): void {\n  absolute(workspace); absolute(target); absolute(artifact);\n  if (!['core-only', 'nest-esm', 'example'].includes(lane) || !artifact.endsWith('.tgz')) return failure();\n  const archive = templateBytes(path.join(workspace, 'docs/implementation/evidence/014-pg-owned-consumer-templates.json'), 16 * 1024 * 1024);\n  const amendment = templateBytes(path.join(workspace, 'docs/implementation/evidence/014-template-manifest-amendments.json'), 65536);\n  if (sha(archive) !== TEMPLATE_PARENT_SHA256 || sha(amendment) !== TEMPLATE_AMENDMENT_SHA256) return failure();\n  const candidates = reconcileTemplateInventory(parsed(archive.toString('utf8')), parsed(amendment.toString('utf8')));\n  // Verify ALL11, including the other lanes, before creating any destination.\n  for (const candidate of candidates) {\n    if (sha(templateBytes(path.join(workspace, candidate.targetPath), 16 * 1024 * 1024)) !== candidate.producedSha256) return failure();\n  }\n  const template = lane === 'example' ? 'examples/nest-http' : 'fixtures/consumers/' + lane;\n  templateParents(target); fs.mkdirSync(target, { mode: 0o700 });\n  for (const candidate of candidates) {\n    if (!candidate.targetPath.startsWith(template + '/')) continue;\n    const body = candidate.sourceUtf8, relative = candidate.targetPath.slice(template.length + 1), destination = path.join(target, relative);\n    fs.mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });\n    if (relative === 'package.json') {\n      const metadata = object(parsed(body)), dependencies = object(metadata.dependencies);\n      if (dependencies['@rls-drizzle/tenancy-internal'] !== 'file:__014_TGZ_ABSOLUTE_PATH__') return failure();\n      dependencies['@rls-drizzle/tenancy-internal'] = 'file:' + artifact;\n      const materialized = JSON.stringify({ ...metadata, dependencies }, null, 2) + '\\n';\n      const original = object(parsed(materialized)), dep = object(original.dependencies);\n      dep['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; same({ ...original, dependencies: dep }, parsed(body));\n      fs.writeFileSync(destination, materialized, { flag: 'wx', mode: 0o600 });\n    } else fs.writeFileSync(destination, body, { flag: 'wx', mode: 0o600 });\n  }\n}\n\n/** External normal install+ci and strict consumer checks. The library's seven\n * diagnostic waiver never authorizes consumer emission or runtime. */\n"
+        },
+        {
+          "beforeUtf8": "  const root = request.authority.packageRoot.path, workspace = path.resolve(root, '../..');\n  const template = lane === 'example' ? 'examples/nest-http' : 'fixtures/consumers/' + lane;\n  const archiveFile = path.join(workspace, 'docs/implementation/evidence/014-pg-owned-consumer-templates.json');\n  const archiveBytes = fs.readFileSync(archiveFile);\n  if (sha(archiveBytes) !== 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e') return failure();\n  const archive = object(parsed(archiveBytes.toString('utf8')));\n  if (!Array.isArray(archive.candidates)) return failure();\n  const target = path.join(request.authority.transient.path, lane);\n  fs.mkdirSync(target, { mode: 0o700 });\n  for (const raw of archive.candidates) {\n    const candidate = object(raw), name = safeRelative(candidate.targetPath);\n    if (!name.startsWith(template + '/')) continue;\n    const body = text(candidate.sourceUtf8, 16 * 1024 * 1024);\n    if (sha(body) !== candidate.producedSha256 || sha(fs.readFileSync(path.join(workspace, name))) !== candidate.producedSha256) return failure();\n    const relative = name.slice(template.length + 1), destination = path.join(target, relative);\n    fs.mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });\n    if (relative === 'package.json') {\n      const metadata = object(parsed(body)), dependencies = object(metadata.dependencies);\n      if (dependencies['@rls-drizzle/tenancy-internal'] !== 'file:__014_TGZ_ABSOLUTE_PATH__') return failure();\n      dependencies['@rls-drizzle/tenancy-internal'] = 'file:' + artifact;\n      const materialized = JSON.stringify({ ...metadata, dependencies }, null, 2) + '\\n';\n      const original = object(parsed(materialized)), dep = object(original.dependencies);\n      dep['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; same({ ...original, dependencies: dep }, parsed(body));\n      fs.writeFileSync(destination, materialized, { flag: 'wx', mode: 0o600 });\n    } else fs.writeFileSync(destination, body, { flag: 'wx', mode: 0o600 });\n  }\n",
+          "afterUtf8": "  const root = request.authority.packageRoot.path, workspace = path.resolve(root, '../..');\n  const target = path.join(request.authority.transient.path, lane);\n  copyConsumerTemplate(workspace, lane, target, artifact);\n"
+        }
+      ]
+    },
+    {
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "beforeSha256": "2d5fb276642400b1d2e65bab10f6943cd4462cc23ed21316243513bcf9754413",
+      "afterSha256": "f94a0f01451f82c32fcda179bedbc30dc57d4764fbe685c08dd87ab120769c40",
+      "beforeBytes": 93130,
+      "afterBytes": 106095,
+      "baselineVerifiedBeforePatch": true,
+      "regularNlink1NoSymlinks": true,
+      "reversibleEdits": [
+        {
+          "beforeUtf8": "import { linkSync, lstatSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';\nimport { join } from 'node:path';\n",
+          "afterUtf8": "import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';\nimport { dirname, join } from 'node:path';\n"
+        },
+        {
+          "beforeUtf8": "import { createExecutionControl, decodeLaunchProof, decodePackAuthority, inspectCandidateArchive, performCleanupStep, validateLaneRequest } from './support/installed-consumer.js';\n",
+          "afterUtf8": "import { copyConsumerTemplate, createExecutionControl, decodeLaunchProof, decodePackAuthority, inspectCandidateArchive, performCleanupStep, reconcileTemplateInventory, validateLaneRequest } from './support/installed-consumer.js';\n"
+        },
+        {
+          "beforeUtf8": "    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, { PRIVATE_SECRET: 'T014_OFFLINE_ENV_DATA' })\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: true, childPathMatched: null }));\n  });\n});\n",
+          "afterUtf8": "    check(bootstrapProbe('/untrusted-caller/bin:' + bootstrapClosedPath, { PRIVATE_SECRET: 'T014_OFFLINE_ENV_DATA' })\n      === JSON.stringify({ exit: 1, normalized: false, nodePinned: true, childPathMatched: null }));\n  });\n});\n\n// F014-EXP01: original pinned parent + approved2-entry amendment. These are\n// offline template-data checks only; no artifact is packed/imported/installed.\ninterface TemplateParentFixture {\n  schemaVersion: number;\n  candidates: { targetPath: string; producedSha256: string; sourceUtf8: string; utf8Bytes: number }[];\n}\ninterface TemplateAmendmentFixture {\n  schemaVersion: number; parentSha256: string;\n  amendments: { targetPath: string; beforeSha256: string; afterSha256: string; sourceUtf8: string }[];\n}\nconst templateParentPath = 'docs/implementation/evidence/014-pg-owned-consumer-templates.json';\nconst templateAmendmentPath = 'docs/implementation/evidence/014-template-manifest-amendments.json';\nfunction templateInputs(): { parentBytes: Buffer; amendmentBytes: Buffer; parent: TemplateParentFixture; amendment: TemplateAmendmentFixture } {\n  const root = new URL(import.meta.url.endsWith('.ts') ? '../../../' : '../../../../', import.meta.url);\n  const parentBytes = readFileSync(new URL(templateParentPath, root)), amendmentBytes = readFileSync(new URL(templateAmendmentPath, root));\n  return { parentBytes, amendmentBytes, parent: JSON.parse(parentBytes.toString('utf8')) as TemplateParentFixture,\n    amendment: JSON.parse(amendmentBytes.toString('utf8')) as TemplateAmendmentFixture };\n}\nfunction cloneTemplate<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }\nfunction withTemplateWorkspace(work: (workspace: string, inputs: ReturnType<typeof templateInputs>) => void): void {\n  const workspace = mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-template-unit-');\n  const owner = lstatSync(workspace, { bigint: true });\n  try {\n    const inputs = templateInputs(), root = new URL(import.meta.url.endsWith('.ts') ? '../../../' : '../../../../', import.meta.url);\n    for (const [name, bytes] of [[templateParentPath, inputs.parentBytes], [templateAmendmentPath, inputs.amendmentBytes]] as const) {\n      const file = join(workspace, name); mkdirSync(dirname(file), { recursive: true, mode: 0o700 });\n      writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 });\n    }\n    for (const candidate of inputs.parent.candidates) {\n      const file = join(workspace, candidate.targetPath); mkdirSync(dirname(file), { recursive: true, mode: 0o700 });\n      writeFileSync(file, readFileSync(new URL(candidate.targetPath, root)), { flag: 'wx', mode: 0o600 });\n    }\n    work(workspace, inputs);\n  } finally {\n    const current = lstatSync(workspace, { bigint: true });\n    check(current.isDirectory() && !current.isSymbolicLink() && current.dev === owner.dev && current.ino === owner.ino);\n    rmSync(workspace, { recursive: true });\n    let absent = false;\n    try { lstatSync(workspace); } catch (reason) { absent = reason instanceof Error && 'code' in reason && reason.code === 'ENOENT'; }\n    check(absent);\n  }\n}\ntest('T014-TPL01: real reconciler preserves9 candidates and real copier uses both amended manifests with only TGZ substitution', () => {\n  withTemplateWorkspace((workspace, inputs) => {\n    check(hash(inputs.parentBytes) === 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e');\n    check(hash(inputs.amendmentBytes) === '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1');\n    const effective = admits(() => reconcileTemplateInventory(inputs.parent, inputs.amendment));\n    check(effective.length === 11 && new Set(effective.map(candidate => candidate.targetPath)).size === 11);\n    let changed = 0;\n    for (const candidate of effective) {\n      const before = inputs.parent.candidates.find(value => value.targetPath === candidate.targetPath);\n      if (!before) throw new Error('T014_TEMPLATE_FIXTURE_MISSING');\n      const amendment = inputs.amendment.amendments.find(value => value.targetPath === candidate.targetPath);\n      if (amendment) {\n        changed++; check(amendment.beforeSha256 === before.producedSha256 && amendment.afterSha256 === candidate.producedSha256);\n        check(candidate.sourceUtf8 === amendment.sourceUtf8 && hash(candidate.sourceUtf8) === amendment.afterSha256);\n      } else check(candidate.sourceUtf8 === before.sourceUtf8 && candidate.producedSha256 === before.producedSha256);\n    }\n    check(changed === 2);\n    // Deliberately absent DATA path: only substitution is under test, never installation.\n    const artifact = join(workspace, 'same candidate.tgz');\n    for (const lane of ['core-only', 'nest-esm', 'example'] as const) {\n      const target = join(workspace, 'copied-' + lane);\n      admits(() => copyConsumerTemplate(workspace, lane, target, artifact));\n      const prefix = lane === 'example' ? 'examples/nest-http/' : 'fixtures/consumers/' + lane + '/';\n      for (const candidate of effective.filter(value => value.targetPath.startsWith(prefix))) {\n        const relative = candidate.targetPath.slice(prefix.length), copied = readFileSync(join(target, relative), 'utf8');\n        if (relative !== 'package.json') check(copied === candidate.sourceUtf8);\n        else {\n          const metadata = JSON.parse(copied) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };\n          check(metadata.dependencies['@rls-drizzle/tenancy-internal'] === 'file:' + artifact);\n          check(lane === 'core-only' ? !Object.hasOwn(metadata.devDependencies, '@types/express') : metadata.devDependencies['@types/express'] === '5.0.6');\n          metadata.dependencies['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__';\n          check(canonical(metadata) === canonical(JSON.parse(candidate.sourceUtf8)));\n        }\n      }\n      rejects(() => copyConsumerTemplate(workspace, lane, target, artifact));\n    }\n    check(hash(readFileSync(join(workspace, templateParentPath))) === hash(inputs.parentBytes));\n    check(hash(readFileSync(join(workspace, templateAmendmentPath))) === hash(inputs.amendmentBytes));\n  });\n});\ntest('T014-TPL02: actual shared structural guard rejects bad lineage, counts, targets, hashes and non-devDependency changes', () => {\n  const inputs = templateInputs(), first = inputs.amendment.amendments[0], firstParent = inputs.parent.candidates[0];\n  if (!first || !firstParent) throw new Error('T014_TEMPLATE_FIXTURE_MISSING');\n  const mutations: ((value: TemplateAmendmentFixture) => void)[] = [\n    value => { value.schemaVersion = 2; }, value => { value.parentSha256 = '0'.repeat(64); },\n    value => { value.amendments.pop(); }, value => { value.amendments.push(cloneTemplate(first)); },\n    value => { value.amendments = [cloneTemplate(first), cloneTemplate(first)]; },\n    ...['../package.json', '/package.json', 'fixtures/consumers/core-only/package.json', 'fixtures/consumers/nest-esm/tsconfig.json', 'unknown/package.json']\n      .map(targetPath => (value: TemplateAmendmentFixture) => { value.amendments[0] = { ...first, targetPath }; }),\n    value => { value.amendments[0] = { ...first, beforeSha256: '0'.repeat(64) }; },\n    value => { value.amendments[0] = { ...first, afterSha256: '0'.repeat(64) }; },\n    value => { value.amendments[0] = { ...first, sourceUtf8: first.sourceUtf8 + '\\n' }; },\n  ];\n  for (const mutate of mutations) {\n    const amendment = cloneTemplate(inputs.amendment); mutate(amendment);\n    rejects(() => reconcileTemplateInventory(inputs.parent, amendment));\n  }\n  rejects(() => reconcileTemplateInventory(inputs.parent, { ...inputs.amendment, extra: true }));\n  rejects(() => reconcileTemplateInventory(inputs.parent, { ...inputs.amendment, amendments: [{ ...first, extra: true }, first] }));\n  for (const [field, value] of [\n    ['dependencies', { '@rls-drizzle/tenancy-internal': 'file:arbitrary.tgz' }],\n    ['scripts', { build: 'tsc --skipLibCheck', typecheck: 'true' }],\n    ['engines', { node: 'other' }], ['private', false], ['compilerOptions', { skipLibCheck: true }],\n    ['devDependencies', { '@types/express': '5.0.7' }],\n  ] as const) {\n    const metadata = JSON.parse(first.sourceUtf8) as Record<string, unknown>; metadata[field] = value;\n    const sourceUtf8 = JSON.stringify(metadata), amendment = cloneTemplate(inputs.amendment);\n    amendment.amendments[0] = { ...first, sourceUtf8, afterSha256: hash(sourceUtf8) };\n    rejects(() => reconcileTemplateInventory(inputs.parent, amendment));\n  }\n  for (const mutate of [\n    (metadata: { devDependencies: Record<string, string>; dependencies: Record<string, string> }) => { metadata.devDependencies['@types/express'] = '5.0.7'; },\n    (metadata: { devDependencies: Record<string, string>; dependencies: Record<string, string> }) => { metadata.devDependencies.extra = '1.0.0'; },\n    (metadata: { devDependencies: Record<string, string>; dependencies: Record<string, string> }) => { metadata.dependencies['@types/express'] = '5.0.6'; },\n  ]) {\n    const metadata = JSON.parse(first.sourceUtf8) as { devDependencies: Record<string, string>; dependencies: Record<string, string> };\n    mutate(metadata);\n    const sourceUtf8 = JSON.stringify(metadata), amendment = cloneTemplate(inputs.amendment);\n    amendment.amendments[0] = { ...first, sourceUtf8, afterSha256: hash(sourceUtf8) };\n    rejects(() => reconcileTemplateInventory(inputs.parent, amendment));\n  }\n  for (const mutate of [\n    (value: TemplateParentFixture) => { value.candidates.pop(); },\n    (value: TemplateParentFixture) => { value.candidates.push(cloneTemplate(firstParent)); },\n    (value: TemplateParentFixture) => { value.candidates[1] = cloneTemplate(firstParent); },\n    (value: TemplateParentFixture) => { value.candidates[0] = { ...firstParent, targetPath: 'unknown/package.json' }; },\n    (value: TemplateParentFixture) => { value.candidates[0] = { ...firstParent, sourceUtf8: firstParent.sourceUtf8 + '\\n' }; },\n    (value: TemplateParentFixture) => { value.candidates[0] = { ...firstParent, utf8Bytes: firstParent.utf8Bytes + 1 }; },\n  ]) {\n    const parent = cloneTemplate(inputs.parent); mutate(parent);\n    rejects(() => reconcileTemplateInventory(parent, inputs.amendment));\n  }\n});\ntest('T014-TPL03: real pinned copier refuses missing/mutated archives or amendment, links and ANY divergent candidate before writing', () => {\n  withTemplateWorkspace((workspace, inputs) => {\n    let sequence = 0;\n    const rejectCopy = () => {\n      const target = join(workspace, 'rejected-' + sequence++);\n      rejects(() => copyConsumerTemplate(workspace, 'core-only', target, join(workspace, 'same.tgz')));\n      let absent = false;\n      try { lstatSync(target); } catch (reason) { absent = reason instanceof Error && 'code' in reason && reason.code === 'ENOENT'; }\n      check(absent);\n    };\n    for (const [name, bytes] of [[templateParentPath, inputs.parentBytes], [templateAmendmentPath, inputs.amendmentBytes]] as const) {\n      const file = join(workspace, name);\n      try {\n        writeFileSync(file, Buffer.concat([bytes, Buffer.from('\\n')])); rejectCopy();\n        writeFileSync(file, '{'); rejectCopy();\n        unlinkSync(file); rejectCopy();\n      } finally { writeFileSync(file, bytes, { mode: 0o600 }); }\n    }\n    const amendmentFile = join(workspace, templateAmendmentPath);\n    writeFileSync(amendmentFile, Buffer.alloc(65537, 32)); rejectCopy();\n    writeFileSync(amendmentFile, inputs.amendmentBytes);\n    const alias = join(workspace, 'owned-amendment.json');\n    for (const kind of ['symlink', 'hardlink']) {\n      renameSync(amendmentFile, alias);\n      try {\n        if (kind === 'symlink') symlinkSync(alias, amendmentFile); else linkSync(alias, amendmentFile);\n        rejectCopy();\n      } finally { unlinkSync(amendmentFile); renameSync(alias, amendmentFile); }\n    }\n    for (const candidate of inputs.parent.candidates) {\n      const filename = join(workspace, candidate.targetPath), current = readFileSync(filename);\n      try {\n        writeFileSync(filename, candidate.sourceUtf8 + '\\n'); rejectCopy();\n        if (inputs.amendment.amendments.some(entry => entry.targetPath === candidate.targetPath)) {\n          writeFileSync(filename, candidate.sourceUtf8); rejectCopy(); // No fallback to the archived manifest.\n        }\n      } finally { writeFileSync(filename, current); }\n    }\n    const first = inputs.parent.candidates[0]; if (!first) throw new Error('T014_TEMPLATE_FIXTURE_MISSING');\n    const file = join(workspace, first.targetPath), saved = file + '.owned'; renameSync(file, saved);\n    try { symlinkSync(saved, file); rejectCopy(); } finally { unlinkSync(file); renameSync(saved, file); }\n    const configFile = join(workspace, 'fixtures/consumers/nest-esm/tsconfig.json'), configBytes = readFileSync(configFile);\n    try {\n      const config = JSON.parse(configBytes.toString('utf8')) as { compilerOptions: Record<string, unknown> };\n      config.compilerOptions.skipLibCheck = true;\n      writeFileSync(configFile, JSON.stringify(config)); rejectCopy();\n    } finally { writeFileSync(configFile, configBytes); }\n  });\n});\n"
+        }
+      ]
+    }
+  ],
+  "editRecipe": "Forward replace each beforeUtf8 once in listed order from exact beforeSha256. Reverse replace afterUtf8 once in reverse order. Both reconstructions hash-checked as text only. No full old archive/source duplicated.",
+  "amendment": {
+    "path": "docs/implementation/evidence/014-template-manifest-amendments.json",
+    "beforeSha256": null,
+    "afterSha256": "2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1",
+    "bytes": 2344,
+    "parentPath": "docs/implementation/evidence/014-pg-owned-consumer-templates.json",
+    "parentSha256": "fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e",
+    "parentUnchanged": true,
+    "rawShaLiteralPinnedInRuntimeSource": true,
+    "approvedTargets": [
+      {
+        "targetPath": "fixtures/consumers/nest-esm/package.json",
+        "beforeSha256": "9692be696ca5e1791c7c611438b9b5d5bd013567a6b54730322f3dfdd472ad96",
+        "afterSha256": "2b93f684e3209c4ccc33b5143aed51f95e6eb8e260493f96d50a7151be425123",
+        "semanticDelta": "devDependencies.@types/express absent -> exact5.0.6; all other JSON fields equal",
+        "checkoutBytesEqualAmendment": true
+      },
+      {
+        "targetPath": "examples/nest-http/package.json",
+        "beforeSha256": "2874e9556d970c91355962ce821f641ca6e2c43c1984c3340a5d661a29a7522c",
+        "afterSha256": "d71f9af2a9ff81c2dc2f2db51db650a4ec88cfd16107c8c20ca798d16da1121d",
+        "semanticDelta": "devDependencies.@types/express absent -> exact5.0.6; all other JSON fields equal",
+        "checkoutBytesEqualAmendment": true
+      }
+    ],
+    "onlySemanticChange": "Exactly devDependencies.@types/express5.0.6 in the two previously approved manifests. These are NOT new ORM/Node/npm/TS/Nest pins or waivers.",
+    "reversal": "The new amendment is the standalone added file; no prior file existed. Its complete2-entry contents live only at the named hash-frozen path, not duplicated here."
+  },
+  "unchangedCandidates": [
+    {
+      "path": "fixtures/consumers/nest-esm/tsconfig.json",
+      "sha256": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17"
+    },
+    {
+      "path": "fixtures/consumers/nest-esm/src/main.ts",
+      "sha256": "5c9f04dd38cfc36ff9d5191221c50a9b9d97baff4c085ccafa3e54ed5d145735"
+    },
+    {
+      "path": "fixtures/consumers/nest-esm/src/contracts.types.ts",
+      "sha256": "08b68ff3f344b43ba62f9c574fd4749fab2dc6c7d73126f62993e0ed6bd7976f"
+    },
+    {
+      "path": "fixtures/consumers/core-only/package.json",
+      "sha256": "fab67d8ef62c86276d829ca7d643c7530ff0325524dbaf4d4e1b582bcf6ba0c8"
+    },
+    {
+      "path": "fixtures/consumers/core-only/tsconfig.json",
+      "sha256": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17"
+    },
+    {
+      "path": "fixtures/consumers/core-only/src/main.ts",
+      "sha256": "bade52b5f3e0461025024ed514d59a70e93b804f59d3f8175187fe8f3457476e"
+    },
+    {
+      "path": "examples/nest-http/tsconfig.json",
+      "sha256": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17"
+    },
+    {
+      "path": "examples/nest-http/src/main.ts",
+      "sha256": "5c9f04dd38cfc36ff9d5191221c50a9b9d97baff4c085ccafa3e54ed5d145735"
+    },
+    {
+      "path": "examples/nest-http/README.md",
+      "sha256": "63fd5a17e779cd3e3d84189e96beac49357f329790366c394f72561436fcaad6"
+    }
+  ],
+  "implementation": {
+    "effectiveInventory": "Exactly11 original candidates; exactly2 unique manifest replacements. Parent raw bytes remain pinnedfe84, amendment raw bytes pinned2f1c. Structural guard checks exact amendment schema/count/targets, before hashes against parent, after hashes against supplied sourceUtf8, and canonical JSON delta restricted to the single devDependency. The other9 remain inherited verbatim.",
+    "fsBoundary": "Runtime copier has no expectedHash parameter, pluggable reader or checkout-derived acceptance. Bound positional reads via O_NOFOLLOW validate canonical paths/no symlink parents, regular/nlink1/nonprivileged files and stable FD/named dev/ino/size/mode/uid/gid/mtime/ctime;16MiB parent/candidates and64KiB amendment limits. All11 real checkout files must match the effective pinned hashes before destination creation.",
+    "copy": "Actual prepareInstalledSandbox calls copyConsumerTemplate. Copy uses effective sourceUtf8, not old manifests or unchecked checkout bytes. The existing package JSON TGZ placeholder/substitution/reversal fence is byte-preserved. No other dependency/runtime/config field can change; the artifact SHA check remains before the copier.",
+    "internalSeams": "reconcileTemplateInventory is structural-only private test export shared by the production copier; raw pins are unconditionally enforced by copier before calling it. copyConsumerTemplate is the actual private runtime filesystem copier tested offline; no package export, capability token, public API, new IPC/authority/receipt contract or hash-override escape hatch.",
+    "noFallback": "Missing, changed, extra/duplicate/unknown amendments, malformed lineage, divergent hashes/source bytes, old manifests on disk or any changed original candidate fail. No discovery/latest/auto-accept/rewrite of the historical archive."
+  },
+  "staticChecks": {
+    "kind": "JSON_METADATA_HASH_AND_SOURCE_TEXT_ONLY_NOT_RUNTIME",
+    "bothOriginalSourceHashesRecoveredExactly": true,
+    "amendmentParentAndApprovedAfterHashesMatchGivenValues": true,
+    "twoSemanticDeltasVerifiedOnJSONData": true,
+    "nineOtherCheckoutCandidatesMatchParent": true,
+    "pinsPrecedeReconciliationAndAll11ChecksPrecedeDestinationMkdir": true,
+    "originalTgzSubstitutionBlockByteIdentical": true,
+    "supportPublicTypesPrefixAndG5RuntimeTailByteIdentical": true,
+    "oldArchiveCopiedIntoReport": false
+  },
+  "counterproofs": {
+    "status": "AUTHORED_NOT_RUN",
+    "newTopLevelGroups": 3,
+    "T014-TPL01": "Pinned real parent/emenda -> actual shared reconciler returns11, changes only2 and preserves9. Actual runtime copier materializes all3 lane templates. Nest/example copies contain5.0.6; core remains unchanged. Only file:TGZ is substituted, and reversing it restores the effective manifest JSON. The artifact path is deliberately absent DATA, never packed/imported/installed.",
+    "T014-TPL02": "Actual shared structural guard rejects bad parent/schema, missing/extra/duplicate amendments, illegal/traversal/unknown/nonmanifest/core targets, bad before/after/source, extra keys, changed runtime dependencies/scripts/engines/private/compilerOptions and wrong/additional devDependencies; parent candidate counts/duplicates/unknown names/hash/utf8Bytes also reject. Source+after are recomputed coherently in semantic negatives, not just stale-hash tests.",
+    "T014-TPL03": "Actual raw-pinned filesystem copier rejects mutated/truncated/missing parent and amendment; oversized or symlink/hardlink amendment; all11 checkout candidates individually changed, including the9 non-amended and other lanes; original old manifests restored on disk cannot be fallback; candidate symlink and skipLibCheck tamper reject. Every rejection must occur before destination creation.",
+    "fixtureCleanup": "On future QA execution only: exclusive014-template-unit-* root, dev/ino ownership checked in finally, recursive removal only of that owned root and explicit ENOENT confirmation. Original archive is copied only into disposable test fixtures at test execution, never duplicated as a durable report.",
+    "observedNewCounts": "NOT_RUN; do not extrapolate historic571 into an observed updated count."
+  },
+  "qaInput": {
+    "path": "docs/qa/evidence/014-express-types-validation.json",
+    "sha256": "7c14e6c0c8b8d1c8bf617cf41c05cdfc377cfabe8cd0c9f0686a81cc1f2f157b",
+    "reused": "7c14 accepted two manifest edits but blocked before Nest INSTALL/CI/TYPES; core-only0 and cleanup0 were QA observations. a2c94 accepted74a6: historical571/build44/bin0755. Historical Nest10 diagnostics remain historical, no10-to7 proof.",
+    "sameArtifactForIndependentQa": "124a6b53057ac744340feb78ace70c255c880fdf8475142ca947ba4ad48e9205",
+    "artifactExecutedByAuthor": false,
+    "next": "Independent QA must use original fresh receipt lineage after this private source delta, then the SAME admitted tarball; author runs no gates/repack/install."
+  },
+  "preservation": {
+    "oldArchiveAndBothCoordinatorManifestsWritten": false,
+    "otherNineCandidatesWritten": false,
+    "pipelinesScriptsOriginalNegativesPinsConfigsModified": false,
+    "packageApiOrReportAuthorityContractsChanged": false,
+    "runtimeCompilerG5StrictZeroFenceChanged": false,
+    "ledgerStoryAGENTSAskawaiOldEvidenceWritten": false
+  },
+  "documentation": {
+    "reusedFromTask": "Node26 fs/child_process/test, npm11, TypeScript and Nest12.3.3 controllers documentation already consulted; Nest recommends @types/express and local5.0.6 was checked by coordinator/QA. New code is internal JSON/hash logic plus previously documented fs APIs.",
+    "librariesAndVersions": "Node26.13.0/npm11.20.0/TypeScript7.0.2/Nest12.3.3/@types/express5.0.6/Drizzle1.0.0-rc.5 unchanged; versions from supplied evidence, not author executions.",
+    "newExternalApiIntroduced": false,
+    "supportCertifiedFromDocs": false
+  },
+  "executionLedger": [
+    {
+      "classification": "finding",
+      "reason": "Memory query and bounded task reads/hash supplied7c14/source/manifests/fe84; reuse prior QA instead of rerunning gates."
+    },
+    {
+      "classification": "finding",
+      "reason": "Add one pinned2-target amendment, patch support and existing unit only; author3 shared-mechanism offline regression groups."
+    },
+    {
+      "classification": "finding",
+      "reason": "Static JSON semantic comparison, source boundary/inverse hashes, serialize reports and documentary readback only. No product/parser/compiler execution."
+    }
+  ],
+  "notRun": [
+    "Node imports/runtime/syntax checks",
+    "compiler/lint/typecheck/test/build/gates",
+    "pack/install/network/PG/HTTP/CLI or same-tarball consumer execution"
+  ],
+  "cleanup": {
+    "authorProductResourcesCreated": 0,
+    "authorTemporaryProductPaths": 0,
+    "authorOwnedProductResidues": 0,
+    "existingQaResourcesTouched": false,
+    "globalCleanupClaim": false
+  },
+  "coordination": {
+    "subagents": 0,
+    "polling": false,
+    "autofixLoop": false,
+    "autoApproval": false,
+    "publishPushPrCommit": false,
+    "onlyWrites": [
+      "packages/tenancy/tests/support/installed-consumer.ts",
+      "packages/tenancy/tests/package-content.test.ts",
+      "docs/implementation/evidence/014-template-manifest-amendments.json",
+      "docs/implementation/014-template-provenance-fix.md",
+      "docs/implementation/014-template-provenance-fix.json"
+    ]
+  },
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "7c14",
+      "a2c94",
+      "74a6",
+      "594b",
+      "1386",
+      "3a322",
+      "9148",
+      "current provenance query"
+    ],
+    "newDurablePageWritten": false
+  },
+  "limits": {
+    "findingClosedByAuthor": false,
+    "candidateApproved": false,
+    "G3": "exact7/native1 is NOT TSC/G3 PASS; no waiver or pin expanded",
+    "G5": "strict0 mandatory; Nest post-fix installed diagnostics NOT_RUN, historical10-to7 not claimed",
+    "stop": "AUTHOR_PENDING_QA after exact allowlist delta and2 reports; independent QA owns execution/approval."
+  }
+}

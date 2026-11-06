@@ -1,0 +1,27 @@
+{
+  "story": "017",
+  "reason": "F017-EPG-01 targeted original CREATE only; no install/role/worker",
+  "startedAt": "2026-11-06T13:28:16.305Z",
+  "node": "v26.13.0",
+  "driver": "pg@8.23.1",
+  "stage": "CREATE_DB",
+  "dbName": "rls017_e5d23e5854f1577d17729890",
+  "attempted": true,
+  "ack": false,
+  "marked": false,
+  "dbOid": null,
+  "ownerOid": 10,
+  "primary": {
+    "kind": "POSTGRESQL",
+    "sqlstate": "42601",
+    "position": 57
+  },
+  "cleanup": {
+    "dbAbsent": true,
+    "clientClosed": true,
+    "codes": []
+  },
+  "credentialsPrinted": false,
+  "result": "ORIGINAL_CREATE_REJECTED",
+  "completedAt": "2026-11-06T13:28:16.385Z"
+}

@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 1,
+  "story": "017",
+  "front": "external-postgres-installed-tests-qa",
+  "startedAt": "2026-11-06T13:17:20.926Z",
+  "status": "COMPLETE_NON_SUCCESS_WITH_OWNED_CLEANUP",
+  "review": {
+    "authorSha256": "5b30d3d2529b0891e6c17503bbce731af9f7dc3f445b14ef36aaddcc62b1352a",
+    "completeRunnerWorkerRead": true,
+    "scope": "New two-script installed lane only; no core/M4/014 re-review",
+    "boundaries": [
+      "Absence then CREATE ACK/OID/admin-owner/comment/server binding; no adoption by prefix",
+      "Admin maintenance/new DB provision and fixed oracles only; runtime login IPC only",
+      "Actual installed public imports and fixed59-file artifact; no ORM patch",
+      "Native22012 and real-setter ACK faults at2/3 with work0/rollback ACK/discard/replacement",
+      "Closed IPC/facts/independent oracle before CONTINUE; fail closed on worker stdio",
+      "Cleanup only acknowledged/marked objects; uncertain DDL remains non-success"
+    ]
+  },
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "017 source fault contract233–317",
+      "c448",
+      "M4",
+      "ADR0010",
+      "prior preflight"
+    ]
+  },
+  "documentation": {
+    "reused": [
+      "Node26 util/fs/child_process/IPC/zlib",
+      "pg8.23.1/pg-pool3.14.0",
+      "PostgreSQL18 CREATE/DROP/roles/RLS/activity/ownership"
+    ],
+    "newExternalApi": false
+  },
+  "continuation": {
+    "previousInterruptedTool": "Empty patch invocation interrupted before syntax/runtime",
+    "priorQaRuntimeStarts": 0,
+    "classification": "continuity/interruption, not product finding or prompt rework"
+  },
+  "executions": [
+    {
+      "kind": "SYNTAX_ONLY",
+      "script": "017-external-postgres-runner.mjs",
+      "nativeExit": 0,
+      "signal": null,
+      "launchFailed": false,
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "stdio": "DISCARDED_NO_RAW_OR_HASH",
+      "startedAt": "2026-11-06T13:17:20.945Z",
+      "endedAt": "2026-11-06T13:17:20.983Z",
+      "reason": "Fast feedback for new scripts without evaluation/DB"
+    },
+    {
+      "kind": "SYNTAX_ONLY",
+      "script": "017-external-postgres-worker.mjs",
+      "nativeExit": 0,
+      "signal": null,
+      "launchFailed": false,
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "stdio": "DISCARDED_NO_RAW_OR_HASH",
+      "startedAt": "2026-11-06T13:17:20.985Z",
+      "endedAt": "2026-11-06T13:17:21.023Z",
+      "reason": "Fast feedback for new scripts without evaluation/DB"
+    },
+    {
+      "kind": "ORIGINAL009_SUPERVISED_RUN",
+      "nativeExit": 1,
+      "signal": null,
+      "startedAt": "2026-11-06T13:17:21.029Z",
+      "endedAt": "2026-11-06T13:17:29.480Z",
+      "timeoutMs": 240000,
+      "reason": "Single newly authorized external PG18 installed fault lane; not full product QA"
+    }
+  ],
+  "productRunStarts": 1,
+  "newFullGates": 0,
+  "newBuildPackAudit": 0,
+  "sourceEdited": false,
+  "rootLeaseUsed": false,
+  "cleanup": {
+    "wrapperTmpAbsent": true,
+    "wrapperTmp": {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/017-external-postgres-qa-37bGvH",
+      "dev": 16777233,
+      "ino": 110964318
+    }
+  },
+  "failures": [
+    {
+      "code": "QA_CHECK_OR_RUNTIME_FAILED",
+      "name": "AssertionError"
+    }
+  ],
+  "sourceManifest": [
+    {
+      "path": "docs/qa/evidence/017-external-postgres-runner.mjs",
+      "role": "NEW_PRIVATE_RUNNER",
+      "bytes": 37762,
+      "sha256": "7fbcea6839833662e852466f2e9539ff389c5f153dfc8c3aa29d5f6e480461e8"
+    },
+    {
+      "path": "docs/qa/evidence/017-external-postgres-worker.mjs",
+      "role": "NEW_PRIVATE_WORKER",
+      "bytes": 20622,
+      "sha256": "7df2a9892cc661be4f341a949354e09b7ac4a2086988c932bfe108ce782dc39c"
+    },
+    {
+      "path": "docs/qa/014-cli-final-validation.md",
+      "role": "READONLY_PRIOR_QA",
+      "bytes": 6998,
+      "sha256": "56a74364e1b03581d3fd9913a0c8326c326bd5d35e1fb38d07d360fde726f1f7"
+    },
+    {
+      "path": "docs/qa/evidence/014-cli-final-validation.json",
+      "role": "READONLY_PRIOR_QA",
+      "bytes": 186084,
+      "sha256": "c44870e1fc3be483d4bb6ce9b7cdd3bbcb44fd27a91333ebc1f2faa2077fa788"
+    },
+    {
+      "path": "packages/tenancy/tests/sql-executor.integration.ts",
+      "role": "READONLY_SOURCE_FAULT_CONTRACT_233_317",
+      "bytes": 97328,
+      "sha256": "96ff2395df8414e42e57f3e00ee138b5092e60f4df55828467a9e2ddc1be0f33"
+    },
+    {
+      "path": "packages/tenancy/src/drizzle/executor.ts",
+      "role": "READONLY_PREFLIGHT_SETTER_ACK_CONTRACT",
+      "bytes": 20010,
+      "sha256": "4c623abe8cb17de1f865c2735eb16ca1bc6d3a6e81c48ac55bb58d1d3f3f1e08"
+    },
+    {
+      "path": "packages/tenancy/src/drizzle/contracts.ts",
+      "role": "READONLY_PUBLIC_TRANSACTION_CONTRACT",
+      "bytes": 2810,
+      "sha256": "cce700c7ee2a21591c7c7cf5bb0e22f577014784fc64a491f7e1bd9c16a2964d"
+    },
+    {
+      "path": "packages/tenancy/tests/support/installed-consumer.ts",
+      "role": "READONLY_LOCAL_DRAIN_PATTERN_NOT_IMPORTED",
+      "bytes": 281297,
+      "sha256": "9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01"
+    },
+    {
+      "path": "packages/tenancy/scripts/run-tests.mjs",
+      "role": "READONLY_ORIGINAL009_OUTER_SUPERVISOR",
+      "bytes": 10892,
+      "sha256": "59e5d50aed02a6fc2b9c59dab23d562283c108a10f550f5f12bcc0776ebd33b9"
+    },
+    {
+      "path": "node_modules/pg/package.json",
+      "role": "READONLY_METADATA",
+      "bytes": 1668,
+      "sha256": "b1e53333a3d0c2c47c49a5cb919d221135dc03145df740925b899bc2baacc435"
+    },
+    {
+      "path": "node_modules/pg-pool/package.json",
+      "role": "READONLY_METADATA_EXPORTS_CONSTRAINT",
+      "bytes": 1083,
+      "sha256": "0a9924def9e06f791b09a44eaefb227f323a39199887f6ce17b44cb5a9193134"
+    },
+    {
+      "path": "docs/decisions/0010-mysql2-and-undefined-type-admission.md",
+      "role": "READONLY_EXISTING_ADMISSION",
+      "bytes": 4900,
+      "sha256": "d29f44d9c2a934ef7cb3f72dba77e297e4c830d8fb75b8830791a7cab1145000"
+    }
+  ],
+  "artifact": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+    "bytes": 54322,
+    "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2"
+  },
+  "qaCollector": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-supervise.mjs",
+    "bytes": 11427,
+    "sha256": "922cd255a223e665cca3207898251cfd89a044236a7955aac01187729b3fcd47"
+  },
+  "environmentKeys": [
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "TZ",
+    "npm_config_userconfig",
+    "npm_config_globalconfig",
+    "npm_config_cache",
+    "npm_config_update_notifier",
+    "RLS017_ALLOW_EXTERNAL_CREATE"
+  ],
+  "noInheritedCredentials": true,
+  "runtime": {
+    "pid": 77123,
+    "pgid": 77123,
+    "childExit": 1,
+    "childSignal": null,
+    "spawnFailed": false,
+    "stopReason": null,
+    "canceledSignal": null,
+    "escalated": false,
+    "groupEmpty": true,
+    "exit": 1
+  },
+  "runnerReport": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-run.json",
+    "bytes": 4699,
+    "sha256": "054913793d22f6bf8b7613079e8efae1511c2fc673e236f1a1523e9dba1fbed0"
+  },
+  "runtimeProjection": {
+    "outcome": "FAILED",
+    "stage": "CREATE_DB",
+    "cases": [
+      {
+        "id": "ROLE",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "OUTSIDE",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "IDENTITY",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "ORGANIZATION",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "ACCOUNTS_A",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "ACCOUNTS_B",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "HEALTHY_REUSE",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "CROSS_WRITE",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "CRUD_ROLLBACK",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "EMPTY_DENY",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "CONCURRENT",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "native-second",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "native-last",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "ack-second",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "ack-last",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      },
+      {
+        "id": "CLEAN_FINAL",
+        "outcome": "NOT_OBSERVED",
+        "independentOracle": false
+      }
+    ],
+    "oracleChecks": 0,
+    "workerNativeExit": null,
+    "workerSignal": null,
+    "closedAcknowledged": false,
+    "cleanup": {
+      "forced": false,
+      "runtimeSessionsAbsent": null,
+      "dbAbsent": true,
+      "roleAbsent": null,
+      "adminClosed": true,
+      "tmpAbsent": true,
+      "childrenAbsent": true,
+      "outerGroupAbsent": "OUTER_OBSERVER_REQUIRED",
+      "codes": []
+    },
+    "owned": {
+      "dbName": "rls017_1353440454138040833cea0c",
+      "roleName": "rls017r_1353440454138040833cea0c",
+      "dbOid": null,
+      "roleOid": null,
+      "ownerOid": 10,
+      "markerSha256": "07ca57f44efd2ba16650e1c2ea73ef2332b38c9c5cac8d853a1e73f534dc169e",
+      "dbAttempted": true,
+      "roleAttempted": false,
+      "dbAck": false,
+      "roleAck": false,
+      "dbMarked": false,
+      "roleMarked": false
+    },
+    "temporary": {
+      "basename": "rls017-vTrljv",
+      "dev": "16777233",
+      "ino": "110964326",
+      "markerSha256": "a3af4ff9805fbb021574d61c188722ad6c6390f09fbc9caf090ca41dc1df4c53",
+      "markerAck": true
+    }
+  },
+  "verdict": "BLOCKED_EXTERNAL_PROVISION_CREATE_DB",
+  "endedAt": "2026-11-06T13:17:29.490Z",
+  "findings": [
+    {
+      "id": "F017-EPG-01",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "scope": "New private external provisioning runner, not an installed library/RLS failure",
+      "stage": "CREATE_DB",
+      "source": {
+        "path": "docs/qa/evidence/017-external-postgres-runner.mjs",
+        "line": 207
+      },
+      "observed": "Normal isolated install and pre-DDL archive/installed59-byte/mode checks completed; PG18.6 maintenance identity and absent test names verified. CREATE_DB attempt did not obtain ACK/OID/marker; native runner1, worker not started,16 cases NOT_OBSERVED.",
+      "primary": {
+        "stage": "CREATE_DB",
+        "code": "PRIVATE_TEST_FAILURE",
+        "sqlstate": null
+      },
+      "causeLimit": "Report cannot distinguish the exact PostgreSQL rejection or another local failure on this pre-ACK path: primary sqlstate is null and no message was retained. Do not infer permissions, OWNER CURRENT_USER semantics, templates, active transactions, connection failure or a core defect without evidence.",
+      "diagnosticGap": {
+        "sourceLine": 306,
+        "detail": "Only a small SQLSTATE allowlist is retained; all other codes and non-pg errors project to null. This prevents exact cause attribution for the observed CREATE_DB failure."
+      },
+      "remediation": "Author/coordinator: preserve a bounded allowlisted native error/stage discriminator for this CREATE_DB boundary, identify and correct only that provisioning cause, then seek a new dispatch for any further execution. Do not log messages/SQL/URI/credentials, weaken ownership or retest unchanged scripts here."
+    }
+  ],
+  "caseSummary": {
+    "passed": 0,
+    "failed": 0,
+    "notObserved": 16,
+    "faultsExecuted": 0,
+    "independentDatasetOracles": 0,
+    "workerStarts": 0,
+    "roleCreatesAttempted": 0,
+    "dbCreatesAttempted": 1,
+    "dbCreateAcknowledgements": 0
+  },
+  "installationEvidence": {
+    "normalEngineStrictInstallExit": 0,
+    "npmOutputBytesDiscarded": 234,
+    "installed59Checks": "Original runner reached CREATE_DB only after installed() validated59 artifact members/modes/exports/pins/lockSRI; install/lock unchanged in code before DDL",
+    "installedLockSha256": "3f829fb5a5f326f1eebce9693a5e7eed7e773586483797a974593e2261eb0bfa",
+    "artifactAfterRunSha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+    "artifactAfterRunSha512": "3ef4ca98d0cb2d57cbb31d2e7184b0ea9f79418dc097da7d043e5dca5550b3820a7cff1a748ebe1ee8f02f1f1c2349fc537a587666dca0d6d1a65d76edb5f190",
+    "postWorkerInstalled59Check": "NOT_REACHED: worker never started; TMP removed, no reinstall/readmission fabricated",
+    "newTscOrG3G5Pass": false
+  },
+  "cleanupReview": {
+    "completeOwnedAttemptScope": true,
+    "databaseName": "rls017_1353440454138040833cea0c",
+    "databaseCreateAttempted": true,
+    "databaseCreateAck": false,
+    "databaseOid": null,
+    "databaseAbsentByOriginalMaintenanceCatalogCheck": true,
+    "roleName": "rls017r_1353440454138040833cea0c",
+    "roleCreateAttempted": false,
+    "roleOid": null,
+    "rolePostCleanupAbsenceObserved": false,
+    "roleAbsenceLimit": "Role absent in original precondition and no CREATE ROLE reached; post-cleanup roleAbsent remains null. Not rewritten as observed true; no role adopted or dropped.",
+    "runtimeSessionsLimit": "No worker/runtime login was started; runtimeSessionsAbsent remains null, not a fabricated query observation.",
+    "ownedDbOrRoleDropIssued": false,
+    "unknownObjectAdopted": false,
+    "forcedTermination": false,
+    "adminClosedByOriginalClientEnd": true,
+    "runnerTmp": {
+      "basename": "rls017-vTrljv",
+      "dev": "16777233",
+      "ino": "110964326",
+      "markerSha256": "a3af4ff9805fbb021574d61c188722ad6c6390f09fbc9caf090ca41dc1df4c53",
+      "markerAck": true
+    },
+    "runnerTmpAbsent": true,
+    "wrapperTmp": {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/017-external-postgres-qa-37bGvH",
+      "dev": 16777233,
+      "ino": 110964318
+    },
+    "wrapperTmpAbsent": true,
+    "original009Outer": {
+      "pid": 77123,
+      "pgid": 77123,
+      "childExit": 1,
+      "childSignal": null,
+      "spawnFailed": false,
+      "stopReason": null,
+      "canceledSignal": null,
+      "escalated": false,
+      "groupEmpty": true,
+      "exit": 1
+    },
+    "outerGroupAbsentIndependentlyRechecked": true,
+    "runnerAndInstallPidsAbsent": true,
+    "additionalDbQueriesOrRecovery": 0,
+    "globalAbsenceClaimed": false
+  },
+  "failureClassification": {
+    "runtimeRetries": 0,
+    "newFullGates": 0,
+    "ownInstrumentationFailures": 0,
+    "promptRework": 0,
+    "continuation": "Interrupted empty tool call before runtime; one authorized invocation only",
+    "qaAssertion": "Supervisor wrapper asserted runner exit0 and correctly rejected observed native1. This is an expected failure gate, not a separate product diagnosis."
+  },
+  "limits": [
+    "No installed runtime/RLS/fault validation occurred; no story017 closure or new support claim",
+    "Prior014/c448/988 and ADR0010 four-error type waiver unchanged; no TSC/G3/G5 PASS",
+    "Original .env was read only by runner into parent RAM; no credential/URI/SQL/error message/cause/stack/stdio payload persisted by QA",
+    "No retry/diagnostic SQL/core debugging/root install/build/pack/audit/Askawai/remote/publish/push/PR/source changes"
+  ],
+  "analysisOnly": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-analysis.py",
+    "sha256": "010f50119caad72867faeee28ed75efa54069ec312cf377c6b81b17331014ce3",
+    "productCalls": 0
+  },
+  "completedReviewAt": "2026-11-06T13:20:52.327653+00:00"
+}

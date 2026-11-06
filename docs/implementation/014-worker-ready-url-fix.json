@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-worker-ready-url-fix",
+  "finding": "F014-NC-01",
+  "status": "AUTHOR_PENDING_QA",
+  "scope": "Minimal READY URL producer canonicalization and async sender rejection boundary. No guard, codec, phase, admission, fixture or public API change.",
+  "provenance": {
+    "diagnosticSummary": "docs/qa/014-worker-startup-diagnostic-recovery.md",
+    "diagnosticEvidence": {
+      "path": "docs/qa/evidence/014-worker-startup-diagnostic-recovery.json",
+      "sha256": "9f2471ec5db4b3f30134ac2017eea0ce84ddbc6ff85c96015a4a23445a26e5ce"
+    },
+    "reusedObservations": "Previous QA observed two installed Nest URLs without trailing slash, synchronous sender rejection before returning Promise, and acceptance after URL.href using real guard/sender with modeled transport. That diagnostic did not prove a full worker/IPC run. Prior58 focal/977 full/lint0/build58 and installed G5/core results are historical, not this delta's validation.",
+    "retention": "Historical UNCERTAIN report and48 retained evidence files remain untouched; no ownership recovery repeated"
+  },
+  "implementation": {
+    "producer": "New private test-support export canonicalWorkerReadyUrl is self-contained, injected into the real generated worker via Function.prototype.toString.call, and used for the READY url field instead of raw app.url",
+    "canonicalization": "Only explicit http://127.0.0.1:port with optional root slash is accepted as raw input; exact full regex match, integer port1..65535, WHATWG new URL(raw).href serialization and strict canonical root-with-port format. No host aliases, external/private remote hosts, paths, userinfo, query, hash or whitespace are normalized into trusted input",
+    "defaultPortLimit": "WHATWG removes default port80 from href. The unchanged READY guard requires an explicit port, so that serialized form is rejected rather than widening the guard or inventing a noncanonical URL. Observed Nest ephemeral ports64994/64995 are unaffected",
+    "sender": "Only function send(payload) becomes async function send(payload) in the actual String.raw worker. Existing control.accept, message sequence, rejection checks and returned Promise/process.send callback remain unchanged; throws become Promise rejections handled by the existing callers",
+    "noForgedSuccess": "No fake READY/ACK/CLOSED, stage code, event, transport or protocol bypass; unknown closure remains uncertain, not success"
+  },
+  "regressions": [
+    {
+      "name": "F014-NC-01: real READY producer canonicalizes Nest URLs and original guards require the valid protocol phase",
+      "status": "NOT_RUN",
+      "mechanism": "Calls the actual exported producer helper and actual createExecutionControl on both worker and parent paths using existing fixture packets",
+      "cases": ["Observed raw Nest ports64994/64995 without slash canonicalize to root slash","Already canonical URL is idempotent","Ports1 and65535","INIT/START_SUCCEEDED/SEND_READY and parent INIT/received READY phases","Raw slashless URL still rejected by original guard","Canonical URL rejected in wrong protocol phase"]
+    },
+    {
+      "name": "F014-NC-01: real READY producer rejects external, aliased or non-root URLs without relaxing the decoder",
+      "status": "NOT_RUN",
+      "cases": ["Protocol/remote host/private remote host/localhost/alternate loopback/IPv6 aliases","Missing/zero/negative/out-of-range/leading-zero ports","Port80 serialization cannot satisfy unchanged explicit-port guard","Paths, dot traversal and double slash","Queries/fragments including empty delimiters","Userinfo and empty credentials","Leading whitespace and trailing newline"]
+    }
+  ],
+  "senderRegressionLimit": "No shadow sender or protocol model added. Actual async sender keyword/wiring checked textually only; full native IPC READY/STOP/CLOSED and rejection/drain behavior remain for independent consumer QA. No helper/guard/unit test was executed by this author.",
+  "sourceManifest": [
+    {"path":"packages/tenancy/tests/support/installed-consumer.ts","beforeSha256":"3be37d028c090d9480b649937c566c9dd2fdd9ee981f758bb3bc6fb4e9e2a91e","afterSha256":"9fe47ebed94ab54b1e4fbd16b69daa1dbf830cfe53b3627cef1b7ab0ad3ad51d","bytes":272371,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/package-content.test.ts","beforeSha256":"d664c41dc5c3f6749ffb0d72190a7fff30c41a800771ca896de0bfcaa4bca64f","afterSha256":"8fa53a9895a809b181bcfe8514707d022ebdc3d01bf92bc6cbc2c2373d36e22a","bytes":154013,"baselineReconstruction":"MATCH"}
+  ],
+  "reversibleEdits": {
+    "purpose": "Textual review/provenance, no rollback executed or full old source duplicated",
+    "recipe": "Require sourceManifest.afterSha256. For each path apply matching edits in stored order, requiring exactly one match; remove-between excludes end. Require reconstructed UTF8 SHA256=beforeSha256. Reconstruction performed only in memory.",
+    "edits": [
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"remove-between","start":"/** Private READY producer boundary;","end":"function workerSource("},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":"    Function.prototype.toString.call(canonicalWorkerReadyUrl),\n","beforeUtf8":""},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":"async function send(payload){","beforeUtf8":"function send(payload){"},
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"replace-once","afterUtf8":"url:canonicalWorkerReadyUrl(app.url)","beforeUtf8":"url:app.url"},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"replace-once","afterUtf8":"assertContextInventoryCoherence, canonicalWorkerReadyUrl, classifyInstalledCompiler","beforeUtf8":"assertContextInventoryCoherence, classifyInstalledCompiler"},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"remove-between","start":"test('F014-NC-01: real READY producer canonicalizes","end":"function workingWorker("}
+    ]
+  },
+  "preservation": [
+    "Original strict READY slash/loopback/port guard and all codec/protocol phase checks byte-for-byte unchanged",
+    "M4/contextual015-017,23+11 negatives and corrected TS2551/TS2741 oracles, restored sources and rigorous compiler flags",
+    "Upstream exact-four admission, mysql2/Drizzle/TypeScript pins and CI metadata",
+    "Primary+cleanup helper fix and accepted principal projection/F05 fixtures",
+    "Every src/Nest/controller fixture, validator,009 script, base config, manifest, archive, ledger, story and AGENTS outside this two-source allowlist"
+  ],
+  "authorValidation": {
+    "method": "Read current diagnostic Markdown/evidence and exact source baselines; Python readonly SHA256/textual inversions; inspect real helper injection, READY field and async sender wiring; report JSON serialization/readback only",
+    "baselineHashes": "Both supplied hashes matched before editing and were recovered exactly from final sources in memory",
+    "compiler": "NOT_RUN",
+    "lint": "NOT_RUN",
+    "typecheck": "NOT_RUN",
+    "tests": "NOT_RUN",
+    "build": "NOT_RUN",
+    "pack": "NOT_RUN",
+    "install": "NOT_RUN",
+    "workerRuntime": "NOT_RUN",
+    "httpTcp": "NOT_RUN",
+    "database": "NOT_RUN",
+    "nodeProductImports": 0,
+    "subagents": 0,
+    "selfApproval": false
+  },
+  "executionRecord": [
+    {"id":"S1","reason":"Read current QA cause/proof and verify the two authorized before hashes; no rediscovery of types/RLS/driver"},
+    {"id":"A1","reason":"One integrated minimal delta: real producer helper/injection/call site, async sender keyword and two helper+real-guard regressions"},
+    {"id":"S2","reason":"Static review required full raw regex match to reject trailing newline; indentation kept consistent. Inverse hashes and final reports/readback only; no product failure or repeated gate"}
+  ],
+  "cleanup": {"scope":"this authoring front only","createdTemporaryResources":0,"createdProductProcessGroups":0,"createdHttpTcpListeners":0,"createdDatabaseResources":0,"ownedResiduals":0,"verification":"No resource-acquiring code/helper/test was executed; only the two authorized source files and two new reports were written. Prior owned recovery and retained resources were not touched."},
+  "documentation": {"externalApiAdded":"WHATWG URL.href only","reused":"Node26 URL.href/serialization documentation consulted by principal for this task; Node26 fs/child_process/test and npm11.20/TS7.0.2 task documentation remain valid. No other new external API."},
+  "memory": {"consulted":true,"reused":"QA5bdf/c1d7/ADR0010/M4/6125 and current URL probe/owned-recovery evidence from task continuity; current-project memory query. No new admission policy or durable memory page."},
+  "nextOwner": "Principal and independent QA execute the updated gates and actual consumer/example worker path. Full native IPC/READY/STOP/CLOSED, installed RLS and final candidate approval remain unproven by this authoring delivery. Stop AUTHOR_PENDING_QA."
+}

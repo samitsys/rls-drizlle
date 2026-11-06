@@ -1,0 +1,102 @@
+schema: 1
+story: '004'
+gate: PASS
+status_reason: 'AC1–8 atendidos no harness privado: QA repetiu quatro gates, 179 testes raiz, 35 focais e lane PostgreSQL com dois runs/negativos, além de sinais durante setup, todos com cleanup próprio confirmado. Os seis resíduos históricos conhecidos estão ausentes após remediação autorizada auditada; falhas e ausência de eventos create permanecem explicitamente preservadas.'
+reviewer: 'Quinn (@qa independente; GPT-6.1 Sol)'
+reviewed_revision: 'story-content-sha256:a00aae3ec831a1ee4937960f18105ed0ae8ec9daf60d65b214cb7777f36bbed4'
+updated: '2026-11-04T18:09:25.723343Z'
+top_issues: []
+waiver: { active: false }
+revision_basis: 'SHA-256 dos bytes completos finais da story após Status Done, QA Results, Change Log 1.1.2 e três paths QA factuais; Dev Record/checklist de implementação e outras stories não alterados.'
+historical_incident:
+  attempts_1_2: 'NetworkID vazio em created provocou recusa inclusive do cleanup; tentativas permanecem exit1.'
+  attempt_3: 'Filho sem handle ativo encerrou antes da lane de sinal; report não reteve seu par. Falha permanece preservada.'
+  correction_reviewed: 'Exceção restrita ao created não iniciado com NetworkMode exato; depois de start exige NetworkID exato. Filho agora mantém exec assíncrono real, com sinal após spawn e close aguardado.'
+  remediation: 'Executor autorizado removeu somente os três pares nominalmente identificados, após revalidação; QA não removeu recurso preexistente.'
+  creation_events_retained: false
+  provenance_limit: 'Autorização atual, discovery e correlação de logs/timestamps/hashes; não prova retrospectiva de que relatórios defeituosos originais continham IDs, nem ausência global de recursos do daemon.'
+evidence:
+  - docs/qa/004-disposable-postgres-harness-review.md
+  - docs/qa/004-disposable-postgres-harness-verification.md
+  - docs/implementation/004-disposable-postgres-harness.md
+  - docs/implementation/evidence/004-harness-commands.jsonl
+  - docs/implementation/evidence/004-harness-runs.json
+  - docs/implementation/evidence/004-harness-negative-controls.json
+  - docs/implementation/evidence/004-harness-gates.json
+  - docs/implementation/evidence/004-harness-residual-discovery.json
+  - docs/implementation/evidence/004-harness-residual-remediation.json
+  - docs/implementation/evidence/003-005-wave-fan-in.json
+reviewed_inputs_sha256:
+  packages/tenancy/tests/support/postgres-harness.ts: 'c3d41302a75a84a8013990ab581f317e5ba537ade48c913959273c0395a15d85'
+  packages/tenancy/tests/postgres-harness.test.ts: 'a7d117686a61bf77b8a36053e598be5718eabbc2d6ad0a66c2e998fe81c64976'
+  packages/tenancy/tests/postgres-harness.integration.ts: '3b60ff63c7dbb88a5799df965e0602f6778c24129b98c2fd7d0e7496f1ce143a'
+  packages/tenancy/package.json: 'f9c7a581e0e220f26d4e88ee903745d6a5fe42fa12b698cfd40f2479041293c7'
+  package.json: 'b15a7ddcf575393a18013bb95188accc0e6997a26c563e987ec271e34d4356a3'
+  package-lock.json: 'aad5757c98dfc5f7c68dfaa9b66d24f2314544609e8c7c7d8f65f00aaeb83ba3'
+  docs/implementation/004-disposable-postgres-harness.md: '97c1efb82c9042362129d164c38a258b2ca9c1ac211e393d49b7ac1b770e3d4f'
+  docs/implementation/evidence/004-harness-commands.jsonl: '3267d330e9b5b828d10845b62ccc32d27ff920cd1f26658f34fbe5d0810774c7'
+  docs/implementation/evidence/004-harness-runs.json: '759e3484038dcf7ac0c869e8746a164ee9fbe25f8ec14977f6415278d324f96f'
+  docs/implementation/evidence/004-harness-negative-controls.json: '951ba1f5ecd0961af5d679be1bfeee51df8c030c8bb595c041b5c476de682644'
+  docs/implementation/evidence/004-harness-gates.json: '1583b49952cc6bab89f6ba96bea4dd790f61e9313592e0b5e2521dd4dbfe28d8'
+  docs/implementation/evidence/004-harness-residual-discovery.json: 'f1194cb1798f2b31332020b65fd69e690e8e440e4f0f61a8ed21b3df79a8aa55'
+  docs/implementation/evidence/004-harness-residual-remediation.json: 'ef3a9774dade914f15d8f710c745f93e84f9b98c4f2800b68a01f4f966bb3fa0'
+  docs/implementation/evidence/003-005-wave-fan-in.json: '8a5050ba9ac27359d3d0f297b7870f9cba475d9ed70e0179f0d5a40edbbbca58'
+qa_execution:
+  node: '26.13.0'
+  npm: '11.20.0'
+  typescript: '7.0.2'
+  oxlint: '1.91.0'
+  platform: darwin/arm64
+  sequential: true
+  lint_exit: 0
+  typecheck_exit: 0
+  test_exit: 0
+  build_exit: 0
+  root_tests: 179
+  root_pass: 179
+  root_fail: 0
+  root_cancelled: 0
+  root_skipped: 0
+  root_todo: 0
+  harness_focal_tests: 35
+  harness_focal_pass: 35
+  harness_lane_exit: 0
+  positive_runs: 2
+  barrier_arrivals: 2
+  second_oracle_after_first_teardown: true
+  expected_rows_per_positive_run: 3
+  owned_counterproof_detected: true
+  lane_negative_exits: [1, 130, 143]
+  extra_setup_signal_exits: [130, 143]
+  new_owned_pairs: 7
+  new_owned_ids_absent: 14
+  historical_known_ids_absent: 6
+  exact_owner_container_count_after: 0
+  exact_owner_network_count_after: 0
+  tracked_source_config_evidence_inputs_unchanged: 20
+  capture_sha256: '2a507862cccd449a396032a631cdec0d0eec7ec0cd8a7169983d305772d78573'
+postgres_lane:
+  docker: '29.6.1'
+  postgres: '18.6'
+  platform: linux/arm64
+  image_tag: postgres:18.6-alpine
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  repo_digests:
+    - 'postgres@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  pull_performed: false
+  session_user: fixture_app
+  current_user: fixture_app
+  login: 'direct TCP inside new owned container; not admin SET ROLE or host-driver evidence'
+  superuser: false
+  bypassrls: false
+  memberships: 0
+  owns_objects: false
+limits:
+  - 'PASS de U02 privado apenas, restrito ao socket Docker Desktop macOS e imagem local fixada; sem promessa Linux/remote CI ou DB existente.'
+  - 'G3/STACK-B1 BLOCKED; G4/G5, RLS, executor, suporte de produto e consumer não aprovados.'
+  - 'Story005/correções do validator não revisadas ou aprovadas neste gate; root179 não substitui seu QA separado.'
+  - 'Mocks e totais de testes não são provas PostgreSQL/RLS; lane real não tem policy ou GUC de produto.'
+  - 'Nenhuma limpeza ampla ou SQL/removal de recurso preexistente por QA; ausência é dos IDs/owner conhecidos, não inventário global.'
+  - 'Falhas históricas e falta de eventos create retidos preservadas; remediação posterior não apaga o incidente.'
+  - 'Sem promessa de cleanup sob SIGKILL/crash de host/daemon nem de interrupção SQL universal; workflows de teste são fechados e limites documentados.'
+  - 'CodeRabbit não executado sem Git/config habilitada, conforme story; não é resultado limpo da ferramenta.'

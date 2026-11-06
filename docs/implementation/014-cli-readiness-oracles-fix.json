@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-cli-readiness-oracles-fix",
+  "status": "AUTHOR_PENDING_QA",
+  "scope": "Batch A: CLI cancellation readiness; B: exact doctor check inventory; C: force-off drift fixture. Harness-only, no core/Nest/ORM/pin/public API change.",
+  "provenance": {
+    "summary": "docs/qa/014-worker-pool-drain-validation.md",
+    "evidence": {"path":"docs/qa/evidence/014-worker-pool-drain-validation.json","sha256":"98e5e350b12f56bcad473d613041638f5f4073772a91314b29a52395e3c8d830"},
+    "reused": "QA98e5 validated983 full/64 focal/lint0/build58 and real worker READY/PROBES_DONE/STOP/CLOSED/native0. The CLI signal was delivered at spawn before readiness, and two harness oracles diverged. These are prior observations, not this batch's test results. Historical UNCERTAIN/recovery/evidence remain untouched."
+  },
+  "batch": {
+    "A": {
+      "producer": "K-CANCEL alone creates an owned inert127.0.0.1 ephemeral TCP endpoint. The real installed .bin/tenancy-internal runs doctor without preload/wrapper/runCli replacement. Its URI contains only a dummy password bound to runId+command ordinal, handed to that child through the existing closed environment; no real fixture endpoint/password is requested for K-CANCEL",
+      "witness": "Real shared createCliStartupParser buffers at most1024 bytes, requires a complete single length-prefixed PostgreSQL3 StartupMessage/code196608, and exact pinned pg startup fields derived from source (fixture_app/fixture/rls-drizzle-doctor, fixed timeouts/options/encoding/replication). Fragmentation is supported; invalid/extra/overflow/multiple connections fail closed. No authentication/SQL response, proxy, raw startup serialization, URI/password log or production DB access",
+      "signal": "Real shared createCliInterruptGate binds one spawn PID and sends SIGINT only after the witness resolves; one delivery maximum. Actual capture invalidates it on child exit/error/close, abort/deadline/forced stop. Readiness rejection is handled, stops the child fail-closed and cannot generate a fake delivery. runtimeCommand only admits the readiness port for CLI/cli/K-CANCEL using the installed bin",
+      "evidence": "Private signalDelivery now explicitly includes afterReadiness and readinessKind=postgres-startup. Independent validator requires delivered SIGINT, afterSpawn+afterReadiness, same observed PID, native5/signal:null and cancelled/CANCELLED report for PASS. Missing/false/wrong witness cannot pass",
+      "cleanup": "After measured child termination, close rejects any unresolved readiness, closes the listener, destroys owned sockets with close listeners already attached, awaits all close events, detaches handlers and shares a cached close Promise. Primary and cleanup errors aggregate via unchanged throwInstalledFailures. Malformed post-witness traffic also prevents overall success through cleanup failure",
+      "limits": "This proves progress past the real bin's handler registration into doctor startup, not PostgreSQL authentication, SQL execution, peer security against a hostile local machine or RLS. Endpoint secrecy/ownership and exclusive child handoff are the local harness trust boundary. Complete installed cancellation remains NOT_RUN in this authorship. No new sleep/poll/setImmediate witness or longer deadline."
+    },
+    "B": "Support cliPassed, independent validator and fullReportFixture now require exactly inventory-v1/v2 plus catalog-roles/tables/policies/grants for doctor baseline/context (5 unique checks). Inventory commands remain exactly one check; scopes remain1schema/2tables and1schema/5tables respectively. No missing/extra/duplicate allowance.",
+    "C": "K-DRIFT uses the existing closed force-off fixture profile instead of unsupported policy-true. Before-baseline oracle and cleanup ownership stay intact. Only configured force-off plus exact RLS_CATALOG_MISMATCH is an expected cleanup mismatch. K-DRIFT still requires native1/findings/CATALOG_DRIFT, never native4/unsupported. Core doctor/Harness010 unchanged."
+  },
+  "readOnlyContractSources": [
+    {"path":"packages/tenancy/src/cli/main.ts","sha256":"5c533a94f0048ca9f027717596cc4ca71dbade9c6fbbc8b3db07863286ebc692","basis":"SIGINT/SIGTERM handlers precede runCli"},
+    {"path":"packages/tenancy/src/cli/doctor.ts","sha256":"f68b40dec2c4e8ecca8969a2418a9fc781db68c81ef215299f966130f2ccd1c5","basis":"Inventory check prefix and fixed pg doctor config/startup"},
+    {"path":"packages/tenancy/tests/doctor.integration.ts","sha256":"4a0fca0d59f957eea910145e8fac3506f3a7c0dd6263614b00a09de5836e4f4c","basis":"CLOSED_EXPECTATIONS policy-true unrecognized; force-off findings"},
+    {"path":"node_modules/pg/lib/client.js","sha256":"ad6aa93c26b0bf26db1f2ebe74216212790a04c41af5585c63760f9fa8322a32","basis":"pg8.23.1 getStartupConf key order/values"},
+    {"path":"node_modules/pg-protocol/src/serializer.ts","sha256":"1d02bc0ea6d07ee7a6e8779c033e0998d1871a320c74157c936a47535d4238bc","basis":"Installed pg-protocol1.16.1 startup framing, version3, UTF8 field and terminator"}
+  ],
+  "contraproofs": [
+    {"group":"bounded-parser","status":"NOT_RUN","cases":"Byte-fragmented complete canonical frame; replay/SSL protocol/wrong field/invalid length/overflow/extra bytes reject; incomplete frame cannot establish readiness"},
+    {"group":"real-loopback-and-child-seam","status":"NOT_RUN","cases":"Real shared witness/parser/gate; no delivery on partial frame; one explicit PID only after complete startup; delivery facts; listener/socket close and refused reconnect after owned close. No product CLI or OS signal is modeled as executed in the unit data"},
+    {"group":"invalid-loopback","status":"NOT_RUN","cases":"Invalid, overflowing and multiple-connection endpoints reject readiness and produce no SIGINT; all owned client sockets/listener are closed in finally"},
+    {"group":"no-late-delivery","status":"NOT_RUN","cases":"Same real gate, explicit exit/abort/deadline stop before readiness and second-PID attempts: no eager/late signal, closed/failed outcome"},
+    {"group":"independent-report-oracles","status":"NOT_RUN","cases":"Missing/false/absent/wrong-kind readiness, mismatched PID, afterSpawn false, delivered false and wrong signal rejected for cancel PASS; missing inventory/duplicate/extra/wrong-prefix checks rejected; isolated exit4, isolated unsupported and combined unsupported4 rejected for drift"}
+  ],
+  "sourceManifest": [
+    {"path":"packages/tenancy/tests/support/installed-consumer.ts","beforeSha256":"5210cb2bec37fc89569ea8a578bc39b20858509891f621b3524d4b37e5d0238d","afterSha256":"9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01","bytes":281297,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/installed-consumer.integration.ts","beforeSha256":"deb8003155e3a8aee7c76b0a0690de92ed3067d8b4ba51b3e9a3d59cc9dd4046","afterSha256":"56c01f5150d95e4f484a7496a6101261de1301617f5fd5eafcc57753b14ad8f1","bytes":83613,"baselineReconstruction":"MATCH"},
+    {"path":"packages/tenancy/tests/package-content.test.ts","beforeSha256":"5b0f28f8e0d563819b26dc8962a2f21f79813e5f8c7a1739b9b8e2711f2fd142","afterSha256":"0429fc5a2312d77ea352033454f93f8ab4b104f85975459f562a1c872ebe5b0b","bytes":166734,"baselineReconstruction":"MATCH"}
+  ],
+  "reversibleEdits": {
+    "purpose":"Textual review/provenance only; no checkout reversal executed or full old source duplicated",
+    "recipe":"Require afterSha256. Apply matching span operations first, then path literal pairs [afterUtf8,beforeUtf8] exactly once each. remove-between excludes end. Require reconstructed UTF8 SHA256=beforeSha256. All reconstruction only in memory.",
+    "spans": [
+      {"path":"packages/tenancy/tests/support/installed-consumer.ts","operation":"remove-between","start":"/** Private, bounded pg3 startup parser.","end":"async function captureInstalledCommand("},
+      {"path":"packages/tenancy/tests/package-content.test.ts","operation":"remove-suffix","start":"\n// CLI readiness data/ports only;"}
+    ],
+    "literalPairs": {
+      "packages/tenancy/tests/support/installed-consumer.ts": [
+        ["import { createServer } from 'node:net';\n",""],
+        ["afterSpawn: boolean; afterReadiness: boolean; readinessKind: 'postgres-startup'","afterSpawn: boolean"],
+        ["milliseconds: number, readiness?: CliCancelReadiness","milliseconds: number, deliverInterrupt = false"],
+        ["    let ended = false;\n    const gate = readiness === undefined ? undefined : createCliInterruptGate(readiness, pid => child.pid === pid && !ended && child.kill('SIGINT'));","    let signalDelivery: CommandEvidence['signalDelivery'] = { kind: 'not-observed', reason: 'NOT_APPLICABLE' };"],
+        ["      gate?.stop(); if (ended) return;\n",""],
+        ["    child.once('error', () => { spawnFailed = true; ended = true; gate?.stop(); });\n    child.once('exit', () => { ended = true; gate?.stop(); });\n    if (gate) void gate.done.then(outcome => { if (outcome === 'failed' && !ended) stop(); }).catch(() => { spawnFailed = true; });","    child.once('error', () => { spawnFailed = true; });"],
+        ["      else if (typeof child.pid === 'number') gate?.spawn(child.pid);","      else if (deliverInterrupt && typeof child.pid === 'number') {\n        const targetPid = child.pid;\n        setImmediate(() => {\n          const delivered = child.kill('SIGINT');\n          signalDelivery = { kind: 'observed', value: { signal: 'SIGINT', delivered, targetPid, afterSpawn: true } };\n        });\n      }"],
+        ["      ended = true; gate?.stop();\n",""],
+        ["          startedAt, endedAt: new Date().toISOString(), deadlineHit, outputLimitHit, pid: child.pid, spawnFailed, forced,\n          signalDelivery: gate?.delivery() ?? { kind: 'not-observed', reason: 'NOT_APPLICABLE' },","          startedAt, endedAt: new Date().toISOString(), deadlineHit, outputLimitHit, pid: child.pid, spawnFailed, forced, signalDelivery,"],
+        ["  readiness?: CliCancelReadiness): Promise<CapturedCommand> {","  interrupt = false): Promise<CapturedCommand> {"],
+        ["  if (readiness !== undefined && (id !== 'CLI' || laneId !== 'cli' || caseId !== 'K-CANCEL'\n    || command !== path.join(cwd, 'node_modules/.bin/tenancy-internal'))) return failure();\n",""],
+        ["Math.min(milliseconds, remaining), readiness);","Math.min(milliseconds, remaining), interrupt);"],
+        ["id === 'K-INVENTORY-V2' ? ['inventory-v2'] : ['inventory-v2', 'catalog-roles'","id === 'K-INVENTORY-V2' ? ['inventory-v2'] : ['catalog-roles'"],
+        ["id === 'K-INVENTORY' ? ['inventory-v1'] : ['inventory-v1', 'catalog-roles'","id === 'K-INVENTORY' ? ['inventory-v1'] : ['catalog-roles'"],
+        ["    && delivery.value.signal === 'SIGINT' && delivery.value.delivered && delivery.value.afterSpawn && delivery.value.afterReadiness\n    && delivery.value.readinessKind === 'postgres-startup' && p.pid.kind === 'observed' && delivery.value.targetPid === p.pid.value;","    && delivery.value.delivered && delivery.value.afterSpawn && p.pid.kind === 'observed' && delivery.value.targetPid === p.pid.value;"],
+        ["    let witness: Awaited<ReturnType<typeof createCliCancelWitness>> | undefined, primary: Presence<unknown> = { present: false };\n    try {\n",""],
+        ["      if (id === 'K-CANCEL') witness = await createCliCancelWitness();\n      const endpoint: PrivateEndpoint = witness === undefined ? await f.endpoint() : { host: '127.0.0.1', port: witness.port, database: 'fixture', user: 'fixture_app', password: 'owned-cancel-' + request.runId + '-' + state.commands.length };","      const endpoint = await f.endpoint();"],
+        ["    try { output = await runtimeCommand(state, 'CLI', 'cli', id, id === 'K-CANCEL' ? link : PINNED_NODE, id === 'K-CANCEL' ? args : [target, ...args], prepared.directory, environment, signal, 30000, witness); }","    try { output = await runtimeCommand(state, 'CLI', 'cli', id, PINNED_NODE, [target, ...args], prepared.directory, environment, signal, 30000, id === 'K-CANCEL'); }"],
+        ["    } catch (reason) { primary = { present: true, value: reason }; }\n    const cleanup: unknown[] = [];\n    if (witness) try { await witness.close(); } catch (reason) { cleanup.push(reason); state.unsafeChildren = true; }\n    throwInstalledFailures(primary, cleanup);\n",""],
+        ["[['K-DRIFT', 'force-off']","[['K-DRIFT', 'policy-true']"],
+        ["configured && profile === 'force-off'","configured && profile === 'policy-true'"],
+        ["  // Only the real installed bin's bounded PostgreSQL startup authorizes SIGINT;\n  // the inert endpoint never supplies authentication, SQL or fixture credentials.","  // No sleep/exit-code inference is a readiness oracle. Delivery is measured at\n  // child.spawn; if that run cannot observe handled exit5, K-CANCEL is INCONCLUSIVE."]
+      ],
+      "packages/tenancy/tests/installed-consumer.integration.ts": [
+        ["afterSpawn: bool, afterReadiness: bool, readinessKind: literal('postgres-startup')","afterSpawn: bool"],
+        ["inventory ? ['inventory-v2'] : ['inventory-v2', 'catalog-roles'","inventory ? ['inventory-v2'] : ['catalog-roles'"],
+        ["result.caseId === 'K-INVENTORY' ? ['inventory-v1'] : ['inventory-v1', 'catalog-roles'","result.caseId === 'K-INVENTORY' ? ['inventory-v1'] : ['catalog-roles'"],
+        ["        requireFact(delivery.signal === 'SIGINT' && delivery.delivered && delivery.afterSpawn && delivery.afterReadiness && delivery.readinessKind === 'postgres-startup'\n          && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));","        requireFact(delivery.delivered && delivery.afterSpawn && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));"]
+      ],
+      "packages/tenancy/tests/package-content.test.ts": [
+        ["import { createConnection } from 'node:net';\n",""],
+        ["copyConsumerTemplate, createCliCancelWitness, createCliInterruptGate, createCliStartupParser, createExecutionControl","copyConsumerTemplate, createExecutionControl"],
+        ["observationData({ signal: 'SIGINT' as const, delivered: true, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: 'postgres-startup' as const })","observationData({ signal: 'SIGTERM' as const, delivered: true, targetPid: pid, afterSpawn: true })"],
+        ["? [v2 ? 'inventory-v2' : 'inventory-v1', 'catalog-roles'","? ['catalog-roles'"]
+      ]
+    }
+  },
+  "preserved": [
+    "READY canonical helper/async sender, real pool-drain helper and primary/cleanup aggregation",
+    "23+11 negatives, exact corrected codes/tokens, source restoration, G3/G5 four, strict/EOPT/skipLibCheck:false",
+    "Original signals/unsafe-child detection, command ordinals, case IDs and native/JSON cancel contract; no blessing of native SIGINT termination",
+    "All src/Nest/ORM/framework/fixture/Harness010/009/base/manifests/locks/pins/archives/AGENTS/ledger/story files outside the three-source allowlist"
+  ],
+  "authorValidation": {
+    "method":"Current QA/source reads, exact before/after SHA256 and reversible text reconstruction, JSON serialization/readback only; no product or JS/TS parser execution",
+    "baselineReconstruction":"All three supplied hashes recovered exactly from final sources in memory",
+    "compiler":"NOT_RUN","lint":"NOT_RUN","typecheck":"NOT_RUN","tests":"NOT_RUN","build":"NOT_RUN","pack":"NOT_RUN","install":"NOT_RUN","runtime":"NOT_RUN","database":"NOT_RUN","tcpHttp":"NOT_RUN","nodeProductImports":0,"subagents":0,"selfApproval":false
+  },
+  "executionRecord": [
+    {"id":"S1","reason":"Read current98e5 report, confirm three supplied baselines and inspect independent CLI/pg startup contracts"},
+    {"id":"A1","reason":"One authorized integrated A/B/C authoring batch and shared-helper/report contraproofs; all NOT_RUN"},
+    {"id":"A1a","kind":"falha própria","reason":"One multifile patch was rejected because validator hunks were not in source order. No partial delta from that failed call; reapplied ordered per-file hunks, no product execution/retry"},
+    {"id":"S2","reason":"Static readback/in-memory inverse hashes, readonly contract/evidence hashes and final report serialization only; no repeated gate or external resource use"}
+  ],
+  "cleanup":{"scope":"this authoring front only","createdTemporaryResources":0,"createdProductProcessGroups":0,"createdListenersOrSockets":0,"createdDatabaseResources":0,"ownedResiduals":0,"verification":"No network/helper/test/worker/product command was executed. Only the three allowlisted sources and two new reports were written; prior QA resources and evidence were not touched. Future shared-helper tests acquire and close their own loopback endpoints, but remain NOT_RUN here."},
+  "documentation":{"reused":"Principal's MCP Node26 net/server/socket/child_process/signals/fs documentation, earlier Node events/test; pg8.23.1/pg-pool3.14.0 documentation. Installed pg-protocol1.16.1 serializer and pg8.23.1 getStartupConf read directly without importing/executing them. No new dependency or unsupported external API."},
+  "memory":{"consulted":true,"reused":"98e5/98f2/19072/2cca/ADR0010/M4/6125 continuity and current-project CLI/CANCEL memory query; no new policy or durable page"},
+  "nextOwner":"Principal+independent QA: one integrated gate/consumer/example round, actual handled K-CANCEL native5/CANCELLED, all doctor/drift checks and final oracles/cleanup. No self-approval or candidate/type/RLS PASS granted here. Stop AUTHOR_PENDING_QA."
+}

@@ -1,0 +1,41 @@
+schema: 1
+story: '006'
+gate: PASS
+status_reason: 'AC1–6 atendidos no recorte da investigação isolada, com proveniência e falha técnica estrita preservadas. Não é aprovação de compilação RC ou de G3 integral/G4/G5; política atual segue ADRs 0004/0005.'
+reviewer: 'Quinn (@qa), execução independente do autor do probe'
+reviewed_revision: 'sha256:a1b47fb0d89d3119ad1a765c4e889eb35383be1bc3faea0dbb889788025316ff'
+updated: '2026-11-04T19:43:22.568443Z'
+top_issues: []
+waiver:
+  active: false
+review: docs/qa/006-drizzle-rc5-validation-review.md
+evidence: docs/qa/evidence/006-independent-verification.json
+evidence_sha256: '83b4e14dfb1a84a92ad3cb71b07ca7f4493503818703e495c3333c1a047b1076'
+scope: 'Investigação histórica de dependência; não implementação integrada, consumidor instalado, suporte ou segurança RLS'
+acceptance_criteria:
+  AC1: PASS
+  AC2: PASS
+  AC3: PASS
+  AC4: PASS
+  AC5: PASS
+  AC6: PASS
+technical_result:
+  drizzle_pin: '1.0.0-rc.5'
+  minimum_and_final_positive_compiler_exit: 1
+  upstream_diagnostics: 3
+  local_diagnostics_final_positive: 0
+  integrated_g3: 'PENDING; waiver parcial somente das três tuplas TS2307 exatas, conforme ADR0005'
+  g4_g5: 'PENDING; sem waiver'
+core_gates:
+  source: docs/implementation/evidence/008-gates.json
+  attribution: 'Execução histórica em cópia isolada; não reexecutada por QA006'
+  current_pertinent_inputs_verified: 32
+  full_record_sha256: '2eaa64ae1c88cb7b780249612ab8e1aa49f206cd397503648547292a16e3d859'
+  lint: PASS
+  typecheck: PASS
+  test: PASS
+  build: PASS
+  tests: 179
+  limitations: 'Core independente/harness/corpus, não RC integrada; logs integrais no TMP preservado008'
+code_rabbit: 'NOT_EXECUTED; sem Git'
+memory_consulted: true

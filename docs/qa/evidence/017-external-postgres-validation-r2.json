@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "story": "017",
+  "front": "external-postgres-provision-fix-qa-r2",
+  "startedAt": "2026-11-06T13:34:03.185Z",
+  "status": "COMPLETE",
+  "review": {
+    "authorSha256": "5b30d3d2529b0891e6c17503bbce731af9f7dc3f445b14ef36aaddcc62b1352a",
+    "deltaLines": 4,
+    "scope": "Only provision delta against archived v1; prior independent full runner/worker review reused",
+    "changes": [
+      "Remove invalid OWNER CURRENT_USER; PostgreSQL18 default owner is executor",
+      "Capture root pg DatabaseError constructor",
+      "Classify bounded PG/assertion/JS errors and allow42601/25001/0A000 with bounded numeric position"
+    ],
+    "unchanged": [
+      "ACK/OID/admin-owner/comment/server binding",
+      "Worker/public installed imports/fault contract",
+      "Ownership-gated cleanup; no adoption by prefix"
+    ],
+    "snapshotRunner": {
+      "bytes": 37762,
+      "sha256": "7fbcea6839833662e852466f2e9539ff389c5f153dfc8c3aa29d5f6e480461e8",
+      "method": "Python tarfile read in RAM, no extraction; all12 historical manifest rows checked before collector creation"
+    }
+  },
+  "reason": "Finding F017-EPG-01 corrected after focal diagnostic42601/position57; new dispatch, not unchanged retry",
+  "installationReason": "Prior owned sandbox removed; normal isolated install required for installed lane",
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "prior017 review/preflight/fault contract233–317",
+      "014/c448/M4/ADR0010"
+    ]
+  },
+  "documentation": {
+    "reused": [
+      "PostgreSQL18 CREATE default ownership and cleanup/RLS",
+      "pg8.23.1/pg-pool3.14.0",
+      "Node26 util/fs/IPC/child_process/zlib"
+    ],
+    "newExternalApi": false
+  },
+  "executions": [
+    {
+      "kind": "SYNTAX_ONLY",
+      "script": "017-external-postgres-runner.mjs",
+      "nativeExit": 0,
+      "signal": null,
+      "launchFailed": false,
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "stdio": "DISCARDED_NO_RAW_OR_HASH",
+      "startedAt": "2026-11-06T13:34:03.206Z",
+      "endedAt": "2026-11-06T13:34:03.246Z",
+      "reason": "Four-line runner change; unchanged worker syntax0 reused"
+    },
+    {
+      "kind": "ORIGINAL009_SUPERVISED_RUN",
+      "nativeExit": 0,
+      "signal": null,
+      "startedAt": "2026-11-06T13:34:03.257Z",
+      "endedAt": "2026-11-06T13:34:11.876Z",
+      "timeoutMs": 240000,
+      "reason": "Finding F017-EPG-01 corrected after focal diagnostic42601/position57; new dispatch, not unchanged retry",
+      "installationReason": "Prior owned sandbox removed; normal isolated install required for installed lane"
+    }
+  ],
+  "productRunStarts": 1,
+  "newFullGates": 0,
+  "newBuildPackAudit": 0,
+  "sourceEdited": false,
+  "cleanup": {
+    "wrapperTmpAbsent": true,
+    "wrapperTmp": {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/017-external-postgres-qa-r2-ZAyUmb",
+      "dev": 16777233,
+      "ino": 111270715
+    }
+  },
+  "failures": [],
+  "snapshot": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-provision-v1.tgz",
+    "bytes": 38315,
+    "sha256": "f255bfcb2792217d0247317afdb77729cd6cdf14d0b24dfffccdbea00388f602"
+  },
+  "diagnostic": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-create-diagnostic.json",
+    "bytes": 644,
+    "sha256": "1cd86c9a0e267231fcfb40796866f4fa2dde46c0cf7bc3c2b4d7fa9e744b05a4"
+  },
+  "historicalSourceManifest": [
+    {
+      "path": "docs/qa/evidence/017-external-postgres-runner.mjs",
+      "role": "NEW_PRIVATE_RUNNER",
+      "bytes": 37762,
+      "sha256": "7fbcea6839833662e852466f2e9539ff389c5f153dfc8c3aa29d5f6e480461e8"
+    },
+    {
+      "path": "docs/qa/evidence/017-external-postgres-worker.mjs",
+      "role": "NEW_PRIVATE_WORKER",
+      "bytes": 20622,
+      "sha256": "7df2a9892cc661be4f341a949354e09b7ac4a2086988c932bfe108ce782dc39c"
+    },
+    {
+      "path": "docs/qa/014-cli-final-validation.md",
+      "role": "READONLY_PRIOR_QA",
+      "bytes": 6998,
+      "sha256": "56a74364e1b03581d3fd9913a0c8326c326bd5d35e1fb38d07d360fde726f1f7"
+    },
+    {
+      "path": "docs/qa/evidence/014-cli-final-validation.json",
+      "role": "READONLY_PRIOR_QA",
+      "bytes": 186084,
+      "sha256": "c44870e1fc3be483d4bb6ce9b7cdd3bbcb44fd27a91333ebc1f2faa2077fa788"
+    },
+    {
+      "path": "packages/tenancy/tests/sql-executor.integration.ts",
+      "role": "READONLY_SOURCE_FAULT_CONTRACT_233_317",
+      "bytes": 97328,
+      "sha256": "96ff2395df8414e42e57f3e00ee138b5092e60f4df55828467a9e2ddc1be0f33"
+    },
+    {
+      "path": "packages/tenancy/src/drizzle/executor.ts",
+      "role": "READONLY_PREFLIGHT_SETTER_ACK_CONTRACT",
+      "bytes": 20010,
+      "sha256": "4c623abe8cb17de1f865c2735eb16ca1bc6d3a6e81c48ac55bb58d1d3f3f1e08"
+    },
+    {
+      "path": "packages/tenancy/src/drizzle/contracts.ts",
+      "role": "READONLY_PUBLIC_TRANSACTION_CONTRACT",
+      "bytes": 2810,
+      "sha256": "cce700c7ee2a21591c7c7cf5bb0e22f577014784fc64a491f7e1bd9c16a2964d"
+    },
+    {
+      "path": "packages/tenancy/tests/support/installed-consumer.ts",
+      "role": "READONLY_LOCAL_DRAIN_PATTERN_NOT_IMPORTED",
+      "bytes": 281297,
+      "sha256": "9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01"
+    },
+    {
+      "path": "packages/tenancy/scripts/run-tests.mjs",
+      "role": "READONLY_ORIGINAL009_OUTER_SUPERVISOR",
+      "bytes": 10892,
+      "sha256": "59e5d50aed02a6fc2b9c59dab23d562283c108a10f550f5f12bcc0776ebd33b9"
+    },
+    {
+      "path": "node_modules/pg/package.json",
+      "role": "READONLY_METADATA",
+      "bytes": 1668,
+      "sha256": "b1e53333a3d0c2c47c49a5cb919d221135dc03145df740925b899bc2baacc435"
+    },
+    {
+      "path": "node_modules/pg-pool/package.json",
+      "role": "READONLY_METADATA_EXPORTS_CONSTRAINT",
+      "bytes": 1083,
+      "sha256": "0a9924def9e06f791b09a44eaefb227f323a39199887f6ce17b44cb5a9193134"
+    },
+    {
+      "path": "docs/decisions/0010-mysql2-and-undefined-type-admission.md",
+      "role": "READONLY_EXISTING_ADMISSION",
+      "bytes": 4900,
+      "sha256": "d29f44d9c2a934ef7cb3f72dba77e297e4c830d8fb75b8830791a7cab1145000"
+    }
+  ],
+  "currentRunner": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-runner.mjs",
+    "bytes": 38086,
+    "sha256": "cb4b248a0086500d224b9987427d36bd9d60d449b2221f802f59ef4b88df4bd1"
+  },
+  "originalSupervisor": {
+    "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy/scripts/run-tests.mjs",
+    "bytes": 10892,
+    "sha256": "59e5d50aed02a6fc2b9c59dab23d562283c108a10f550f5f12bcc0776ebd33b9"
+  },
+  "reusedWorkerSyntax": {
+    "source": "017-external-postgres-validation.json",
+    "nativeExit": 0,
+    "sha256": "7df2a9892cc661be4f341a949354e09b7ac4a2086988c932bfe108ce782dc39c",
+    "rerun": false
+  },
+  "artifact": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+    "bytes": 54322,
+    "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2"
+  },
+  "qaCollector": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-supervise-r2.mjs",
+    "bytes": 12624,
+    "sha256": "b765111d6a71271b501ecd27016617e0fab72c47ed160de08b24b9b1add77831"
+  },
+  "environmentKeys": [
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "TZ",
+    "npm_config_userconfig",
+    "npm_config_globalconfig",
+    "npm_config_cache",
+    "npm_config_update_notifier",
+    "RLS017_ALLOW_EXTERNAL_CREATE"
+  ],
+  "noInheritedCredentials": true,
+  "runtime": {
+    "pid": 35748,
+    "pgid": 35748,
+    "childExit": 0,
+    "childSignal": null,
+    "spawnFailed": false,
+    "stopReason": null,
+    "canceledSignal": null,
+    "escalated": false,
+    "groupEmpty": true,
+    "exit": 0
+  },
+  "runnerReport": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-run-r2.json",
+    "bytes": 8777,
+    "sha256": "03a9e98ea0aa9d8a446e4b9d1aabaa64f61cd310604a677aecdbfaecfdf7a89b"
+  },
+  "runtimeProjection": {
+    "outcome": "PASS",
+    "stage": "ORACLE",
+    "oracleChecks": 18,
+    "cleanup": {
+      "forced": false,
+      "runtimeSessionsAbsent": true,
+      "dbAbsent": true,
+      "roleAbsent": true,
+      "adminClosed": true,
+      "tmpAbsent": true,
+      "childrenAbsent": true,
+      "outerGroupAbsent": "OUTER_OBSERVER_REQUIRED",
+      "codes": []
+    },
+    "owned": {
+      "dbName": "rls017_8d0ba8b8fefef3891c1f35a9",
+      "roleName": "rls017r_8d0ba8b8fefef3891c1f35a9",
+      "dbOid": 75379,
+      "roleOid": 75380,
+      "ownerOid": 10,
+      "markerSha256": "b737868fada47bbd9d236a1cd3a47fff91b25c4467817c4c2f8b0e3bb0789757",
+      "dbAttempted": true,
+      "roleAttempted": true,
+      "dbAck": true,
+      "roleAck": true,
+      "dbMarked": true,
+      "roleMarked": true
+    },
+    "temporary": {
+      "basename": "rls017-C1fbzB",
+      "dev": "16777233",
+      "ino": "111270722",
+      "markerSha256": "e546e15727d3fc1397ebcd635b983d0fcec649f7f931cc2d5893fce98bc1587e",
+      "markerAck": true
+    }
+  },
+  "verdict": "INSTALLED_EXTERNAL_PG18_FAULT_LANE_VALIDATED",
+  "limits": [
+    "JS installed runtime lane only; not TSC/G3/G5 PASS",
+    "No whole-story017 closure or universal support claim",
+    "ACK seam changes reply after actual SET; not spontaneous PostgreSQL bad ACK",
+    "Original env/database/userdata and historical evidence unchanged"
+  ],
+  "endedAt": "2026-11-06T13:34:11.883Z",
+  "independentSameRawReview": {
+    "status": "PASS_ALL16_FACTS_AND_FOUR_FAULTS",
+    "caseSummary": { "passed": 16, "failed": 0, "notObserved": 0, "independentDatasetOracles": 18 },
+    "catalog": "Original runner validated ENABLE/FORCE RLS, policies, grants and runtime role; ROLE facts independently match owned role75380 without superuser/BYPASSRLS/membership/ownership",
+    "faults": {
+      "ids": ["native-second", "native-last", "ack-second", "ack-last"],
+      "nativeSqlstate": "22012",
+      "ackCode": "TENANT_TRANSACTION_COMMAND_UNCONFIRMED",
+      "targets": [2, 3, 2, 3],
+      "confirmedSetters": [1, 2, 2, 3],
+      "each": "preflights[0,1,2], real setters to target, work0, rollback1/ACK1, commit0, remove1/end1, distinct clean replacement PID",
+      "pidPairs": [[90625, 90626], [90626, 90627], [90627, 90628], [90628, 90629]]
+    },
+    "installedIntegrity": "Original ORACLE stage rechecked all59 installed archive members/modes/exports and lock after worker; QA rehashed immutable artifact SHA256/SHA512 and historical/current inputs after runtime",
+    "installedLockSha256": "3f829fb5a5f326f1eebce9693a5e7eed7e773586483797a974593e2261eb0bfa",
+    "worker": { "nativeExit": 0, "closedAcknowledged": true, "outputBytes": 0 },
+    "install": { "nativeExit": 0, "arbitraryOutputBytesDiscarded": 234 },
+    "externalCleanup": {
+      "pgid": 35748,
+      "originalGroupEmpty": true,
+      "groupAbsentIndependentlyObserved": true,
+      "runnerInstallWorkerPids": [35748, 35750, 36032],
+      "allOwnedPidsAbsent": true,
+      "runnerTmpAbsentIndependentlyObserved": true,
+      "wrapperTmpAbsentIndependentlyObserved": true,
+      "databaseAndRoleAbsent": "Original maintenance catalog checks after ownership-gated DROPs; no QA reconnection",
+      "runtimeSessionsAbsent": "Original pg_stat_activity checked by owned database/role OIDs before DROP",
+      "adminClosed": true,
+      "forced": false,
+      "cleanupCodes": [],
+      "additionalDatabaseQueries": 0
+    },
+    "historicalAndCurrentHashesAfterRun": "MATCH; historical runner row uses exact archived docs/qa/evidence/017-external-postgres-runner.mjs, current runner cb4b248a checked separately",
+    "findings": [],
+    "resolvedFindings": [{ "id": "F017-EPG-01", "resolution": "Provisioning delta independently validated by successful CREATE ACK/OID/default admin owner/marker and complete installed lane plus cleanup" }]
+  },
+  "executionAccounting": {
+    "productRuntimeAttemptsR2": 1,
+    "newSyntaxChecks": 1,
+    "workerSyntaxReused": true,
+    "newFullGatesBuildPackAudit": 0,
+    "runtimeRetries": 0,
+    "classificationR2": "finding: correction of F017-EPG-01, new dispatch",
+    "instrumentationFailure": {
+      "classification": "falha própria",
+      "scope": "Post-run read-only Python archive analysis, not collector/product",
+      "cause": "Suffix-only tar selector also matched AppleDouble ._017-external-postgres-runner.mjs; first hash assertion and subsequent unique-member assertion failed",
+      "resolution": "Inspected matching member names then reused exact archived path; reanalyzed same raw and tar, all facts and hashes match",
+      "failedAnalysisInvocations": 2,
+      "diagnosticMemberListInvocations": 1,
+      "correctedFullAnalysisInvocations": 1,
+      "newConnectionsOrTestReruns": 0
+    },
+    "promptRework": 0,
+    "subagents": 0
+  }
+}

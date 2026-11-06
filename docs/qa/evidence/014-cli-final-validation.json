@@ -1,0 +1,3702 @@
+{
+  "schemaVersion": 1,
+  "story": "014",
+  "front": "local-candidate-cli-final-validation",
+  "reviewer": "independent QA; not author",
+  "startedAtUtc": "2026-11-06T08:05:31.095044+00:00",
+  "verdict": "QA_D_EXPERIMENTAL_LOCAL_CANDIDATE_VALIDATED_WITH_NOTES",
+  "executions": [
+    {
+      "label": "node-version",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/node",
+        "--version"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:31.147533+00:00",
+      "pid": 46610,
+      "pgid": 46610,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:31.289485+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-node-version.stdout",
+        "sha256": "d4b8a831ea4925f1c54be7746ec0b846cb04bbc35295b64ccdb2101bfcf5d70c",
+        "bytes": 9,
+        "dev": 16777233,
+        "ino": 110517452,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-node-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110517453,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 0.143015
+    },
+    {
+      "label": "npm-version",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "--version"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:31.290950+00:00",
+      "pid": 46612,
+      "pgid": 46612,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:31.668761+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-version.stdout",
+        "sha256": "6784d6c924df1c8341f9f841f5b5b20c37255de3d34f923baebc0a557d5d5201",
+        "bytes": 8,
+        "dev": 16777233,
+        "ino": 110517533,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110517534,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 0.379655
+    },
+    {
+      "label": "focal-prepare",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/satanare/dev/rls-drizzle/packages/tenancy/scripts/compile-checked.mjs",
+        "test"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:31.671120+00:00",
+      "pid": 46618,
+      "pgid": 46618,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:40.030034+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal-prepare.stdout",
+        "sha256": "63de6d4389d3ccff9de362714b8506aff6148e8dfab32fb62b25900490a7d21f",
+        "bytes": 578393,
+        "dev": 16777233,
+        "ino": 110517733,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal-prepare.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110517734,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 8.369235
+    },
+    {
+      "label": "focal-package-content",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal.mjs",
+        "88dc4521-e055-4dc2-9a22-eb4665bb0766",
+        "16777233",
+        "110517731"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:40.123463+00:00",
+      "pid": 46898,
+      "pgid": 46898,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:45.240877+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal-package-content.stdout",
+        "sha256": "877e2ae861de39cb0f5e83bf02036ce7aa9b74a9c6fdc8f11ec6ea62445f7c53",
+        "bytes": 8065,
+        "dev": 16777233,
+        "ino": 110518568,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal-package-content.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110518569,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 5.118862
+    },
+    {
+      "label": "lint",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "run",
+        "lint"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:45.255643+00:00",
+      "pid": 47118,
+      "pgid": 47118,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:45.566295+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-lint.stdout",
+        "sha256": "449418f16d8bddf80ab729472126ef918fcf51f8d5ab51ad64637bd30c6d71b6",
+        "bytes": 250,
+        "dev": 16777233,
+        "ino": 110518633,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-lint.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110518634,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 0.311792
+    },
+    {
+      "label": "typecheck",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:45.567991+00:00",
+      "pid": 47199,
+      "pgid": 47199,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:05:47.675455+00:00",
+      "exit": 1,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-typecheck.stdout",
+        "sha256": "13d754ea330152717d894b0ab981e01135b1847640778207a302d68ca00f9e0e",
+        "bytes": 112635,
+        "dev": 16777233,
+        "ino": 110518652,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-typecheck.stderr",
+        "sha256": "6ef754901de4784590a57ddbf6407bdef43eb22f1c6e12edffa827aeb2ef95b2",
+        "bytes": 355,
+        "dev": 16777233,
+        "ino": 110518653,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 2.110706
+    },
+    {
+      "label": "test",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "test"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:05:47.710030+00:00",
+      "pid": 47294,
+      "pgid": 47294,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:06:45.741071+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-test.stdout",
+        "sha256": "a85c3968e45b8ee2388216568715a3670cb096ba9df68b145df3260667cb151f",
+        "bytes": 666177,
+        "dev": 16777233,
+        "ino": 110520971,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-test.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110520972,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 58.042692
+    },
+    {
+      "label": "build",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:06:45.856108+00:00",
+      "pid": 49533,
+      "pgid": 49533,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:06:52.825215+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build.stdout",
+        "sha256": "3de5f2fa2a3c659099886c19370be9e61b304d156d086e0af303b14f44d00273",
+        "bytes": 546009,
+        "dev": 16777233,
+        "ino": 110521150,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110521151,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 6.978925
+    },
+    {
+      "label": "build-receipt-verify",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/node",
+        "--input-type=module",
+        "-e",
+        "import {verifyReceipt} from 'file:///Users/satanare/dev/rls-drizzle/packages/tenancy/scripts/compile-checked.mjs'; const r=verifyReceipt(undefined,'build'); console.log(JSON.stringify({token:r.token,files:Object.keys(r.files).length,admission:r.admission}));"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:06:52.906163+00:00",
+      "pid": 49824,
+      "pgid": 49824,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:06:53.356351+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build-receipt-verify.stdout",
+        "sha256": "0b1eab7c9402ebaa31723407f9bc15f23b36f27df75203d959c1343b6ab785c9",
+        "bytes": 89,
+        "dev": 16777233,
+        "ino": 110521162,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build-receipt-verify.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110521163,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 0.451994
+    },
+    {
+      "label": "consumer",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "run",
+        "test:consumer",
+        "--workspace=packages/tenancy"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:06:53.359137+00:00",
+      "pid": 49836,
+      "pgid": 49836,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:09:46.289997+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumer.stdout",
+        "sha256": "4e6037b33a0d830990b55005c427ab66c9f7e8da9e812c6eb5d1614b50ed799b",
+        "bytes": 171,
+        "dev": 16777233,
+        "ino": 110558705,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumer.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110558706,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 172.935002
+    },
+    {
+      "label": "example",
+      "argv": [
+        "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+        "run",
+        "test:example",
+        "--workspace=packages/tenancy",
+        "--",
+        "--artifact",
+        "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/rls-drizzle-tenancy-internal-0.0.0.tgz"
+      ],
+      "cwd": "/Users/satanare/dev/rls-drizzle",
+      "startUtc": "2026-11-06T08:09:46.404971+00:00",
+      "pid": 55836,
+      "pgid": 55836,
+      "sessionOwnedByCollector": true,
+      "stdin": "DEVNULL; zero input bytes",
+      "endUtc": "2026-11-06T08:11:55.069637+00:00",
+      "exit": 0,
+      "signal": null,
+      "waited": true,
+      "stdout": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-example.stdout",
+        "sha256": "0a14b812411d7ea6fd3ecce2032a7f78d531d84d340a21516c070033aafb603f",
+        "bytes": 309,
+        "dev": 16777233,
+        "ino": 110582389,
+        "regularFile": true,
+        "symlink": false
+      },
+      "stderr": {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-example.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "dev": 16777233,
+        "ino": 110582390,
+        "regularFile": true,
+        "symlink": false
+      },
+      "ownedNpmGroupAbsentAfterWait": true,
+      "elapsedSeconds": 128.668265
+    }
+  ],
+  "gates": {
+    "node-version": {
+      "executionLabel": "node-version",
+      "exit": 0,
+      "elapsedSeconds": 0.143015
+    },
+    "npm-version": {
+      "executionLabel": "npm-version",
+      "exit": 0,
+      "elapsedSeconds": 0.379655
+    },
+    "focal-prepare": {
+      "executionLabel": "focal-prepare",
+      "exit": 0,
+      "elapsedSeconds": 8.369235
+    },
+    "focal-package-content": {
+      "executionLabel": "focal-package-content",
+      "exit": 0,
+      "elapsedSeconds": 5.118862
+    },
+    "lint": {
+      "executionLabel": "lint",
+      "exit": 0,
+      "elapsedSeconds": 0.311792
+    },
+    "typecheck": {
+      "executionLabel": "typecheck",
+      "exit": 1,
+      "elapsedSeconds": 2.110706
+    },
+    "test": {
+      "executionLabel": "test",
+      "exit": 0,
+      "elapsedSeconds": 58.042692
+    },
+    "build": {
+      "executionLabel": "build",
+      "exit": 0,
+      "elapsedSeconds": 6.978925
+    },
+    "build-receipt-verify": {
+      "executionLabel": "build-receipt-verify",
+      "exit": 0,
+      "elapsedSeconds": 0.451994
+    },
+    "consumer": {
+      "executionLabel": "consumer",
+      "exit": 0,
+      "elapsedSeconds": 172.935002
+    },
+    "example": {
+      "executionLabel": "example",
+      "exit": 0,
+      "elapsedSeconds": 128.668265
+    }
+  },
+  "findings": [
+    {
+      "id": "F014-CR-01",
+      "status": "RESOLVED",
+      "evidence": "R05 one-item inverse matches;69/69 focal and988/988 full pass."
+    },
+    {
+      "id": "F014-PD-01",
+      "status": "RESOLVED_INSTALLED_CONSUMER_AND_EXAMPLE",
+      "evidence": "Both real installed bins deliver owned SIGINT after postgres-startup and produce native5/cancelled/CANCELLED; doctor checks/drift and final cleanup pass."
+    }
+  ],
+  "runtimeResults": [
+    {
+      "pid": 46900,
+      "pgid": 46900,
+      "childExit": 0,
+      "childSignal": null,
+      "spawnError": null,
+      "stopReason": null,
+      "canceledSignal": null,
+      "escalated": false,
+      "groupEmpty": true,
+      "exit": 0
+    },
+    {
+      "pid": 47546,
+      "pgid": 47546,
+      "childExit": 0,
+      "childSignal": null,
+      "spawnError": null,
+      "stopReason": null,
+      "canceledSignal": null,
+      "escalated": false,
+      "groupEmpty": true,
+      "exit": 0
+    }
+  ],
+  "collector": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-collector.py",
+    "sha256": "4780cea48414f5988b3018d70e18a3a1ffe72ed618a4a21c933ceb18e8f9d82a",
+    "bytes": 3705,
+    "dev": 16777233,
+    "ino": 110517395,
+    "regularFile": true,
+    "symlink": false
+  },
+  "collectorReuse": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-builder-fix-validation-collector.py",
+    "sha256": "9bbb074572b43555926bea62d4d3fe13b56cf8887d9553e71e56cc9f98983a90",
+    "bytes": 21475,
+    "dev": 16777233,
+    "ino": 109980655,
+    "regularFile": true,
+    "symlink": false
+  },
+  "sourceOrConfigEdited": false,
+  "storyLedgerPlanWritten": false,
+  "subagents": 0,
+  "autofixes": 0,
+  "retries": 0,
+  "memory": {
+    "consulted": true,
+    "reused": [
+      "ADR0010",
+      "M4",
+      "6125",
+      "b62f",
+      "1a138",
+      "d569",
+      "4d4b",
+      "da6b",
+      "f3b0",
+      "c1d7",
+      "5bdf",
+      "9f247",
+      "19072",
+      "aab2",
+      "2cca",
+      "98f2",
+      "98e5",
+      "cf0f",
+      "c2aee"
+    ],
+    "handoffsClaimed": false
+  },
+  "docs": {
+    "sameTaskReused": [
+      "mysql2 3.24.6 official",
+      "Node26 fs/test/child_process",
+      "npm11.20",
+      "TS7.0.2/noEmitOnError",
+      "Node26 net/server/socket/signals",
+      "pg8.23.1 startup and pooling",
+      "pg-protocol1.16.1 pinned serializer source"
+    ],
+    "newExternalApi": false
+  },
+  "instrumentationNotes": [
+    {
+      "classification": "limitação de instruções",
+      "detail": "/Users/satanare/RTK.md absent; no substitute invented."
+    }
+  ],
+  "executionReasons": [
+    "One R05 positive-fixture inventory-v1 item only after focal finding; CF0f review and five new passing groups reused; fresh focal then never-reached full/consumer/example chain"
+  ],
+  "notReached": [],
+  "ownProductDatabasesAllocated": 10,
+  "deltaReview": {
+    "prior": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-readiness-oracles-validation.json",
+      "sha256": "c2aee0c0577a2db6f9ee448df3dc5e79230316c6a8d64051af7f9e68a5107576",
+      "bytes": 73466,
+      "dev": 16777233,
+      "ino": 110515751,
+      "regularFile": true,
+      "symlink": false
+    },
+    "scope": "Only inventory-v1 added to T014-R05 positive data; all asserts/negatives/scopes/native exits/redaction unchanged",
+    "path": "packages/tenancy/tests/package-content.test.ts",
+    "beforeSha256": "0429fc5a2312d77ea352033454f93f8ab4b104f85975459f562a1c872ebe5b0b",
+    "afterSha256": "c3f5abae9a86207ca46bd6ae0336daaa934bd19cd49532cf763590f096f93f59",
+    "independentInverse": true,
+    "diffUtf8": "--- before/packages/tenancy/tests/package-content.test.ts\n+++ after/packages/tenancy/tests/package-content.test.ts\n@@ -768,7 +768,7 @@\n test('T014-R05: CLI JSON claims cannot replace native exits, checks, scope or redaction', () => {\n   // Data-only counterexamples for the real entry validator, not executed CLI results.\n   const process = { kind: 'started', pid: { kind: 'observed', value: 1001 }, nativeExit: 0, signal: null, closed: true, spawnFailed: false, deadlineHit: false, outputLimitHit: false };\n-  const baseline = { command: 'doctor', process, jsonParsed: true, jsonSchemaVersion: { kind: 'observed', value: 1 }, reportCommand: { kind: 'observed', value: 'doctor' }, reportStatus: { kind: 'observed', value: 'conformant' }, findings: [], findingCount: { kind: 'observed', value: 0 }, checksExecuted: ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'], scope: { kind: 'observed', value: { schemas: 1, tables: 2 } }, helpTextMatched: { kind: 'not-observed', reason: 'NOT_APPLICABLE' }, redaction: { checked: true, leakDetected: false } };\n+  const baseline = { command: 'doctor', process, jsonParsed: true, jsonSchemaVersion: { kind: 'observed', value: 1 }, reportCommand: { kind: 'observed', value: 'doctor' }, reportStatus: { kind: 'observed', value: 'conformant' }, findings: [], findingCount: { kind: 'observed', value: 0 }, checksExecuted: ['inventory-v1', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'], scope: { kind: 'observed', value: { schemas: 1, tables: 2 } }, helpTextMatched: { kind: 'not-observed', reason: 'NOT_APPLICABLE' }, redaction: { checked: true, leakDetected: false } };\n   admits(() => assertInstalledCase({ caseId: 'K-BASELINE', outcome: 'PASS', observations: { kind: 'observed', value: baseline } }));\n   for (const value of [{ ...baseline, process: { ...process, nativeExit: 3 } }, { ...baseline, findingCount: { kind: 'observed', value: 1 } }, { ...baseline, checksExecuted: [] }, { ...baseline, scope: { kind: 'observed', value: { schemas: 0, tables: 0 } } }, { ...baseline, jsonParsed: false }, { ...baseline, redaction: { checked: false, leakDetected: false } }]) rejects(() => assertInstalledCase({ caseId: 'K-BASELINE', outcome: 'PASS', observations: { kind: 'observed', value } }));\n   const cancelled = { ...baseline, process: { ...process, nativeExit: 5 }, reportStatus: { kind: 'observed', value: 'cancelled' }, findings: ['CANCELLED'], findingCount: { kind: 'observed', value: 1 } };\n",
+    "diffSha256": "9c9f1c7fadfd87920ca2d6540dd989e812f5d96053a1b43ba4974222b01bc7da",
+    "priorCF0fSources": [
+      {
+        "path": "packages/tenancy/tests/support/installed-consumer.ts",
+        "beforeSha256": "5210cb2bec37fc89569ea8a578bc39b20858509891f621b3524d4b37e5d0238d",
+        "afterSha256": "9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01",
+        "bytes": 281297,
+        "baselineReconstruction": "MATCH",
+        "independentInverse": true,
+        "diffUtf8": "--- before/packages/tenancy/tests/support/installed-consumer.ts\n+++ after/packages/tenancy/tests/support/installed-consumer.ts\n@@ -7,6 +7,7 @@\n import { spawnSync } from 'node:child_process';\n import { request as httpRequest } from 'node:http';\n import { createRequire } from 'node:module';\n+import { createServer } from 'node:net';\n import { PostgresFixture, localDocker, signalScope, rlsBaseline } from './postgres-harness.js';\n import type { PrivateEndpoint, RlsRow } from './postgres-harness.js';\n \n@@ -40,7 +41,7 @@\n export type Signal = 'SIGINT' | 'SIGTERM' | 'SIGKILL' | 'SIGHUP' | 'SIGABRT' | 'SIGBUS' | 'SIGFPE' | 'SIGILL' | 'SIGPIPE' | 'SIGSEGV' | 'OTHER';\n export type ProcessObservation = Readonly<{ kind: 'not-run'; reason: NotObservedReason }> | Readonly<{ kind: 'started'; pid: Observation<number>; nativeExit: number | null; signal: Signal | null; closed: boolean; spawnFailed: boolean; deadlineHit: boolean; outputLimitHit: boolean }>;\n export type CommandId = 'PACK' | 'LIBRARY_TYPES' | 'LIBRARY_BUILD' | 'INSTALL' | 'CI' | 'CONFIG' | 'TYPES' | 'BUILD' | 'NEGATIVE_REMOVED' | 'NEGATIVE_REPAIRED' | 'CONTEXT_NEGATIVE_REMOVED' | 'CONTEXT_NEGATIVE_REPAIRED' | 'ROOT_SMOKE' | 'WORKER' | 'CLI' | 'AUDIT';\n-export interface CommandEvidence { readonly ordinal: number; readonly id: CommandId; readonly laneId: LaneId | 'library'; readonly caseId: CaseId | null; readonly sanitizedArgv: readonly string[]; readonly cwdLabel: LaneId | 'root'; readonly startedAt: Observation<string>; readonly endedAt: Observation<string>; readonly process: ProcessObservation; readonly signalDelivery: Observation<Readonly<{ signal: 'SIGINT' | 'SIGTERM'; delivered: boolean; targetPid: number; afterSpawn: boolean }>>; readonly sanitizedOutputSha256: Observation<string>; }\n+export interface CommandEvidence { readonly ordinal: number; readonly id: CommandId; readonly laneId: LaneId | 'library'; readonly caseId: CaseId | null; readonly sanitizedArgv: readonly string[]; readonly cwdLabel: LaneId | 'root'; readonly startedAt: Observation<string>; readonly endedAt: Observation<string>; readonly process: ProcessObservation; readonly signalDelivery: Observation<Readonly<{ signal: 'SIGINT' | 'SIGTERM'; delivered: boolean; targetPid: number; afterSpawn: boolean; afterReadiness: boolean; readinessKind: 'postgres-startup' }>>; readonly sanitizedOutputSha256: Observation<string>; }\n export type Diagnostic = Readonly<{ code: `TS${number}`; location: Readonly<{ kind: 'file'; fileLabel: string; line: number; column: number }> | Readonly<{ kind: 'global' }>; messageSha256: string }>;\n export interface StrictOptions { readonly strict: boolean; readonly skipLibCheck: boolean; readonly exactOptionalPropertyTypes: boolean; readonly noUncheckedIndexedAccess: boolean; readonly noEmitOnError: boolean; readonly module: 'NodeNext' | 'OTHER'; readonly moduleResolution: 'NodeNext' | 'OTHER'; }\n export type CompilerCheck = Readonly<{ kind: 'not-run'; reason: NotObservedReason }> | Readonly<{ kind: 'checked'; source: Readonly<{ kind: 'command'; ordinal: number }> | Readonly<{ kind: 'verified-receipt'; sha256: string }>; process: ProcessObservation; diagnostics: readonly Diagnostic[]; diagnosticsComplete: boolean; options: StrictOptions; inputGraphSha256: string }>;\n@@ -817,8 +818,117 @@\n   return { remainingPids, observedAt: new Date().toISOString() };\n }\n \n+/** Private, bounded pg3 startup parser. No raw bytes/parameters escape this boundary. */\n+export function createCliStartupParser(): (chunk: Uint8Array) => boolean {\n+  let bytes: Buffer = Buffer.alloc(0), complete = false;\n+  const expected = Buffer.from([\n+    'user', 'fixture_app', 'database', 'fixture', 'application_name', 'rls-drizzle-doctor',\n+    'replication', 'false', 'statement_timeout', '5000', 'lock_timeout', '2000',\n+    'idle_in_transaction_session_timeout', '5000', 'options', '-c default_transaction_read_only=on -c client_encoding=UTF8',\n+    'client_encoding', 'UTF8', '', '',\n+  ].join('\\0'));\n+  return chunk => {\n+    if (complete || chunk.length === 0 || bytes.length + chunk.length > 1024) throw new Error('CLI_STARTUP_INVALID');\n+    bytes = Buffer.concat([bytes, chunk]);\n+    if (bytes.length < 4) return false;\n+    const size = bytes.readUInt32BE(0);\n+    if (size < 9 || size > 1024 || bytes.length > size) throw new Error('CLI_STARTUP_INVALID');\n+    if (bytes.length < size) return false;\n+    if (bytes.readUInt32BE(4) !== 196608 || !bytes.subarray(8).equals(expected)) throw new Error('CLI_STARTUP_INVALID');\n+    complete = true; bytes = Buffer.alloc(0); return true;\n+  };\n+}\n+interface CliCancelReadiness { readonly kind: 'postgres-startup'; readonly ready: Promise<void>; }\n+/** Single owned inert endpoint: never authenticates, responds, proxies or executes SQL. */\n+export async function createCliCancelWitness(): Promise<CliCancelReadiness & { readonly port: number; close(): Promise<void> }> {\n+  let resolveReady: () => void = () => {}, rejectReady: (reason: unknown) => void = () => {};\n+  const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });\n+  void ready.catch(() => {});\n+  let seen = false, closing = false, failure: Presence<unknown> = { present: false }, closed: Promise<void> | undefined;\n+  const sockets = new Map<import('node:net').Socket, Promise<void>>();\n+  let serverClosed: Promise<void> | undefined;\n+  const server = createServer(socket => {\n+    let proved = false;\n+    const ended = new Promise<void>(resolve => { socket.once('close', () => { if (!proved && !closing) fail(); resolve(); }); });\n+    sockets.set(socket, ended);\n+    socket.on('error', () => { if (!proved && !closing) fail(); });\n+    if (seen || closing) { fail(); socket.destroy(); return; }\n+    seen = true; const parse = createCliStartupParser();\n+    socket.on('data', (chunk: Buffer) => {\n+      try { if (parse(chunk)) { proved = true; resolveReady(); } } catch { fail(); }\n+    });\n+    socket.once('end', () => { if (!proved && !closing) fail(); });\n+  });\n+  function stopListening(): Promise<void> {\n+    serverClosed ??= new Promise<void>((resolve, reject) => {\n+      server.once('close', resolve);\n+      if (!server.listening) { server.removeListener('close', resolve); resolve(); }\n+      else server.close(error => { if (error) reject(new Error('CLI_WITNESS_CLOSE_FAILED')); });\n+    });\n+    void serverClosed.catch(() => {}); return serverClosed;\n+  }\n+  function fail(): void {\n+    if (!failure.present) failure = { present: true, value: new Error('CLI_STARTUP_INVALID') };\n+    rejectReady(failure.value); void stopListening();\n+    for (const socket of sockets.keys()) socket.destroy();\n+  }\n+  function closeWitness(): Promise<void> {\n+    closed ??= (async () => {\n+      closing = true; rejectReady(new Error('CLI_WITNESS_CLOSED'));\n+      const stopped = stopListening(), pending = [...sockets.values()];\n+      for (const socket of sockets.keys()) socket.destroy();\n+      const errors: unknown[] = [];\n+      for (const result of await Promise.allSettled([stopped, ...pending])) if (result.status === 'rejected') errors.push(result.reason);\n+      for (const socket of sockets.keys()) socket.removeAllListeners(); sockets.clear(); server.removeAllListeners();\n+      throwInstalledFailures(failure, errors);\n+    })();\n+    return closed;\n+  }\n+  server.on('error', fail);\n+  try {\n+    await new Promise<void>((resolve, reject) => {\n+      const onError = () => { server.removeListener('listening', onListen); reject(new Error('CLI_WITNESS_LISTEN_FAILED')); };\n+      const onListen = () => { server.removeListener('error', onError); resolve(); };\n+      server.once('error', onError); server.once('listening', onListen); server.listen(0, '127.0.0.1');\n+    });\n+  } catch (primary) {\n+    const cleanup: unknown[] = []; try { await closeWitness(); } catch (reason) { cleanup.push(reason); }\n+    throwInstalledFailures({ present: true, value: primary }, cleanup); throw primary;\n+  }\n+  const address = server.address();\n+  if (!address || typeof address === 'string' || address.address !== '127.0.0.1' || !Number.isSafeInteger(address.port) || address.port < 1 || address.port > 65535) {\n+    const primary = new Error('CLI_WITNESS_ADDRESS_INVALID'), cleanup: unknown[] = [];\n+    fail(); try { await closeWitness(); } catch (reason) { cleanup.push(reason); }\n+    throwInstalledFailures({ present: true, value: primary }, cleanup); throw primary;\n+  }\n+  return { kind: 'postgres-startup', ready, port: address.port, close: closeWitness };\n+}\n+/** Actual capture seam: one PID, one delivery, no signal after exit/abort/deadline. */\n+export function createCliInterruptGate(readiness: CliCancelReadiness, deliver: (pid: number) => boolean) {\n+  let active = true, ready = false, pid: number | undefined;\n+  let delivery: CommandEvidence['signalDelivery'] = { kind: 'not-observed', reason: 'NOT_APPLICABLE' };\n+  let finish: (value: 'delivered' | 'failed' | 'closed') => void = () => {};\n+  const done = new Promise<'delivered' | 'failed' | 'closed'>(resolve => { finish = resolve; });\n+  const settle = (value: 'delivered' | 'failed' | 'closed') => { if (active) { active = false; finish(value); } };\n+  const attempt = () => {\n+    if (!active || !ready || pid === undefined) return;\n+    try {\n+      const delivered = deliver(pid);\n+      delivery = { kind: 'observed', value: { signal: 'SIGINT', delivered, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: 'postgres-startup' } };\n+      settle(delivered ? 'delivered' : 'failed');\n+    } catch { settle('failed'); }\n+  };\n+  if (readiness.kind !== 'postgres-startup') settle('failed');\n+  void readiness.ready.then(() => { ready = true; attempt(); }, () => { settle('failed'); });\n+  return { done, delivery: () => delivery, spawn(value: number) {\n+    if (!active) return;\n+    if (pid !== undefined || !Number.isSafeInteger(value) || value < 1) { settle('failed'); return; }\n+    pid = value; attempt();\n+  }, stop() { settle('closed'); } };\n+}\n+\n async function captureInstalledCommand(command: string, args: readonly string[], cwd: string,\n-  environment: NodeJS.ProcessEnv, signal: AbortSignal, milliseconds: number, deliverInterrupt = false): Promise<CapturedCommand> {\n+  environment: NodeJS.ProcessEnv, signal: AbortSignal, milliseconds: number, readiness?: CliCancelReadiness): Promise<CapturedCommand> {\n   const binSmoke = command === path.join(cwd, 'node_modules/.bin/tenancy-internal')\n     && fs.realpathSync(command) === path.join(cwd, 'node_modules/@rls-drizzle/tenancy-internal/dist/cli/main.js');\n   if (signal.aborted || !['darwin', 'linux'].includes(process.platform) || ![PINNED_NODE, PINNED_NPM].includes(command) && !binSmoke) return failure();\n@@ -828,10 +938,12 @@\n     const child = spawn(command, [...args], { cwd, env: environment, shell: false, detached: false, stdio: ['ignore', 'pipe', 'pipe'] });\n     const stdout: Buffer[] = [], stderr: Buffer[] = [];\n     let bytes = 0, deadlineHit = false, outputLimitHit = false, spawnFailed = false, forced = false;\n-    let signalDelivery: CommandEvidence['signalDelivery'] = { kind: 'not-observed', reason: 'NOT_APPLICABLE' };\n+    let ended = false;\n+    const gate = readiness === undefined ? undefined : createCliInterruptGate(readiness, pid => child.pid === pid && !ended && child.kill('SIGINT'));\n     let killTimer: NodeJS.Timeout | undefined;\n     let observationFailed = false;\n     const stop = () => {\n+      gate?.stop(); if (ended) return;\n       forced = true;\n       child.kill('SIGTERM');\n       killTimer ??= setTimeout(() => { child.kill('SIGKILL'); }, 5000);\n@@ -843,20 +955,17 @@\n     };\n     child.stdout.on('data', (chunk: Buffer) => append(stdout, chunk));\n     child.stderr.on('data', (chunk: Buffer) => append(stderr, chunk));\n-    child.once('error', () => { spawnFailed = true; });\n+    child.once('error', () => { spawnFailed = true; ended = true; gate?.stop(); });\n+    child.once('exit', () => { ended = true; gate?.stop(); });\n+    if (gate) void gate.done.then(outcome => { if (outcome === 'failed' && !ended) stop(); }).catch(() => { spawnFailed = true; });\n     const timer = setTimeout(() => { deadlineHit = true; stop(); }, milliseconds);\n     const cancel = () => stop(); signal.addEventListener('abort', cancel, { once: true });\n     child.once('spawn', () => {\n       if (signal.aborted) stop();\n-      else if (deliverInterrupt && typeof child.pid === 'number') {\n-        const targetPid = child.pid;\n-        setImmediate(() => {\n-          const delivered = child.kill('SIGINT');\n-          signalDelivery = { kind: 'observed', value: { signal: 'SIGINT', delivered, targetPid, afterSpawn: true } };\n-        });\n-      }\n+      else if (typeof child.pid === 'number') gate?.spawn(child.pid);\n     });\n     child.once('close', (exit, childSignal) => {\n+      ended = true; gate?.stop();\n       void (async () => {\n         let empty = false;\n         const drainEnd = performance.now() + 5000;\n@@ -872,7 +981,8 @@\n         // Immediate close is not a descendant oracle. No descendant-absence proof\n         // means retained resources/lease, even if the immediate native exit is0.\n         resolve({ exit, signal: childSignal, stdout: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8'),\n-          startedAt, endedAt: new Date().toISOString(), deadlineHit, outputLimitHit, pid: child.pid, spawnFailed, forced, signalDelivery,\n+          startedAt, endedAt: new Date().toISOString(), deadlineHit, outputLimitHit, pid: child.pid, spawnFailed, forced,\n+          signalDelivery: gate?.delivery() ?? { kind: 'not-observed', reason: 'NOT_APPLICABLE' },\n           group: { pgid: process.pid, empty, observationFailed, remainingPids: groupObservation.remainingPids, observedAt: groupObservation.observedAt } });\n       })();\n     });\n@@ -1543,11 +1653,13 @@\n }\n async function runtimeCommand(state: RuntimeState, id: CommandId, laneId: LaneId | 'library', caseId: CaseId | null,\n   command: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal, milliseconds: number,\n-  interrupt = false): Promise<CapturedCommand> {\n+  readiness?: CliCancelReadiness): Promise<CapturedCommand> {\n+  if (readiness !== undefined && (id !== 'CLI' || laneId !== 'cli' || caseId !== 'K-CANCEL'\n+    || command !== path.join(cwd, 'node_modules/.bin/tenancy-internal'))) return failure();\n   const remaining = Math.floor(state.budgetEnd - performance.now()); if (remaining <= 0 || signal.aborted) return failure();\n   const ordinal = state.commands.length + 1;\n   let result: CapturedCommand;\n-  try { result = await captureInstalledCommand(command, args, cwd, env, signal, Math.min(milliseconds, remaining), interrupt); }\n+  try { result = await captureInstalledCommand(command, args, cwd, env, signal, Math.min(milliseconds, remaining), readiness); }\n   catch (reason) { state.unsafeChildren = true; throw reason; }\n   recordCapturedCommandChildren(state, id, laneId, result);\n   state.unsafeChildren ||= result.forced || result.signal !== null || !result.group.empty || result.group.observationFailed;\n@@ -2341,12 +2453,12 @@\n     if (facts.scope.kind !== 'observed' || facts.scope.value.schemas !== 1 || facts.scope.value.tables !== 5) return false;\n     if (id === 'K-CONTEXT-V2-UNKNOWN') return p.nativeExit === 4 && ['unsupported', 'inconclusive'].includes(status)\n       && facts.findings.some(f => f === 'SURFACE_UNSUPPORTED' || f === 'EVIDENCE_INSUFFICIENT') && !facts.findings.includes('CATALOG_DRIFT');\n-    const expected = id === 'K-INVENTORY-V2' ? ['inventory-v2'] : ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'];\n+    const expected = id === 'K-INVENTORY-V2' ? ['inventory-v2'] : ['inventory-v2', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'];\n     return p.nativeExit === 0 && status === 'conformant' && facts.findings.length === 0\n       && canonical([...facts.checksExecuted].sort()) === canonical(expected.sort());\n   }\n   if (id === 'K-INVENTORY' || id === 'K-BASELINE') {\n-    const expected = id === 'K-INVENTORY' ? ['inventory-v1'] : ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'];\n+    const expected = id === 'K-INVENTORY' ? ['inventory-v1'] : ['inventory-v1', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'];\n     return p.nativeExit === 0 && status === 'conformant' && facts.scope.kind === 'observed' && facts.scope.value.schemas === 1 && facts.scope.value.tables === 2\n       && facts.findings.length === 0 && canonical([...facts.checksExecuted].sort()) === canonical(expected.sort());\n   }\n@@ -2355,7 +2467,8 @@\n   if (id === 'K-WRONG-PASSWORD') return p.nativeExit === 3 && status === 'execution-error' && facts.findings.includes('EXECUTION_FAILED');\n   if (id === 'K-UNSUPPORTED') return p.nativeExit === 4 && ['unsupported', 'inconclusive'].includes(status) && facts.findings.some(f => f === 'SURFACE_UNSUPPORTED' || f === 'EVIDENCE_INSUFFICIENT');\n   return p.nativeExit === 5 && status === 'cancelled' && facts.findings.includes('CANCELLED') && delivery.kind === 'observed'\n-    && delivery.value.delivered && delivery.value.afterSpawn && p.pid.kind === 'observed' && delivery.value.targetPid === p.pid.value;\n+    && delivery.value.signal === 'SIGINT' && delivery.value.delivered && delivery.value.afterSpawn && delivery.value.afterReadiness\n+    && delivery.value.readinessKind === 'postgres-startup' && p.pid.kind === 'observed' && delivery.value.targetPid === p.pid.value;\n }\n function connectionUri(endpoint: PrivateEndpoint, password: string): string {\n   if (endpoint.host !== '127.0.0.1' || endpoint.user !== 'fixture_app' || endpoint.database !== 'fixture') return failure();\n@@ -2386,29 +2499,36 @@\n   writeExclusive(invalid, '{');\n   async function invoke(id: Exclude<CliCaseId, 'K-BIN'>, f: PostgresFixture, badPassword = false): Promise<void> {\n     validateCurrent(request, signal.aborted); artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);\n+    let witness: Awaited<ReturnType<typeof createCliCancelWitness>> | undefined, primary: Presence<unknown> = { present: false };\n+    try {\n     let command: 'help' | 'inventory' | 'doctor', args: string[], environment = prepared.environment;\n     const v2 = id === 'K-INVENTORY-V2' || id === 'K-CONTEXT-V2' || id === 'K-CONTEXT-V2-UNKNOWN';\n     if (id === 'K-HELP') { command = 'help'; args = ['help']; }\n     else if (id === 'K-INVENTORY' || id === 'K-INVENTORY-V2' || id === 'K-USAGE') { command = 'inventory'; args = ['inventory', '--inventory', id === 'K-USAGE' ? invalid : v2 ? inventoryV2 : inventory, '--json']; }\n     else {\n-      const endpoint = await f.endpoint();\n+      if (id === 'K-CANCEL') witness = await createCliCancelWitness();\n+      const endpoint: PrivateEndpoint = witness === undefined ? await f.endpoint() : { host: '127.0.0.1', port: witness.port, database: 'fixture', user: 'fixture_app', password: 'owned-cancel-' + request.runId + '-' + state.commands.length };\n       const password = badPassword ? endpoint.password + '-deliberately-wrong' : endpoint.password;\n       const uri = connectionUri(endpoint, password); state.secrets.add(password); state.secrets.add(uri);\n       environment = { ...prepared.environment, RLS014_OWNED_PG: uri }; command = 'doctor';\n       args = ['doctor', '--inventory', v2 ? inventoryV2 : inventory, '--connection-env', 'RLS014_OWNED_PG', '--json'];\n     }\n     let output: CapturedCommand;\n-    try { output = await runtimeCommand(state, 'CLI', 'cli', id, PINNED_NODE, [target, ...args], prepared.directory, environment, signal, 30000, id === 'K-CANCEL'); }\n+    try { output = await runtimeCommand(state, 'CLI', 'cli', id, id === 'K-CANCEL' ? link : PINNED_NODE, id === 'K-CANCEL' ? args : [target, ...args], prepared.directory, environment, signal, 30000, witness); }\n     catch (reason) { results.push({ caseId: id, outcome: 'INCONCLUSIVE', observations: absent('PROCESS_FAILED') }); throw reason; }\n     const facts = projectCli(command, output, state, prepared.directory), pass = cliPassed(id, facts, output.signalDelivery);\n     const unrecognizedContext = id === 'K-CONTEXT-V2' && cliPassed('K-CONTEXT-V2-UNKNOWN', facts, output.signalDelivery);\n     results.push({ caseId: id, outcome: pass ? 'PASS' : unrecognizedContext || id === 'K-CANCEL' ? 'INCONCLUSIVE' : 'FAIL', observations: observed(facts) });\n     artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);\n+    } catch (reason) { primary = { present: true, value: reason }; }\n+    const cleanup: unknown[] = [];\n+    if (witness) try { await witness.close(); } catch (reason) { cleanup.push(reason); state.unsafeChildren = true; }\n+    throwInstalledFailures(primary, cleanup);\n   }\n   await invoke('K-HELP', fixture); await invoke('K-INVENTORY', fixture); await invoke('K-BASELINE', fixture);\n   await invoke('K-INVENTORY-V2', contextFixture); await invoke('K-CONTEXT-V2', contextFixture);\n   await invoke('K-USAGE', fixture); await invoke('K-WRONG-PASSWORD', fixture, true);\n-  for (const [id, profile] of [['K-DRIFT', 'policy-true'], ['K-UNSUPPORTED', 'view'], ['K-CONTEXT-V2-UNKNOWN', 'shadow-function']] as const) {\n+  for (const [id, profile] of [['K-DRIFT', 'force-off'], ['K-UNSUPPORTED', 'view'], ['K-CONTEXT-V2-UNKNOWN', 'shadow-function']] as const) {\n     validateCurrent(request, signal.aborted);\n     const directory = ownDirectory(path.join(request.authority.transient.path, id));\n     const control = createExecutionControl({ role: 'parent', runId: request.runId, invocationBindingSha256: request.invocationBindingSha256 });\n@@ -2434,7 +2554,7 @@\n       if (fixtureOwned) {\n         try { if (id === 'K-CONTEXT-V2-UNKNOWN') await extra.oracleContext('baseline'); else await extra.oracleRls(); oracleVerified = true; }\n         catch (reason) {\n-          const expectedDrift = configured && profile === 'policy-true' && reason instanceof Error && 'code' in reason && reason.code === 'RLS_CATALOG_MISMATCH';\n+          const expectedDrift = configured && profile === 'force-off' && reason instanceof Error && 'code' in reason && reason.code === 'RLS_CATALOG_MISMATCH';\n           if (!expectedDrift) { cleanupFailures.push(reason); control.accept({ kind: 'FAILURE', stage: 'cleanup', reason }); }\n           else oracleVerified = true;\n         }\n@@ -2457,8 +2577,8 @@\n     }\n     throwInstalledFailures(ownFailure, cleanupFailures);\n   }\n-  // No sleep/exit-code inference is a readiness oracle. Delivery is measured at\n-  // child.spawn; if that run cannot observe handled exit5, K-CANCEL is INCONCLUSIVE.\n+  // Only the real installed bin's bounded PostgreSQL startup authorizes SIGINT;\n+  // the inert endpoint never supplies authentication, SQL or fixture credentials.\n   await invoke('K-CANCEL', fixture);\n   artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);\n }\n",
+        "diffSha256": "ed3e86f077138562ed3991ea90b3ceb7b2ad803ba6e7907c4a7beaa1ea7cb867"
+      },
+      {
+        "path": "packages/tenancy/tests/installed-consumer.integration.ts",
+        "beforeSha256": "deb8003155e3a8aee7c76b0a0690de92ed3067d8b4ba51b3e9a3d59cc9dd4046",
+        "afterSha256": "56c01f5150d95e4f484a7496a6101261de1301617f5fd5eafcc57753b14ad8f1",
+        "bytes": 83613,
+        "baselineReconstruction": "MATCH",
+        "independentInverse": true,
+        "diffUtf8": "--- before/packages/tenancy/tests/installed-consumer.integration.ts\n+++ after/packages/tenancy/tests/installed-consumer.integration.ts\n@@ -181,7 +181,7 @@\n   shape({ caseId: literal(id), outcome, observations: observation(entry[1]) })(value);\n   if (field(value, 'outcome') === 'NOT_RUN') requireFact(field(field(value, 'observations'), 'kind') === 'not-observed');\n }\n-const command = shape({ ordinal: positive, id: literal('PACK', 'LIBRARY_TYPES', 'LIBRARY_BUILD', 'INSTALL', 'CI', 'CONFIG', 'TYPES', 'BUILD', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED', 'ROOT_SMOKE', 'WORKER', 'CLI', 'AUDIT'), laneId: literal('core-only', 'nest-esm', 'example', 'cli', 'library'), caseId: nullable(literal(...allIds)), sanitizedArgv: list(text, 64), cwdLabel: literal('core-only', 'nest-esm', 'example', 'cli', 'root'), startedAt: observation(timestamp), endedAt: observation(timestamp), process: processShape, signalDelivery: observation(shape({ signal: literal('SIGINT', 'SIGTERM'), delivered: bool, targetPid: positive, afterSpawn: bool })), sanitizedOutputSha256: observation(hex256) });\n+const command = shape({ ordinal: positive, id: literal('PACK', 'LIBRARY_TYPES', 'LIBRARY_BUILD', 'INSTALL', 'CI', 'CONFIG', 'TYPES', 'BUILD', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED', 'ROOT_SMOKE', 'WORKER', 'CLI', 'AUDIT'), laneId: literal('core-only', 'nest-esm', 'example', 'cli', 'library'), caseId: nullable(literal(...allIds)), sanitizedArgv: list(text, 64), cwdLabel: literal('core-only', 'nest-esm', 'example', 'cli', 'root'), startedAt: observation(timestamp), endedAt: observation(timestamp), process: processShape, signalDelivery: observation(shape({ signal: literal('SIGINT', 'SIGTERM'), delivered: bool, targetPid: positive, afterSpawn: bool, afterReadiness: bool, readinessKind: literal('postgres-startup') })), sanitizedOutputSha256: observation(hex256) });\n const identity = shape({ schemaVersion: literal(1), package: shape({ name: text, version: text, private: literal(true), license: literal('UNLICENSED') }), artifact: shape({ basename: value => { text(value); requireFact(typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*\\.tgz$/u.test(value)); }, sha256: hex256, sha512: hex512, sri, bytes: positive }), inputsSha256: hex256, buildReceiptSha256: hex256, contentManifestSha256: hex256, files: list(shape({ path: text, bytes: count, sha256: hex256, mode: count })), packAuthoritySha256: hex256 });\n const failureCode = literal('INPUT_INVALID', 'IDENTITY_MISMATCH', 'COMPILER_FAILED', 'WORK_FAILED', 'PROTOCOL_FAILED', 'ORACLE_FAILED', 'PROCESS_FAILED', 'DRAIN_FAILED', 'OWNERSHIP_FAILED', 'CLEANUP_FAILED', 'LEASE_FAILED', 'CANCELLED', 'DEADLINE');\n const fixtureResource = shape({ slot: literal('legacy', 'context', 'cli-drift', 'cli-unsupported', 'cli-context-unknown'), runId,\n@@ -392,7 +392,7 @@\n       if (unknown) requireFact(['unsupported', 'inconclusive'].includes(observed(f.reportStatus))\n         && f.findings.some(code => code === 'SURFACE_UNSUPPORTED' || code === 'EVIDENCE_INSUFFICIENT') && !f.findings.includes('CATALOG_DRIFT'));\n       else { requireFact(observed(f.reportStatus) === 'conformant' && f.findings.length === 0);\n-        sameSet(f.checksExecuted, inventory ? ['inventory-v2'] : ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants']); }\n+        sameSet(f.checksExecuted, inventory ? ['inventory-v2'] : ['inventory-v2', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants']); }\n       absent(f.helpTextMatched, 'NOT_APPLICABLE'); break;\n     }\n     case 'K-HELP': case 'K-INVENTORY': case 'K-BASELINE': case 'K-DRIFT': case 'K-USAGE': case 'K-WRONG-PASSWORD': case 'K-UNSUPPORTED': case 'K-CANCEL': {\n@@ -413,7 +413,7 @@\n         if (result.caseId === 'K-UNSUPPORTED') requireFact(['unsupported', 'inconclusive'].includes(status) && f.findings.some(item => item === 'SURFACE_UNSUPPORTED' || item === 'EVIDENCE_INSUFFICIENT'));\n         else requireFact(status === expectedStatus);\n         if (result.caseId === 'K-INVENTORY' || result.caseId === 'K-BASELINE') {\n-          sameSet(f.checksExecuted, result.caseId === 'K-INVENTORY' ? ['inventory-v1'] : ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants']);\n+          sameSet(f.checksExecuted, result.caseId === 'K-INVENTORY' ? ['inventory-v1'] : ['inventory-v1', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants']);\n           const scope = observed(f.scope); requireFact(scope.schemas === 1 && scope.tables === 2 && f.findings.length === 0);\n         }\n         if (result.caseId === 'K-USAGE') { requireFact(f.findings.some(item => item === 'ARGV_INVALID' || item === 'INVENTORY_INVALID')); const scope = observed(f.scope); requireFact(scope.schemas === 0 && scope.tables === 0); }\n@@ -688,7 +688,8 @@\n         const commands = report.commands.filter(cmd => cmd.id === 'CLI' && cmd.caseId === 'K-CANCEL' && cmd.laneId === 'cli');\n         requireFact(commands.length === 1 && commands[0] !== undefined && f.process.kind === 'started');\n         const cmd = commands[0]; const delivery = observed(cmd.signalDelivery);\n-        requireFact(delivery.delivered && delivery.afterSpawn && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));\n+        requireFact(delivery.signal === 'SIGINT' && delivery.delivered && delivery.afterSpawn && delivery.afterReadiness && delivery.readinessKind === 'postgres-startup'\n+          && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));\n       }\n     }\n   }\n",
+        "diffSha256": "6f8cad3aa27e83e325253a8b23d15cca5d680de3ba59a110a748ab65b7aa4d7f"
+      },
+      {
+        "path": "packages/tenancy/tests/package-content.test.ts",
+        "beforeSha256": "5b0f28f8e0d563819b26dc8962a2f21f79813e5f8c7a1739b9b8e2711f2fd142",
+        "afterSha256": "0429fc5a2312d77ea352033454f93f8ab4b104f85975459f562a1c872ebe5b0b",
+        "bytes": 166734,
+        "baselineReconstruction": "MATCH",
+        "independentInverse": true,
+        "diffUtf8": "--- before/packages/tenancy/tests/package-content.test.ts\n+++ after/packages/tenancy/tests/package-content.test.ts\n@@ -5,9 +5,10 @@\n import { spawnSync } from 'node:child_process';\n import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';\n import { dirname, join } from 'node:path';\n+import { createConnection } from 'node:net';\n import { test } from 'node:test';\n import { gzipSync } from 'node:zlib';\n-import { applyMysql2TemplateAmendment, assertContextInventoryCoherence, canonicalWorkerReadyUrl, classifyInstalledCompiler, copyConsumerTemplate, createExecutionControl, createWorkerPoolClose, decodeLaunchProof, decodePackAuthority, inspectCandidateArchive, installedNegativeLocals, parseInstalledEmission, performCleanupStep, reconcileTemplateInventory, recordCapturedCommandChildren, restoreInstalledNegativeSource, throwInstalledFailures, validateLaneRequest, verifyInstalledCompilerPins, verifyInstalledEmission } from './support/installed-consumer.js';\n+import { applyMysql2TemplateAmendment, assertContextInventoryCoherence, canonicalWorkerReadyUrl, classifyInstalledCompiler, copyConsumerTemplate, createCliCancelWitness, createCliInterruptGate, createCliStartupParser, createExecutionControl, createWorkerPoolClose, decodeLaunchProof, decodePackAuthority, inspectCandidateArchive, installedNegativeLocals, parseInstalledEmission, performCleanupStep, reconcileTemplateInventory, recordCapturedCommandChildren, restoreInstalledNegativeSource, throwInstalledFailures, validateLaneRequest, verifyInstalledCompilerPins, verifyInstalledEmission } from './support/installed-consumer.js';\n import type { CaseId, CaseResult, CaseResultFor, CleanupPorts, CommandEvidence, CompilerCheck, Diagnostic, ExecutionControl, G3TupleId, G5LaneGate, HttpFacts, InstalledEmissionProof, InstallScope, LaneReport, LaunchObservation, NegativeChecks, Observation, PackAuthority, Presence, ProcessObservation, RuntimeReport } from './support/installed-consumer.js';\n import { assertInstalledCase, assertInstalledReport, checkRetainedEmissions } from './installed-consumer.integration.js';\n \n@@ -845,7 +846,7 @@\n         : id === 'BUILD' ? ['node', 'fixture-data-only', '--listFiles', '--listEmittedFiles']\n           : ['TYPES', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED'].includes(id) ? ['node', 'fixture-data-only', '--noEmit', '--listFiles'] : ['node', 'fixture-data-only'],\n       cwdLabel: laneId === 'library' ? 'root' : laneId, startedAt: observationData('2026-11-05T00:00:00.000Z'), endedAt: observationData('2026-11-05T00:00:01.000Z'), process: processData(pid, exit),\n-      signalDelivery: caseId === 'K-CANCEL' ? observationData({ signal: 'SIGTERM' as const, delivered: true, targetPid: pid, afterSpawn: true }) : fixtureNotApplicable,\n+      signalDelivery: caseId === 'K-CANCEL' ? observationData({ signal: 'SIGINT' as const, delivered: true, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: 'postgres-startup' as const }) : fixtureNotApplicable,\n       sanitizedOutputSha256: observationData(hash(`synthetic-command-${ordinal}`)),\n     };\n     commands.push(command); return command;\n@@ -904,7 +905,7 @@\n       const unknown = caseId === 'K-UNSUPPORTED' || caseId === 'K-CONTEXT-V2-UNKNOWN';\n       const status = caseId === 'K-DRIFT' ? 'findings' : caseId === 'K-USAGE' ? 'usage-error' : caseId === 'K-WRONG-PASSWORD' ? 'execution-error' : unknown ? 'unsupported' : caseId === 'K-CANCEL' ? 'cancelled' : 'conformant';\n       const findings = caseId === 'K-DRIFT' ? ['CATALOG_DRIFT'] : caseId === 'K-USAGE' ? ['ARGV_INVALID'] : caseId === 'K-WRONG-PASSWORD' ? ['EXECUTION_FAILED'] : unknown ? ['SURFACE_UNSUPPORTED'] : caseId === 'K-CANCEL' ? ['CANCELLED'] : [];\n-      const checks = caseId === 'K-INVENTORY' ? ['inventory-v1'] : caseId === 'K-INVENTORY-V2' ? ['inventory-v2'] : caseId === 'K-BASELINE' || caseId === 'K-CONTEXT-V2' ? ['catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'] : [];\n+      const checks = caseId === 'K-INVENTORY' ? ['inventory-v1'] : caseId === 'K-INVENTORY-V2' ? ['inventory-v2'] : caseId === 'K-BASELINE' || caseId === 'K-CONTEXT-V2' ? [v2 ? 'inventory-v2' : 'inventory-v1', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'] : [];\n       const name = caseId === 'K-INVENTORY' || caseId === 'K-INVENTORY-V2' ? 'inventory' : 'doctor';\n       cliResults.push(checkedCaseData({ caseId, outcome: 'PASS', observations: observationData({ command: name, process: command.process, jsonParsed: true, jsonSchemaVersion: observationData(v2 ? 2 : 1), reportCommand: observationData(name), reportStatus: observationData(status), findings, findingCount: observationData(findings.length), checksExecuted: checks, scope: observationData({ schemas: caseId === 'K-USAGE' ? 0 : 1, tables: caseId === 'K-USAGE' ? 0 : v2 ? 5 : 2 }), helpTextMatched: fixtureNotApplicable, redaction: { checked: true, leakDetected: false } }) }));\n     }\n@@ -1773,3 +1774,102 @@\n     rejects(() => copyConsumerTemplate(workspace, 'nest-esm', join(workspace, 'must-not-copy'), join(workspace, 'data.tgz')));\n   });\n });\n+\n+// CLI readiness data/ports only; all framing and signal decisions use real helpers.\n+function cliStartupData(): Buffer {\n+  const fields = ['user', 'fixture_app', 'database', 'fixture', 'application_name', 'rls-drizzle-doctor',\n+    'replication', 'false', 'statement_timeout', '5000', 'lock_timeout', '2000',\n+    'idle_in_transaction_session_timeout', '5000', 'options', '-c default_transaction_read_only=on -c client_encoding=UTF8', 'client_encoding', 'UTF8'];\n+  const body = Buffer.from(fields.join('\\0') + '\\0\\0'), header = Buffer.alloc(8);\n+  header.writeUInt32BE(body.length + 8, 0); header.writeUInt32BE(196608, 4); return Buffer.concat([header, body]);\n+}\n+function cliWitnessConnection(port: number) {\n+  const socket = createConnection({ host: '127.0.0.1', port });\n+  const closed = new Promise<void>(resolve => { socket.once('close', () => resolve()); });\n+  socket.on('error', () => {});\n+  const connected = new Promise<void>((resolve, reject) => {\n+    const failed = () => reject(new Error('T014_OWNED_TCP_CONNECT_FAILED'));\n+    socket.once('error', failed); socket.once('connect', () => { socket.removeListener('error', failed); resolve(); });\n+  });\n+  void connected.catch(() => {}); return { socket, closed, connected };\n+}\n+test('CLI readiness: bounded real parser accepts fragmented canonical startup only, never SSL/extra/invalid/overflow', () => {\n+  const frame = cliStartupData(), parse = createCliStartupParser();\n+  for (let i = 0; i < frame.length; i++) check(parse(frame.subarray(i, i + 1)) === (i === frame.length - 1));\n+  rejects(() => parse(frame));\n+  const wrongProtocol = Buffer.from(frame); wrongProtocol.writeUInt32BE(80877103, 4);\n+  const wrongUser = Buffer.from(frame); wrongUser[13] = 88;\n+  const oversized = Buffer.alloc(4); oversized.writeUInt32BE(1025);\n+  for (const invalid of [wrongProtocol, wrongUser, oversized, Buffer.alloc(1025), Buffer.concat([frame, Buffer.from([0])])]) rejects(() => createCliStartupParser()(invalid));\n+  check(!createCliStartupParser()(frame.subarray(0, -1)));\n+});\n+test('CLI readiness: real inert loopback witness gates a single PID after a complete frame and closes owned sockets/listener', async () => {\n+  const witness = await createCliCancelWitness(), connection = cliWitnessConnection(witness.port), calls: number[] = [];\n+  const gate = createCliInterruptGate(witness, pid => { calls.push(pid); return true; }); gate.spawn(41001);\n+  try {\n+    await connection.connected;\n+    const frame = cliStartupData(); connection.socket.write(frame.subarray(0, 7));\n+    check(calls.length === 0 && gate.delivery().kind === 'not-observed');\n+    connection.socket.write(frame.subarray(7)); await witness.ready;\n+    check(await gate.done === 'delivered');\n+    const delivery = gate.delivery(); check(delivery.kind === 'observed' && delivery.value.afterReadiness && delivery.value.afterSpawn\n+      && delivery.value.readinessKind === 'postgres-startup' && delivery.value.targetPid === 41001 && delivery.value.delivered);\n+    gate.spawn(41002); check(calls.length === 1 && calls[0] === 41001);\n+  } finally {\n+    gate.stop(); const closing = witness.close(); connection.socket.destroy(); await Promise.all([closing, connection.closed]);\n+  }\n+  const refused = cliWitnessConnection(witness.port); await assert.rejects(refused.connected); await refused.closed;\n+});\n+test('CLI readiness: invalid/overflow/multiple connections fail closed with no signal and cleanup all owned endpoints', async () => {\n+  for (const mode of ['invalid', 'overflow', 'multiple'] as const) {\n+    const witness = await createCliCancelWitness(), connections = [cliWitnessConnection(witness.port)], calls: number[] = [];\n+    const gate = createCliInterruptGate(witness, pid => { calls.push(pid); return true; }); gate.spawn(41003);\n+    try {\n+      const first = connections[0]; if (!first) throw new Error('T014_TCP_DATA_INVALID'); await first.connected;\n+      if (mode === 'multiple') { const other = cliWitnessConnection(witness.port); connections.push(other); await other.connected.catch(() => {}); }\n+      else first.socket.write(mode === 'overflow' ? Buffer.alloc(1025) : Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));\n+      await assert.rejects(witness.ready); check(await gate.done === 'failed'); check(calls.length === 0 && gate.delivery().kind === 'not-observed');\n+    } finally {\n+      gate.stop(); const closing = assert.rejects(witness.close()); for (const item of connections) item.socket.destroy();\n+      await Promise.all([closing, ...connections.map(item => item.closed)]);\n+    }\n+  }\n+});\n+test('CLI readiness: real interrupt gate never sends eagerly, after exit/abort/deadline, or to a second PID', async () => {\n+  for (const stop of ['exit', 'abort', 'deadline'] as const) {\n+    let ready: () => void = () => {}; const pending = new Promise<void>(resolve => { ready = resolve; });\n+    const calls: number[] = [], gate = createCliInterruptGate({ kind: 'postgres-startup', ready: pending }, pid => { calls.push(pid); return true; });\n+    gate.spawn(41004); check(calls.length === 0); gate.stop(); ready(); await pending;\n+    check(await gate.done === 'closed' && calls.length === 0 && gate.delivery().kind === 'not-observed'); void stop;\n+  }\n+  let ready: () => void = () => {}; const pending = new Promise<void>(resolve => { ready = resolve; });\n+  const calls: number[] = [], gate = createCliInterruptGate({ kind: 'postgres-startup', ready: pending }, pid => { calls.push(pid); return true; });\n+  gate.spawn(41005); gate.spawn(41006); ready(); check(await gate.done === 'failed' && calls.length === 0);\n+});\n+test('CLI report oracles: cancel requires explicit readiness and matching PID; doctor requires exact inventory plus four catalog checks', () => {\n+  const { report, packAuthority } = fullReportFixture(); admits(() => assertInstalledReport(report, packAuthority));\n+  const cancel = report.commands.find(command => command.caseId === 'K-CANCEL');\n+  if (!cancel || cancel.signalDelivery.kind !== 'observed') throw new Error('T014_CANCEL_DATA_INVALID');\n+  const delivery = cancel.signalDelivery.value, { afterReadiness: _omit, ...withoutReadiness } = delivery; void _omit;\n+  for (const value of [withoutReadiness, { ...delivery, afterReadiness: false }, { ...delivery, readinessKind: 'spawn' },\n+    { ...delivery, afterSpawn: false }, { ...delivery, delivered: false }, { ...delivery, targetPid: delivery.targetPid + 1 }, { ...delivery, signal: 'SIGTERM' }]) {\n+    rejects(() => assertInstalledReport({ ...report, commands: report.commands.map(command => command === cancel ? { ...command, signalDelivery: { kind: 'observed', value } } : command) }, packAuthority));\n+  }\n+  rejects(() => assertInstalledReport({ ...report, commands: report.commands.map(command => command === cancel ? { ...command, signalDelivery: fixtureNotApplicable } : command) }, packAuthority));\n+  const lane = report.lanes.find(lane => lane.id === 'cli'); if (!lane) throw new Error('T014_CLI_DATA_INVALID');\n+  for (const id of ['K-BASELINE', 'K-CONTEXT-V2'] as const) {\n+    const result = lane.caseResults.find(result => result.caseId === id);\n+    if (!result || result.caseId !== id || result.observations.kind !== 'observed') throw new Error('T014_CLI_DATA_INVALID');\n+    const facts = result.observations.value;\n+    for (const checksExecuted of [facts.checksExecuted.slice(1), [...facts.checksExecuted, facts.checksExecuted[0]],\n+      [...facts.checksExecuted, 'extra'], [id === 'K-BASELINE' ? 'inventory-v2' : 'inventory-v1', ...facts.checksExecuted.slice(1)]]) {\n+      rejects(() => assertInstalledCase({ ...result, observations: observationData({ ...facts, checksExecuted }) }));\n+    }\n+  }\n+  const drift = lane.caseResults.find(result => result.caseId === 'K-DRIFT');\n+  if (!drift || drift.caseId !== 'K-DRIFT' || drift.observations.kind !== 'observed' || drift.observations.value.process.kind !== 'started') throw new Error('T014_CLI_DATA_INVALID');\n+  const facts = drift.observations.value;\n+  rejects(() => assertInstalledCase({ ...drift, observations: observationData({ ...facts, process: { ...facts.process, nativeExit: 4 } }) }));\n+  rejects(() => assertInstalledCase({ ...drift, observations: observationData({ ...facts, reportStatus: observationData('unsupported') }) }));\n+  rejects(() => assertInstalledCase({ ...drift, observations: observationData({ ...facts, process: { ...facts.process, nativeExit: 4 }, reportStatus: observationData('unsupported'), findings: ['SURFACE_UNSUPPORTED'] }) }));\n+});\n",
+        "diffSha256": "5b9ad0e5dca49092e2ddc381d31af81a2e675871856f09fabdf26a6b85f09130"
+      }
+    ],
+    "priorCF0fReviewReused": true,
+    "priorNewGroupsPassed": 5,
+    "acceptedScoped": true,
+    "noPublicApiChange": true
+  },
+  "freezeBefore": {
+    "sourcePairs": [
+      [
+        "docs/implementation/evidence/014-mysql2-consumer-template-amendments.json",
+        "b30e644d0dafd9f4f197e872434e76fafaf98dbbccf2d6b1e6320ea5b1df7400"
+      ],
+      [
+        "examples/nest-http/package.json",
+        "80400bb070c008fcceafa8f0bc2e17686bb3058c4acddea8011768dfd01559a0"
+      ],
+      [
+        "fixtures/consumers/nest-esm/package.json",
+        "f0a9a69d2eaa7412b1f4171b2fbf4538bd02e0fa6603ec89c346f80fe0fdfdc6"
+      ],
+      [
+        "fixtures/consumers/nest-esm/src/contracts.types.ts",
+        "6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef"
+      ],
+      [
+        "package-lock.json",
+        "ced76dac9368d030dd8d4e58924743a26047130667516ce59191b8a688a9111f"
+      ],
+      [
+        "packages/tenancy/package.json",
+        "e9edbf8de28e0540b3d366b1f117385163e6406d921c9e25eb221d3b90a6c316"
+      ],
+      [
+        "packages/tenancy/scripts/checked-tooling.test.mjs",
+        "aad9c8776c8f21418f0c80ca67a0c185e3fcc093e44b8a694be59c7c8433ae70"
+      ],
+      [
+        "packages/tenancy/scripts/compile-checked.mjs",
+        "cf62f97a2bfbf29330516fa501b68bd64d5b4f35ee921a7c19ea583f0d45d4dd"
+      ],
+      [
+        "packages/tenancy/scripts/run-consumer.mjs",
+        "7e1a5ee3b1ac794bedda1032be5cf70eb9c39d14c8f896a5a343669fedb516c6"
+      ],
+      [
+        "packages/tenancy/scripts/runner-signals.test.mjs",
+        "1264fa336445d3f3262e0b49552907f078e101fcdba421deb412aefc0e885d2c"
+      ],
+      [
+        "packages/tenancy/scripts/type-diagnostics.mjs",
+        "b7f4f9f17f1ed0163a8f53fdf0e2cc3d0cab267c84c9c09c3afdb543d38f0477"
+      ],
+      [
+        "packages/tenancy/tests/installed-consumer.integration.ts",
+        "56c01f5150d95e4f484a7496a6101261de1301617f5fd5eafcc57753b14ad8f1"
+      ],
+      [
+        "packages/tenancy/tests/package-content.test.ts",
+        "c3f5abae9a86207ca46bd6ae0336daaa934bd19cd49532cf763590f096f93f59"
+      ],
+      [
+        "packages/tenancy/tests/support/installed-consumer.ts",
+        "9f03d71405c7a17eb9a35650db341f1193a71964b6b27ddd787898e136dc7b01"
+      ],
+      [
+        "packages/tenancy/tests/type-diagnostics.test.ts",
+        "470753966165dd2b3bca0439a7daf2410cfd3119758b5d670e18a88340c358a6"
+      ]
+    ],
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3"
+  },
+  "physicalFreezePolicy": {
+    "newGlobalScan": false,
+    "historicalReviewReused": "ee8490741a72458cb3bca7b19004d39be594700ff129e5a8aa512603b7476246",
+    "currentFullInputAuthority": "Only fresh original009 preparation/build/verifyReceipt; previous receipt is never admitted"
+  },
+  "templatesBefore": {
+    "fixtures/consumers/nest-esm/package.json": "f0a9a69d2eaa7412b1f4171b2fbf4538bd02e0fa6603ec89c346f80fe0fdfdc6",
+    "fixtures/consumers/nest-esm/tsconfig.json": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17",
+    "fixtures/consumers/nest-esm/src/main.ts": "41a26898c45f44183828d931e2b93bf0efe8771ebd32e636683ff05191461fa0",
+    "fixtures/consumers/nest-esm/src/contracts.types.ts": "6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef",
+    "fixtures/consumers/core-only/package.json": "fab67d8ef62c86276d829ca7d643c7530ff0325524dbaf4d4e1b582bcf6ba0c8",
+    "fixtures/consumers/core-only/tsconfig.json": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17",
+    "fixtures/consumers/core-only/src/main.ts": "b8800d6a469ab478db201fb0572dd5e83106002623b6861d930703f5b84f010d",
+    "examples/nest-http/README.md": "c5456ddc961df89cb1c64b847d8ea846ba328506e77caf203391f4608b5f5d3a",
+    "examples/nest-http/package.json": "80400bb070c008fcceafa8f0bc2e17686bb3058c4acddea8011768dfd01559a0",
+    "examples/nest-http/tsconfig.json": "b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17",
+    "examples/nest-http/src/main.ts": "8a5ea1d708057bd19b9f04284a2d2974f2adcae99929b2d551fe3156402d5372"
+  },
+  "packageIdentityBefore": {
+    "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy",
+    "realpath": "/Users/satanare/dev/rls-drizzle/packages/tenancy",
+    "dev": 16777233,
+    "ino": 108840661,
+    "symlink": false
+  },
+  "receiptBefore": {
+    "exists": false
+  },
+  "approvedUnitNamesBefore": [],
+  "focalEntrypoint": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal.mjs",
+    "sha256": "ad25358223b0dba1480b21d961ca0196a64c15458ca4806dbc6393cc815dd699",
+    "bytes": 6793,
+    "dev": 16777233,
+    "ino": 110517443,
+    "regularFile": true,
+    "symlink": false
+  },
+  "focalReuse": {
+    "originalRunner": {
+      "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy/scripts/run-tests.mjs",
+      "sha256": "59e5d50aed02a6fc2b9c59dab23d562283c108a10f550f5f12bcc0776ebd33b9",
+      "bytes": 10892,
+      "dev": 16777233,
+      "ino": 110260673,
+      "regularFile": true,
+      "symlink": false
+    },
+    "supervisorImported": true,
+    "leaseVerifyImported": true,
+    "originalCancellationRevokerRunBody": true,
+    "onlyDiscoveryAndFreshOwnershipAssertionDiffer": true
+  },
+  "environment": {
+    "allowlist": {
+      "PATH": "/Users/satanare/.nvm/versions/node/v26.13.0/bin:/usr/bin:/bin",
+      "LANG": "en_US.UTF-8",
+      "TZ": "UTC",
+      "HOME": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4/home",
+      "TMPDIR": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4/runtime-tmp",
+      "NPM_CONFIG_USERCONFIG": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4/user.npmrc",
+      "NPM_CONFIG_GLOBALCONFIG": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4/global.npmrc",
+      "NPM_CONFIG_CACHE": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4/cache",
+      "NPM_CONFIG_UPDATE_NOTIFIER": "false"
+    },
+    "node": "/Users/satanare/.nvm/versions/node/v26.13.0/bin/node",
+    "npm": "/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm",
+    "noInheritedEnvironment": true
+  },
+  "cleanup": {
+    "ownedTmp": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4",
+    "dev": 16777233,
+    "ino": 110517444,
+    "status": "COLLECTOR_TMP_REMOVED",
+    "ownedGroupSignals": [],
+    "npmDebugLogs": [
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_348Z-debug-0.log",
+        "sha256": "7c6f55a5cff89787897de35a6c792df536d745019e99d5fe9998cd9887e55c57",
+        "bytes": 1153,
+        "dev": 16777233,
+        "ino": 110582425,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_443Z-debug-0.log",
+        "sha256": "c9f2b326b0d49a8045f9fc745ee2ac2ebb4a56add6aa37b6da45e2fabba65e0e",
+        "bytes": 1186,
+        "dev": 16777233,
+        "ino": 110582426,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_623Z-debug-0.log",
+        "sha256": "18bdc2a4c4b6db2997609258501b9bd2669efcf007cf4e4c374ad77d76b83d85",
+        "bytes": 1170,
+        "dev": 16777233,
+        "ino": 110582427,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_712Z-debug-0.log",
+        "sha256": "7b53db6bad9f127503696ba964f23ffa82afc25be34b4a3860b4b6eda753e2f8",
+        "bytes": 2962,
+        "dev": 16777233,
+        "ino": 110582428,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_47_766Z-debug-0.log",
+        "sha256": "50a405aaca50403393bf26da8b91c23d7cdf8079b86fe92fce119579ab8b881f",
+        "bytes": 1143,
+        "dev": 16777233,
+        "ino": 110582429,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_47_855Z-debug-0.log",
+        "sha256": "0a9016bf940ba178d72cdb5cb0dec02eab9886c9b5a2d69275c94ddfeeba08e6",
+        "bytes": 1186,
+        "dev": 16777233,
+        "ino": 110582430,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_45_921Z-debug-0.log",
+        "sha256": "da38357481cce2294ed195e59888deb9e44c7423d5436763cf61a9b8b5d66cd3",
+        "bytes": 1155,
+        "dev": 16777233,
+        "ino": 110582431,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_46_019Z-debug-0.log",
+        "sha256": "39f045e0e81fdd57affc12f13134b7682109b567e576ed5a87a30cf70f4a2154",
+        "bytes": 1188,
+        "dev": 16777233,
+        "ino": 110582432,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_53_419Z-debug-0.log",
+        "sha256": "9dba272677f985647311e4bfe8c115cb2b0fc52567d66df39cd023d7aaeb3d64",
+        "bytes": 1204,
+        "dev": 16777233,
+        "ino": 110582433,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_09_46_506Z-debug-0.log",
+        "sha256": "25dbbacc8e97eb1a4a4753d97662af666291d8ec8ea0310a5572b225c8668e2e",
+        "bytes": 1491,
+        "dev": 16777233,
+        "ino": 110582434,
+        "regularFile": true,
+        "symlink": false
+      }
+    ],
+    "runtimeTmpTopLevelBeforeRemoval": [
+      "node-compile-cache"
+    ],
+    "temporaryFileInventoryDigest": "37ccdf3b1c59b1a6bd7ddfbb18aee690243fe1e42366bb2a216fcbeb6685ca33",
+    "rawArchivedBeforeRemoval": true,
+    "collectorTmpAbsent": true,
+    "verifiedAtUtc": "2026-11-06T08:11:55.190025+00:00"
+  },
+  "focal009": {
+    "last": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal009-last.json",
+      "sha256": "68dd7e65c51deb84b02c2dcbd0319d3c451ad55c2c5e372c3e064709dd8a05a0",
+      "bytes": 2670801,
+      "dev": 16777233,
+      "ino": 110517737,
+      "regularFile": true,
+      "symlink": false
+    },
+    "receipt": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-focal009-receipt.json",
+      "sha256": "719e87b5938233f406599c3be7b643c357332ab49af6d1426b6e57714ba1d73a",
+      "bytes": 1635248,
+      "dev": 16777233,
+      "ino": 110517738,
+      "regularFile": true,
+      "symlink": false
+    }
+  },
+  "freezeAfterFocalPrepare": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "focal009Admission": {
+    "phases": [
+      {
+        "phase": "focal009-full",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1225,
+        "localSourceCount": 72
+      },
+      {
+        "phase": "focal009-checked",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1220,
+        "localSourceCount": 67
+      },
+      {
+        "phase": "focal009-emitted",
+        "nativeExit": 2,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1220,
+        "localSourceCount": 67
+      }
+    ],
+    "negativeControls16": true,
+    "outputCount": 67,
+    "token": "88dc4521-e055-4dc2-9a22-eb4665bb0766",
+    "notTscPass": true,
+    "notIntegralG3Pass": true
+  },
+  "focalReceiptBeforeRuntime": {
+    "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy/.checked-test-receipt.json",
+    "sha256": "719e87b5938233f406599c3be7b643c357332ab49af6d1426b6e57714ba1d73a",
+    "bytes": 1635248,
+    "dev": 16777233,
+    "ino": 110517731,
+    "regularFile": true,
+    "symlink": false,
+    "exists": true,
+    "token": "88dc4521-e055-4dc2-9a22-eb4665bb0766",
+    "admission": "WAIVER_APPLIED",
+    "inputsDigest": "23ac82958b69798dee8435bcd38eec20af51726e53fdb7fb1ae8776dfa381fb9",
+    "filesDigest": "98c9bc0197b6a6b7832e7495b87f7df20d10f15e159ea6f2975f0547a10a4e30",
+    "inputCount": 10093,
+    "outputCount": 67,
+    "fullCompilerExitCode": 1,
+    "compilerExitCode": 1,
+    "emitterExitCode": 2,
+    "compilerIdentity": "a82f731365ad69d5c4c15f5e18fba4584bf3b7b839960172a76c3462b5114bf2",
+    "diagnosticsDigest": "728916aa8367821cd8045c149a467b23bd86e2712516c8783c66f6238ca4a450"
+  },
+  "focalSummary": {
+    "tests": 69,
+    "suites": 0,
+    "pass": 69,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 4241.263542
+  },
+  "focalReceiptAfterRuntime": {
+    "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy/.checked-test-receipt.json",
+    "sha256": "719e87b5938233f406599c3be7b643c357332ab49af6d1426b6e57714ba1d73a",
+    "bytes": 1635248,
+    "dev": 16777233,
+    "ino": 110517731,
+    "regularFile": true,
+    "symlink": false,
+    "exists": true,
+    "token": "88dc4521-e055-4dc2-9a22-eb4665bb0766",
+    "admission": "WAIVER_APPLIED",
+    "inputsDigest": "23ac82958b69798dee8435bcd38eec20af51726e53fdb7fb1ae8776dfa381fb9",
+    "filesDigest": "98c9bc0197b6a6b7832e7495b87f7df20d10f15e159ea6f2975f0547a10a4e30",
+    "inputCount": 10093,
+    "outputCount": 67,
+    "fullCompilerExitCode": 1,
+    "compilerExitCode": 1,
+    "emitterExitCode": 2,
+    "compilerIdentity": "a82f731365ad69d5c4c15f5e18fba4584bf3b7b839960172a76c3462b5114bf2",
+    "diagnosticsDigest": "728916aa8367821cd8045c149a467b23bd86e2712516c8783c66f6238ca4a450"
+  },
+  "freezeAfterFocal": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "fixtureFinding": "ADR0010_FOCAL_ONLY_NOT_GLOBAL_PASS",
+  "nativeTypecheckFile": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-native-typecheck.json",
+    "sha256": "d9943abb957192c8cd4ff754f71fabc1ba8018f85ca8cd88099717d8f95f084f",
+    "bytes": 1877804,
+    "dev": 16777233,
+    "ino": 110518656,
+    "regularFile": true,
+    "symlink": false
+  },
+  "nativeTypecheckSummary": {
+    "phase": "native",
+    "nativeExit": 1,
+    "exact4": true,
+    "strictFlagsPreserved": true,
+    "graphEntries": 1225,
+    "localSourceCount": 72
+  },
+  "test009": {
+    "last": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-test009-last.json",
+      "sha256": "dd5f5b7f7638d4a9fa8b76833eb0db836da026014c9be266ddd07254c02d4712",
+      "bytes": 2670801,
+      "dev": 16777233,
+      "ino": 110520975,
+      "regularFile": true,
+      "symlink": false
+    },
+    "receipt": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-test009-receipt.json",
+      "sha256": "dbad76f5952aea597e7ebebd1e33114c69d16bf801f3d04f5983a27fb19e669d",
+      "bytes": 1635248,
+      "dev": 16777233,
+      "ino": 110520976,
+      "regularFile": true,
+      "symlink": false
+    }
+  },
+  "freezeAfterGates": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "fullSummary": {
+    "tests": 988,
+    "suites": 0,
+    "pass": 988,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 50128.660292
+  },
+  "test009Admission": {
+    "phases": [
+      {
+        "phase": "test009-full",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1225,
+        "localSourceCount": 72
+      },
+      {
+        "phase": "test009-checked",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1220,
+        "localSourceCount": 67
+      },
+      {
+        "phase": "test009-emitted",
+        "nativeExit": 2,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1220,
+        "localSourceCount": 67
+      }
+    ],
+    "negativeControls16": true,
+    "outputCount": 67,
+    "token": "cc4912f0-132f-4dc3-9d57-30701735980b",
+    "notTscPass": true,
+    "notIntegralG3Pass": true
+  },
+  "gateAdmission": {
+    "exact4OnlyNative1": true,
+    "tscPass": false,
+    "integralG3Pass": false,
+    "criticalPathAdmitted": true
+  },
+  "build009": {
+    "last": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build009-last.json",
+      "sha256": "865bd730d85e8aefd0408d7b1ac6c6f719b99fba69e882f43471f6e23974c9a3",
+      "bytes": 2592952,
+      "dev": 16777233,
+      "ino": 110521154,
+      "regularFile": true,
+      "symlink": false
+    },
+    "receipt": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-build009-receipt.json",
+      "sha256": "c5beaafeb43936f9cb0ca2894bb096845c66daa805c34084221d92a9017b3628",
+      "bytes": 1633817,
+      "dev": 16777233,
+      "ino": 110521155,
+      "regularFile": true,
+      "symlink": false
+    }
+  },
+  "freezeAfterBuild": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "build009Admission": {
+    "phases": [
+      {
+        "phase": "build009-full",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1225,
+        "localSourceCount": 72
+      },
+      {
+        "phase": "build009-checked",
+        "nativeExit": 1,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1049,
+        "localSourceCount": 29
+      },
+      {
+        "phase": "build009-emitted",
+        "nativeExit": 2,
+        "exact4": true,
+        "strictFlagsPreserved": true,
+        "graphEntries": 1049,
+        "localSourceCount": 29
+      }
+    ],
+    "negativeControls16": true,
+    "outputCount": 58,
+    "token": "3113b716-bc9f-4059-a1e1-4cb88f9d4d4f",
+    "notTscPass": true,
+    "notIntegralG3Pass": true
+  },
+  "buildFreshVerification": {
+    "token": "3113b716-bc9f-4059-a1e1-4cb88f9d4d4f",
+    "files": 58,
+    "admission": "WAIVER_APPLIED"
+  },
+  "consumerResources": [
+    {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr",
+      "dev": 16777233,
+      "ino": 110521197,
+      "symlink": false,
+      "retained": [
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0-observation.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0-observation.json",
+            "sha256": "45b5d621ccbe3bb95aaf9b919714b08db91619cddf05a079cc43dee469f155fb",
+            "bytes": 1030,
+            "dev": 16777233,
+            "ino": 110558709,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+            "sha256": "4fb1976fe81ce284db4d4742ec57e8d59c294ccd4ca5184648488b88162de72a",
+            "bytes": 522,
+            "dev": 16777233,
+            "ino": 110558710,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e-observation.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e-observation.json",
+            "sha256": "bb6e04b47e6b417a4e94d36c372009d96aaa24933707fa7259dd766254aff08a",
+            "bytes": 1032,
+            "dev": 16777233,
+            "ino": 110558711,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+            "sha256": "3acc3e7266bd726e56338c35660f470314e2bc137c8fbb653e231d796097670e",
+            "bytes": 522,
+            "dev": 16777233,
+            "ino": 110558712,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2-observation.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2-observation.json",
+            "sha256": "84094b10d789ce347f414cc5ec3756b67bc6e5a8a2ec57685055a7648f3a727e",
+            "bytes": 1029,
+            "dev": 16777233,
+            "ino": 110558713,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/audit-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+            "sha256": "cc6fab571e457cbcbd95db8929e16b0a66ecf25ed153f4d5156976c9189e41a5",
+            "bytes": 522,
+            "dev": 16777233,
+            "ino": 110558714,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/candidate-authority.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-candidate-authority.json",
+            "sha256": "416f39d804e21af89cca77eaf92f1f06f8cad1e7832063f497ad92af4804db1a",
+            "bytes": 20984,
+            "dev": 16777233,
+            "ino": 110558715,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/candidate-identity.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-candidate-identity.json",
+            "sha256": "ad10a59063bd4facd53dd7292b90e22f3bbcce349ed37550077b3f1a1ff5b057",
+            "bytes": 9290,
+            "dev": 16777233,
+            "ino": 110558716,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-1-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-1-drain.json",
+            "sha256": "3c9a6e1b12c05d555a3640696739f5c804a0f15b109093f5e88eb27c5d0d9026",
+            "bytes": 747,
+            "dev": 16777233,
+            "ino": 110558717,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-10-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-10-drain.json",
+            "sha256": "f45653c5730058f5eccf1fa466035a8dc9ba361edb52e4f9aee62a8fa839f37d",
+            "bytes": 756,
+            "dev": 16777233,
+            "ino": 110558718,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-11-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-11-drain.json",
+            "sha256": "e3c98d88be4db144866235cb3e794b08bdc5134931a6bee6a08f299f7a130590",
+            "bytes": 752,
+            "dev": 16777233,
+            "ino": 110558719,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-12-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-12-drain.json",
+            "sha256": "32a1d97ea6e59e48abd18e94ca4beeb2ff4670c9c8356b6fe5ef6be4f893f6b6",
+            "bytes": 747,
+            "dev": 16777233,
+            "ino": 110558720,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-13-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-13-drain.json",
+            "sha256": "0c2689c5d2af8786d3bc098dfa259da39ee6a080938484f765eccdb343b6e3b9",
+            "bytes": 751,
+            "dev": 16777233,
+            "ino": 110558721,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-14-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-14-drain.json",
+            "sha256": "6beffa21e464dc01258bdc0b69cf00b856523f9799b6639f9439cab4f43929f1",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558722,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-15-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-15-drain.json",
+            "sha256": "6db3535f3114b0e6f9bfc87dcac34859523a028c043b9323bf1fca011cb98ace",
+            "bytes": 761,
+            "dev": 16777233,
+            "ino": 110558723,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-16-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-16-drain.json",
+            "sha256": "e16970f89508ccc67ff2c0708ab8dcfaa66e1e49b0e6f155c389b31c7bdeb10b",
+            "bytes": 762,
+            "dev": 16777233,
+            "ino": 110558724,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-17-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-17-drain.json",
+            "sha256": "ce55495faaab56e452b3e597dfa373e74c21daddaa65ecf328c2c11435a47985",
+            "bytes": 769,
+            "dev": 16777233,
+            "ino": 110558725,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-18-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-18-drain.json",
+            "sha256": "9b88fb21910f09b7128d5ac9a2a4918fcd7a135acc33969dd0d2704110ff4c49",
+            "bytes": 770,
+            "dev": 16777233,
+            "ino": 110558726,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-19-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-19-drain.json",
+            "sha256": "540b11a630626e4be3a90d12f5d8e1f5becd8f7eda3f3a0ff15fe8e113ba0949",
+            "bytes": 751,
+            "dev": 16777233,
+            "ino": 110558727,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-2-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-2-drain.json",
+            "sha256": "d8b0bd911af08dd08c808f409bb987e96077598b16c122ad4b7c342027e2d99e",
+            "bytes": 748,
+            "dev": 16777233,
+            "ino": 110558728,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-20-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-20-drain.json",
+            "sha256": "af708005a55254bee9398468d101156c91b67f334b4b0d407fbe2f6b0927703d",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558729,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-21-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-21-drain.json",
+            "sha256": "24e0db1379767fac46c72b1d9e01413a2a2d2c56d0e05df2ad64d916b074e215",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558730,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-23-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-23-drain.json",
+            "sha256": "da16fb2270439e97b2666666fd389a41517b6056f5f47de40ab0b236a5620413",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558731,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-24-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-24-drain.json",
+            "sha256": "e0a2b2ff2ad27159c9072eab7e9c42dcd9950f6dbc3b9e50582f4262fa21e718",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558732,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-25-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-25-drain.json",
+            "sha256": "6b58811c439696cb4a12557d15aff8e568b219735169aac057d71909d7e3e08f",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558733,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-26-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-26-drain.json",
+            "sha256": "4b5ad3dbc056bf3b319947998935616b7b7949fcb1024c633ab9bd610544978a",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558734,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-27-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-27-drain.json",
+            "sha256": "885b8802ae819fb74ceb07b0bc7116d2435364bf9ebee4cec8d3a4bc5759ff2c",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558735,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-28-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-28-drain.json",
+            "sha256": "5c3cfd52fc0f794678f48825bcff2010d886750ee17557e09f53989bb5eaab4c",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558736,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-29-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-29-drain.json",
+            "sha256": "34db479bb0b0960e9943a3b847cf8426e95895119af8aee59ac297a0707e1f10",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558737,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-3-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-3-drain.json",
+            "sha256": "bc4c959972fed4f946044acab26c9bc0b4ac9daed3bfb45192c49e911a864f73",
+            "bytes": 752,
+            "dev": 16777233,
+            "ino": 110558738,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-30-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-30-drain.json",
+            "sha256": "c242eebcc070843b82e44ad7389a1ba10d22b6a9ce2d6022dc0d618d9fb67807",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558739,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-31-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-31-drain.json",
+            "sha256": "f50cfa89cc528c4df61049820ff78d0957634fcedb7aa43cbfcdc2631b68ba03",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558740,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-32-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-32-drain.json",
+            "sha256": "516051b3d0660f7017590da3350f50115c4ff93d9bc9c1f6d097c42f42ee62f6",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558741,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-33-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-33-drain.json",
+            "sha256": "2acf90906f027e009159efbc076591ab6b02007cb9461aa5f99fb84f74716a10",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558742,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-34-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-34-drain.json",
+            "sha256": "2dcc3eccd142b7483441c94eed43d25d0593396938f5e96e694e61f38bfd5635",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110558743,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-4-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-4-drain.json",
+            "sha256": "4b10e2a1e24e559e934296f6e851dc45a96a7d0f0299519c39613975cefbf3c8",
+            "bytes": 747,
+            "dev": 16777233,
+            "ino": 110558744,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-5-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-5-drain.json",
+            "sha256": "06c06094f90a06420650ed046eda9b8f4879196040e201f7327761bbaca2a434",
+            "bytes": 751,
+            "dev": 16777233,
+            "ino": 110558745,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-6-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-6-drain.json",
+            "sha256": "ec8c6e2e2c1c3f752b9fc8a4a3eb68287a915494efc0995b8169f94e457f0edb",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558746,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-7-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-7-drain.json",
+            "sha256": "351a152a4aece27c234e05854b3d3b6ac92dda714ecd3f879be641522253fe59",
+            "bytes": 751,
+            "dev": 16777233,
+            "ino": 110558747,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-8-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-8-drain.json",
+            "sha256": "137f90f264da60c93ecee2e8655b76d21b995950da6575d3f63b6c6fb07fb645",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558748,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/command-9-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-command-9-drain.json",
+            "sha256": "fe6b2d62b8c24179f4e221ce9f04967a1d1fa8bc3eb6beb465501b6c033f2453",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110558749,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/consumer-result.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-consumer-result.json",
+            "sha256": "57a38b5ed56c0842bbf3940662b0c664bc71927a791c7288435048672c7f80ac",
+            "bytes": 115325,
+            "dev": 16777233,
+            "ino": 110558750,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/consumer-wrapper-final.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-consumer-wrapper-final.json",
+            "sha256": "083f821737ad46ccf3c9ad2c7bac4a85dbe869970de96f9b13d2ea9608de90bc",
+            "bytes": 115681,
+            "dev": 16777233,
+            "ino": 110558751,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/core-only-emission-8.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-emission-8.json",
+            "sha256": "7c4d5523ee4258cac4ab6add29ebb7d3ab174b45685ff379c47c70c2b7a86d76",
+            "bytes": 1420262,
+            "dev": 16777233,
+            "ino": 110558752,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/core-only-emit-native-8.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-emit-native-8.json",
+            "sha256": "1022abdefa635ee2063250d75ab97f492e4ad6aa9889394f9cefbc660be5d776",
+            "bytes": 13411,
+            "dev": 16777233,
+            "ino": 110558753,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/core-only-graph-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-graph-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+            "sha256": "217ce22d88a93e1b7140eb8a957ea09e68123bd70d5ada52ca3eafa5dd861a46",
+            "bytes": 43832,
+            "dev": 16777233,
+            "ino": 110558754,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/core-only-install-lock.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-install-lock.json",
+            "sha256": "bf1583359fc48c1adefe6052dd1bf4e70fb83507a471088599aa2b57c8eefa24",
+            "bytes": 29727,
+            "dev": 16777233,
+            "ino": 110558755,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/core-only-types-native-6.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-types-native-6.json",
+            "sha256": "a94dd9d87434508d08066db908e9ce6b27d85512a8aa3b9fc452769f2110bbd5",
+            "bytes": 13366,
+            "dev": 16777233,
+            "ino": 110558756,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+            "sha256": "274ceadf323fa197fdddb22f8c53850d3568a71745401f93f67f260d38f91a7c",
+            "bytes": 152133,
+            "dev": 16777233,
+            "ino": 110558757,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-emission-20.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-emission-20.json",
+            "sha256": "7b989262d36df96fb37187a5a4ccfdba13ad703b3c67edcb4e9e2acf59dcaf02",
+            "bytes": 2554189,
+            "dev": 16777233,
+            "ino": 110558758,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-emit-native-20.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-emit-native-20.json",
+            "sha256": "76590fb869d1ca24b9a4777557f4eba49c6973b337ac2c7b5bbab7772a8d5c01",
+            "bytes": 81249,
+            "dev": 16777233,
+            "ino": 110558759,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-graph-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-graph-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+            "sha256": "75ce5b7ba1f2e630b4a82679b8582a0af0e6dd1dbe75522e0a24707ded5538b6",
+            "bytes": 127455,
+            "dev": 16777233,
+            "ino": 110558760,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-install-lock.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-install-lock.json",
+            "sha256": "68b9b5ff077f920807eeb5aaee59229d0923a95cf515eb498746f4143871ac15",
+            "bytes": 86061,
+            "dev": 16777233,
+            "ino": 110558761,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-negative-native-15.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-15.json",
+            "sha256": "9ed3957d6cba8a1e0a6aa7c0951533eb2f826d592dcf690696bff937df9d6b98",
+            "bytes": 88691,
+            "dev": 16777233,
+            "ino": 110558762,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-negative-native-16.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-16.json",
+            "sha256": "5d8cc28b5a5b8fc7d6c475a45173f4d7b4899df2ed227987dff9a8e7bb1974fd",
+            "bytes": 83045,
+            "dev": 16777233,
+            "ino": 110558763,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-negative-native-17.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-17.json",
+            "sha256": "bf930ed104d517e30dc26ed7b387af9e4248e4a89b7f2f74fbe60177cad9af75",
+            "bytes": 83823,
+            "dev": 16777233,
+            "ino": 110558764,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-negative-native-18.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-18.json",
+            "sha256": "7e1e1ab61dc6c9054df30cef2e356c082e2cb393a9533c63ee879e6338ec488f",
+            "bytes": 82061,
+            "dev": 16777233,
+            "ino": 110558765,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/nest-esm-types-native-14.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-types-native-14.json",
+            "sha256": "e1f46dffca9a8f8310253bfd6cb6072f1033a46e12173aecd38c9148ae05ca37",
+            "bytes": 81148,
+            "dev": 16777233,
+            "ino": 110558766,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/npm-pack-record.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-npm-pack-record.json",
+            "sha256": "dfa6f266d3392e63f825fdb019a9e0401a816158f64f203862e50c52942d4653",
+            "bytes": 3779,
+            "dev": 16777233,
+            "ino": 110558767,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/rls-drizzle-tenancy-internal-0.0.0.tgz",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+            "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+            "bytes": 54322,
+            "dev": 16777233,
+            "ino": 110558768,
+            "regularFile": true,
+            "symlink": false
+          }
+        }
+      ],
+      "transientExists": false,
+      "ownerMarkerExists": false
+    }
+  ],
+  "freezeAfterConsumer": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "consumerFinalReportCount": 1,
+  "sameArtifactForExample": {
+    "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/rls-drizzle-tenancy-internal-0.0.0.tgz",
+    "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+    "bytes": 54322,
+    "dev": 16777233,
+    "ino": 110521228,
+    "regularFile": true,
+    "symlink": false
+  },
+  "exampleResources": [
+    {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp",
+      "dev": 16777233,
+      "ino": 110558778,
+      "symlink": false,
+      "retained": [
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/audit-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c-observation.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-audit-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c-observation.json",
+            "sha256": "0bfecd1a7ac0d84da120e0c08cf5bc05ae0c1f3a8fb88d5d8fab0d3d2b7e892c",
+            "bytes": 1031,
+            "dev": 16777233,
+            "ino": 110582393,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/audit-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-audit-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+            "sha256": "4c9612cbb0526b01926026b72973b878ec637f597ad69f1f14115adc795a886d",
+            "bytes": 522,
+            "dev": 16777233,
+            "ino": 110582394,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-1-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-1-drain.json",
+            "sha256": "b69f80bac817d8739cfdec5cb1c4f15650df5a43466f656fb3c2700d01eb786a",
+            "bytes": 750,
+            "dev": 16777233,
+            "ino": 110582395,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-10-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-10-drain.json",
+            "sha256": "8e9c78a91bd1d247c8bcd7e472b1ffd00f4633f8d975d6b22a3585589ed861fd",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582396,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-11-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-11-drain.json",
+            "sha256": "173ed2c8c0c5831bae2496a209b3d1ad30510e24e097f09a25a4f721d888ab71",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582397,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-12-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-12-drain.json",
+            "sha256": "241a6ba9346facb63fe0abc198dd10609be886e2901d36d2aab2b496251a29d9",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582398,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-13-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-13-drain.json",
+            "sha256": "fe4094ba5578c58e9da94d791d7219b703ea0faf373445aadf587e51e6bd1237",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582399,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-14-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-14-drain.json",
+            "sha256": "4728fd45b54126aa62a332985d56dc70345ffdb764bd6f6506fa8e823700c8d1",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582400,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-15-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-15-drain.json",
+            "sha256": "78078c779219b8c29e461754b839251ff030e01e4c563ca707aa3a626443fe38",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582401,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-16-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-16-drain.json",
+            "sha256": "8e8dde7f34a93a087d77b4d79eec7a2a71ef5ec9fc589c44620426e80904cbf1",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582402,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-17-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-17-drain.json",
+            "sha256": "484ecaa657d3f909c157c7c78fa03336154b43fe2ee1d0cf9ace3cb9888c17e0",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582403,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-18-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-18-drain.json",
+            "sha256": "0d69b746596b9efb4e531a7ff62de9c4d61b448fe84675c0c385255e27cba054",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582404,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-19-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-19-drain.json",
+            "sha256": "d4b582ff5ef9f64055be53e8658d6ce843c64d49ae589da6e02fdf40dd1de864",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582405,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-2-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-2-drain.json",
+            "sha256": "bfbfd4d620ee2f809b3337653b31f97d486f56a322fe58975f730a37cd2732be",
+            "bytes": 745,
+            "dev": 16777233,
+            "ino": 110582406,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-20-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-20-drain.json",
+            "sha256": "3ff7dfea8f0fa816b039dd01ae9ff39e2de1a688ea5e47a1e8452b22ba1e4efe",
+            "bytes": 743,
+            "dev": 16777233,
+            "ino": 110582407,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-3-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-3-drain.json",
+            "sha256": "c4983cc63426c0202ec3ada27baa44cbbbc804168e3433a7382fa4d5405b46b5",
+            "bytes": 749,
+            "dev": 16777233,
+            "ino": 110582408,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-4-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-4-drain.json",
+            "sha256": "e2f94a2fb810413e1992e458726d5c9c7746aa74a20ed61b16342e86228a5d61",
+            "bytes": 748,
+            "dev": 16777233,
+            "ino": 110582409,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-5-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-5-drain.json",
+            "sha256": "f69955769eafff4e6a8a7f369ecad26b023d3ee476a73094eaaf7b6905edb2fb",
+            "bytes": 749,
+            "dev": 16777233,
+            "ino": 110582410,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-6-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-6-drain.json",
+            "sha256": "b49d3c40d9e597ac3f3bdb178f0fe5c6f1e7ebc5c4ec4249bd49891d29511517",
+            "bytes": 748,
+            "dev": 16777233,
+            "ino": 110582411,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-7-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-7-drain.json",
+            "sha256": "6af87bee47c693f59243b007e885afcf3f13d55558cbbd1bffaf46c99d177518",
+            "bytes": 748,
+            "dev": 16777233,
+            "ino": 110582412,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/command-9-drain.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-command-9-drain.json",
+            "sha256": "2484785240aae838df05738b419484fd8ef3a333f16b19f0ee4694c5afa01dee",
+            "bytes": 742,
+            "dev": 16777233,
+            "ino": 110582413,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-emission-6.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-emission-6.json",
+            "sha256": "c0f2b5968ff54240839b80356f77c9d20105f14a9913de73277c952920442063",
+            "bytes": 2553552,
+            "dev": 16777233,
+            "ino": 110582417,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-emit-native-6.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-emit-native-6.json",
+            "sha256": "2dce5adeec9d5678ae14d001ad92e324fb41f6b47527c269ce26a1a14e8a2b3c",
+            "bytes": 81160,
+            "dev": 16777233,
+            "ino": 110582418,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-graph-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-graph-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+            "sha256": "d5a7f0fa614123e72b667f4bc95ffddf1e5e649b85e0d04cec428ca39963e8cd",
+            "bytes": 127482,
+            "dev": 16777233,
+            "ino": 110582419,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-install-lock.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-install-lock.json",
+            "sha256": "ecbc576d7279317cf4aa418e882ed5b39c11a41ed2eb4ada6a62c070535a46af",
+            "bytes": 86085,
+            "dev": 16777233,
+            "ino": 110582420,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-result.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-result.json",
+            "sha256": "f1756f6f4146395e9e602f6d30cde5062b7b2f3b0e14b57697334f194c2c62e9",
+            "bytes": 72564,
+            "dev": 16777233,
+            "ino": 110582421,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-types-native-4.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-types-native-4.json",
+            "sha256": "bd6c1ac534e6227ef452d411ffa0451e44b7625f5789baae80f8a3cd1207f8a3",
+            "bytes": 81115,
+            "dev": 16777233,
+            "ino": 110582422,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/example-wrapper-final.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-wrapper-final.json",
+            "sha256": "ec9ae260d2856f518429df058b5bb663d7264809e7e164949af8ad3e26d90825",
+            "bytes": 72918,
+            "dev": 16777233,
+            "ino": 110582423,
+            "regularFile": true,
+            "symlink": false
+          }
+        },
+        {
+          "originalPath": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp/retained/library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+          "archived": {
+            "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+            "sha256": "274ceadf323fa197fdddb22f8c53850d3568a71745401f93f67f260d38f91a7c",
+            "bytes": 152133,
+            "dev": 16777233,
+            "ino": 110582424,
+            "regularFile": true,
+            "symlink": false
+          }
+        }
+      ],
+      "transientExists": false,
+      "ownerMarkerExists": false
+    }
+  ],
+  "freezeAfterExample": {
+    "binding": {
+      "reviewedFiniteInputSha256": "408be51948d059f4ebcfdf1d0e82c89c1b52ecff0adcc7f9aa444b99136229c6"
+    },
+    "sha256": "4a85a264f77dcd14e0c34f8e91b2153b748bff250848b4e4bab0f0ff740881a3",
+    "stable": true
+  },
+  "stop": "Original fresh consumer and same-proof example both EXPERIMENTAL_READY_FOR_QA/native0. All installed program/HTTP/CLI/oracles/cleanup pass; four exact upstream errors remain experimental. Final local QA-D accepted with documentation/license notes, not publication/type support or story status change.",
+  "receiptAfter": {
+    "path": "/Users/satanare/dev/rls-drizzle/packages/tenancy/.checked-test-receipt.json",
+    "sha256": "dbad76f5952aea597e7ebebd1e33114c69d16bf801f3d04f5983a27fb19e669d",
+    "bytes": 1635248,
+    "dev": 16777233,
+    "ino": 110518849,
+    "regularFile": true,
+    "symlink": false,
+    "exists": true,
+    "token": "cc4912f0-132f-4dc3-9d57-30701735980b",
+    "admission": "WAIVER_APPLIED",
+    "inputsDigest": "23ac82958b69798dee8435bcd38eec20af51726e53fdb7fb1ae8776dfa381fb9",
+    "filesDigest": "98c9bc0197b6a6b7832e7495b87f7df20d10f15e159ea6f2975f0547a10a4e30",
+    "inputCount": 10093,
+    "outputCount": 67,
+    "fullCompilerExitCode": 1,
+    "compilerExitCode": 1,
+    "emitterExitCode": 2,
+    "compilerIdentity": "a82f731365ad69d5c4c15f5e18fba4584bf3b7b839960172a76c3462b5114bf2",
+    "diagnosticsDigest": "728916aa8367821cd8045c149a467b23bd86e2712516c8783c66f6238ca4a450"
+  },
+  "leaseAfter": {
+    "exists": false,
+    "stagingEntries": []
+  },
+  "processGroupAbsenceAfter": [
+    {
+      "pgid": 46610,
+      "absent": true
+    },
+    {
+      "pgid": 46612,
+      "absent": true
+    },
+    {
+      "pgid": 46618,
+      "absent": true
+    },
+    {
+      "pgid": 46898,
+      "absent": true
+    },
+    {
+      "pgid": 46900,
+      "absent": true
+    },
+    {
+      "pgid": 47118,
+      "absent": true
+    },
+    {
+      "pgid": 47199,
+      "absent": true
+    },
+    {
+      "pgid": 47294,
+      "absent": true
+    },
+    {
+      "pgid": 47546,
+      "absent": true
+    },
+    {
+      "pgid": 49533,
+      "absent": true
+    },
+    {
+      "pgid": 49824,
+      "absent": true
+    },
+    {
+      "pgid": 49836,
+      "absent": true
+    },
+    {
+      "pgid": 55836,
+      "absent": true
+    }
+  ],
+  "approvedUnitNamesAfter": [],
+  "newUnitResidualNames": [],
+  "completedCollectionAtUtc": "2026-11-06T08:11:55.190185+00:00",
+  "installedAnalysis": {
+    "consumerOutcome": "EXPERIMENTAL_READY_FOR_QA",
+    "exampleOutcome": "EXPERIMENTAL_READY_FOR_QA",
+    "reports": [
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-consumer-wrapper-final.json",
+        "sha256": "083f821737ad46ccf3c9ad2c7bac4a85dbe869970de96f9b13d2ea9608de90bc",
+        "bytes": 115681,
+        "dev": 16777233,
+        "ino": 110558751,
+        "regularFile": true,
+        "symlink": false
+      },
+      {
+        "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-wrapper-final.json",
+        "sha256": "ec9ae260d2856f518429df058b5bb663d7264809e7e164949af8ad3e26d90825",
+        "bytes": 72918,
+        "dev": 16777233,
+        "ino": 110582423,
+        "regularFile": true,
+        "symlink": false
+      }
+    ],
+    "lanes": [
+      {
+        "mode": "consumer",
+        "id": "core-only",
+        "caseCount": 2,
+        "children": {
+          "activeAtEnd": 0,
+          "closed": 1,
+          "forcedTermination": false,
+          "spawned": 1,
+          "streamsOpenAtEnd": 0
+        }
+      },
+      {
+        "mode": "consumer",
+        "id": "nest-esm",
+        "caseCount": 31,
+        "children": {
+          "activeAtEnd": 0,
+          "closed": 1,
+          "forcedTermination": false,
+          "spawned": 1,
+          "streamsOpenAtEnd": 0
+        }
+      },
+      {
+        "mode": "consumer",
+        "id": "cli",
+        "caseCount": 12,
+        "children": {
+          "activeAtEnd": 0,
+          "closed": 12,
+          "forcedTermination": false,
+          "spawned": 12,
+          "streamsOpenAtEnd": 0
+        }
+      },
+      {
+        "mode": "example",
+        "id": "example",
+        "caseCount": 31,
+        "children": {
+          "activeAtEnd": 0,
+          "closed": 1,
+          "forcedTermination": false,
+          "spawned": 1,
+          "streamsOpenAtEnd": 0
+        }
+      },
+      {
+        "mode": "example",
+        "id": "cli",
+        "caseCount": 12,
+        "children": {
+          "activeAtEnd": 0,
+          "closed": 12,
+          "forcedTermination": false,
+          "spawned": 12,
+          "streamsOpenAtEnd": 0
+        }
+      }
+    ],
+    "totalCasePass": 88,
+    "workers": [
+      {
+        "mode": "consumer",
+        "caseId": null,
+        "cwdLabel": "nest-esm",
+        "endedAt": {
+          "kind": "observed",
+          "value": "2026-11-06T08:07:40.675Z"
+        },
+        "id": "WORKER",
+        "laneId": "nest-esm",
+        "ordinal": 22,
+        "process": {
+          "closed": true,
+          "deadlineHit": false,
+          "kind": "started",
+          "nativeExit": 0,
+          "outputLimitHit": false,
+          "pid": {
+            "kind": "observed",
+            "value": 51424
+          },
+          "signal": null,
+          "spawnFailed": false
+        },
+        "sanitizedArgv": [
+          "node",
+          "<scope>/installed-worker.mjs"
+        ],
+        "sanitizedOutputSha256": {
+          "kind": "observed",
+          "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "signalDelivery": {
+          "kind": "not-observed",
+          "reason": "NOT_APPLICABLE"
+        },
+        "startedAt": {
+          "kind": "observed",
+          "value": "2026-11-06T08:07:36.692Z"
+        }
+      },
+      {
+        "mode": "example",
+        "caseId": null,
+        "cwdLabel": "example",
+        "endedAt": {
+          "kind": "observed",
+          "value": "2026-11-06T08:10:15.770Z"
+        },
+        "id": "WORKER",
+        "laneId": "example",
+        "ordinal": 8,
+        "process": {
+          "closed": true,
+          "deadlineHit": false,
+          "kind": "started",
+          "nativeExit": 0,
+          "outputLimitHit": false,
+          "pid": {
+            "kind": "observed",
+            "value": 56802
+          },
+          "signal": null,
+          "spawnFailed": false
+        },
+        "sanitizedArgv": [
+          "node",
+          "<scope>/installed-worker.mjs"
+        ],
+        "sanitizedOutputSha256": {
+          "kind": "observed",
+          "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "signalDelivery": {
+          "kind": "not-observed",
+          "reason": "NOT_APPLICABLE"
+        },
+        "startedAt": {
+          "kind": "observed",
+          "value": "2026-11-06T08:10:11.765Z"
+        }
+      }
+    ],
+    "cancellations": [
+      {
+        "mode": "consumer",
+        "command": {
+          "caseId": "K-CANCEL",
+          "cwdLabel": "cli",
+          "endedAt": {
+            "kind": "observed",
+            "value": "2026-11-06T08:07:50.444Z"
+          },
+          "id": "CLI",
+          "laneId": "cli",
+          "ordinal": 34,
+          "process": {
+            "closed": true,
+            "deadlineHit": false,
+            "kind": "started",
+            "nativeExit": 5,
+            "outputLimitHit": false,
+            "pid": {
+              "kind": "observed",
+              "value": 52107
+            },
+            "signal": null,
+            "spawnFailed": false
+          },
+          "sanitizedArgv": [
+            "tenancy-internal",
+            "doctor",
+            "--inventory",
+            "<owned>/inventory.json",
+            "--connection-env",
+            "RLS014_OWNED_PG",
+            "--json"
+          ],
+          "sanitizedOutputSha256": {
+            "kind": "observed",
+            "value": "48124e7e34ca0587e1e06f3449c5236afdeb4b89da49b3ba490e02d33122190e"
+          },
+          "signalDelivery": {
+            "kind": "observed",
+            "value": {
+              "afterReadiness": true,
+              "afterSpawn": true,
+              "delivered": true,
+              "readinessKind": "postgres-startup",
+              "signal": "SIGINT",
+              "targetPid": 52107
+            }
+          },
+          "startedAt": {
+            "kind": "observed",
+            "value": "2026-11-06T08:07:50.366Z"
+          }
+        },
+        "case": {
+          "caseId": "K-CANCEL",
+          "observations": {
+            "kind": "observed",
+            "value": {
+              "checksExecuted": [
+                "inventory-v1"
+              ],
+              "command": "doctor",
+              "findingCount": {
+                "kind": "observed",
+                "value": 2
+              },
+              "findings": [
+                "CANCELLED",
+                "CANCELLED"
+              ],
+              "helpTextMatched": {
+                "kind": "not-observed",
+                "reason": "NOT_APPLICABLE"
+              },
+              "jsonParsed": true,
+              "jsonSchemaVersion": {
+                "kind": "observed",
+                "value": 1
+              },
+              "process": {
+                "closed": true,
+                "deadlineHit": false,
+                "kind": "started",
+                "nativeExit": 5,
+                "outputLimitHit": false,
+                "pid": {
+                  "kind": "observed",
+                  "value": 52107
+                },
+                "signal": null,
+                "spawnFailed": false
+              },
+              "redaction": {
+                "checked": true,
+                "leakDetected": false
+              },
+              "reportCommand": {
+                "kind": "observed",
+                "value": "doctor"
+              },
+              "reportStatus": {
+                "kind": "observed",
+                "value": "cancelled"
+              },
+              "scope": {
+                "kind": "observed",
+                "value": {
+                  "schemas": 1,
+                  "tables": 2
+                }
+              }
+            }
+          },
+          "outcome": "PASS"
+        }
+      },
+      {
+        "mode": "example",
+        "command": {
+          "caseId": "K-CANCEL",
+          "cwdLabel": "cli",
+          "endedAt": {
+            "kind": "observed",
+            "value": "2026-11-06T08:10:24.991Z"
+          },
+          "id": "CLI",
+          "laneId": "cli",
+          "ordinal": 20,
+          "process": {
+            "closed": true,
+            "deadlineHit": false,
+            "kind": "started",
+            "nativeExit": 5,
+            "outputLimitHit": false,
+            "pid": {
+              "kind": "observed",
+              "value": 57487
+            },
+            "signal": null,
+            "spawnFailed": false
+          },
+          "sanitizedArgv": [
+            "tenancy-internal",
+            "doctor",
+            "--inventory",
+            "<owned>/inventory.json",
+            "--connection-env",
+            "RLS014_OWNED_PG",
+            "--json"
+          ],
+          "sanitizedOutputSha256": {
+            "kind": "observed",
+            "value": "48124e7e34ca0587e1e06f3449c5236afdeb4b89da49b3ba490e02d33122190e"
+          },
+          "signalDelivery": {
+            "kind": "observed",
+            "value": {
+              "afterReadiness": true,
+              "afterSpawn": true,
+              "delivered": true,
+              "readinessKind": "postgres-startup",
+              "signal": "SIGINT",
+              "targetPid": 57487
+            }
+          },
+          "startedAt": {
+            "kind": "observed",
+            "value": "2026-11-06T08:10:24.914Z"
+          }
+        },
+        "case": {
+          "caseId": "K-CANCEL",
+          "observations": {
+            "kind": "observed",
+            "value": {
+              "checksExecuted": [
+                "inventory-v1"
+              ],
+              "command": "doctor",
+              "findingCount": {
+                "kind": "observed",
+                "value": 2
+              },
+              "findings": [
+                "CANCELLED",
+                "CANCELLED"
+              ],
+              "helpTextMatched": {
+                "kind": "not-observed",
+                "reason": "NOT_APPLICABLE"
+              },
+              "jsonParsed": true,
+              "jsonSchemaVersion": {
+                "kind": "observed",
+                "value": 1
+              },
+              "process": {
+                "closed": true,
+                "deadlineHit": false,
+                "kind": "started",
+                "nativeExit": 5,
+                "outputLimitHit": false,
+                "pid": {
+                  "kind": "observed",
+                  "value": 57487
+                },
+                "signal": null,
+                "spawnFailed": false
+              },
+              "redaction": {
+                "checked": true,
+                "leakDetected": false
+              },
+              "reportCommand": {
+                "kind": "observed",
+                "value": "doctor"
+              },
+              "reportStatus": {
+                "kind": "observed",
+                "value": "cancelled"
+              },
+              "scope": {
+                "kind": "observed",
+                "value": {
+                  "schemas": 1,
+                  "tables": 2
+                }
+              }
+            }
+          },
+          "outcome": "PASS"
+        }
+      }
+    ],
+    "negatives": [
+      {
+        "mode": "legacy-removed",
+        "nativeExit": 1,
+        "local": 23,
+        "upstream": 4,
+        "total": 27,
+        "graph": 1166,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-15.json",
+          "sha256": "9ed3957d6cba8a1e0a6aa7c0951533eb2f826d592dcf690696bff937df9d6b98",
+          "bytes": 88691,
+          "dev": 16777233,
+          "ino": 110558762,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "legacy-repaired",
+        "nativeExit": 1,
+        "local": 23,
+        "upstream": 4,
+        "total": 27,
+        "graph": 1166,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-16.json",
+          "sha256": "5d8cc28b5a5b8fc7d6c475a45173f4d7b4899df2ed227987dff9a8e7bb1974fd",
+          "bytes": 83045,
+          "dev": 16777233,
+          "ino": 110558763,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "context-removed",
+        "nativeExit": 1,
+        "local": 11,
+        "upstream": 4,
+        "total": 15,
+        "graph": 1166,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-17.json",
+          "sha256": "bf930ed104d517e30dc26ed7b387af9e4248e4a89b7f2f74fbe60177cad9af75",
+          "bytes": 83823,
+          "dev": 16777233,
+          "ino": 110558764,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "context-repaired",
+        "nativeExit": 1,
+        "local": 11,
+        "upstream": 4,
+        "total": 15,
+        "graph": 1166,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-negative-native-18.json",
+          "sha256": "7e1e1ab61dc6c9054df30cef2e356c082e2cb393a9533c63ee879e6338ec488f",
+          "bytes": 82061,
+          "dev": 16777233,
+          "ino": 110558765,
+          "regularFile": true,
+          "symlink": false
+        }
+      }
+    ],
+    "sourceRestored": "6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef",
+    "exampleEmission": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-emission-6.json",
+      "sha256": "c0f2b5968ff54240839b80356f77c9d20105f14a9913de73277c952920442063",
+      "bytes": 2553552,
+      "dev": 16777233,
+      "ino": 110582417,
+      "regularFile": true,
+      "symlink": false
+    },
+    "strictG3Pass": false,
+    "strictG5Pass": false,
+    "sameArtifactAndEntireIdentity": true,
+    "programCasesPerRuntime": 7,
+    "httpCasesPerRuntime": 20,
+    "contextScenariosPerRuntime": 17,
+    "contextHttpPerRuntime": 9,
+    "finalOracleRowsPerRuntime": 20
+  },
+  "freshArtifact": {
+    "artifact": {
+      "basename": "rls-drizzle-tenancy-internal-0.0.0.tgz",
+      "bytes": 54322,
+      "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+      "sha512": "3ef4ca98d0cb2d57cbb31d2e7184b0ea9f79418dc097da7d043e5dca5550b3820a7cff1a748ebe1ee8f02f1f1c2349fc537a587666dca0d6d1a65d76edb5f190",
+      "sri": "sha512-PvTKmNDLLVfLsx0ucYSw6p95QY3Al9p9BD5dylVQs4IKfP8adI6+HujwLx8cI0n8U3pYdmbcoNbRpl127bXxkA=="
+    },
+    "archive": {
+      "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+      "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+      "bytes": 54322,
+      "dev": 16777233,
+      "ino": 110558768,
+      "regularFile": true,
+      "symlink": false
+    },
+    "buildOutputs": 58,
+    "members": 59,
+    "maps": 0,
+    "binMode": "0755",
+    "freshPackCommandCount": 1,
+    "samePublishedDigestMeasured": true,
+    "oldAttestationReused": false,
+    "currentProof": {
+      "inputsSha256": "23ac82958b69798dee8435bcd38eec20af51726e53fdb7fb1ae8776dfa381fb9",
+      "buildReceiptSha256": "c5beaafeb43936f9cb0ca2894bb096845c66daa805c34084221d92a9017b3628",
+      "packAuthoritySha256": "416f39d804e21af89cca77eaf92f1f06f8cad1e7832063f497ad92af4804db1a",
+      "contentManifestSha256": "3156003ac91318ad4b1c8ca0dd5af8c2ee3155185237e7e2ff4b7681791e7037"
+    },
+    "exampleSource": {
+      "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr/retained/rls-drizzle-tenancy-internal-0.0.0.tgz",
+      "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+      "bytes": 54322,
+      "dev": 16777233,
+      "ino": 110521228,
+      "regularFile": true,
+      "symlink": false
+    },
+    "noLibraryRebuildOrRepackBetweenLanes": true,
+    "allSealsStable": true
+  },
+  "qaD": {
+    "status": "ACCEPTED_EXPERIMENTAL_LOCAL_SCOPE_WITH_NOTES",
+    "consumerAndExampleComplete": true,
+    "graphs": [
+      {
+        "scope": "core-only",
+        "graphSha256": "e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2",
+        "physicalEntriesIncludingRoot": 41,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-graph-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+          "sha256": "217ce22d88a93e1b7140eb8a957ea09e68123bd70d5ada52ca3eafa5dd861a46",
+          "bytes": 43832,
+          "dev": 16777233,
+          "ino": 110558754,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "library",
+        "graphSha256": "7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0",
+        "physicalEntriesIncludingRoot": 174,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+          "sha256": "274ceadf323fa197fdddb22f8c53850d3568a71745401f93f67f260d38f91a7c",
+          "bytes": 152133,
+          "dev": 16777233,
+          "ino": 110558757,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "nest-esm",
+        "graphSha256": "9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e",
+        "physicalEntriesIncludingRoot": 153,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-graph-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+          "sha256": "75ce5b7ba1f2e630b4a82679b8582a0af0e6dd1dbe75522e0a24707ded5538b6",
+          "bytes": 127455,
+          "dev": 16777233,
+          "ino": 110558760,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "example",
+        "graphSha256": "cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c",
+        "physicalEntriesIncludingRoot": 153,
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-graph-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+          "sha256": "d5a7f0fa614123e72b667f4bc95ffddf1e5e649b85e0d04cec428ca39963e8cd",
+          "bytes": 127482,
+          "dev": 16777233,
+          "ino": 110582419,
+          "regularFile": true,
+          "symlink": false
+        }
+      }
+    ],
+    "audits": [
+      {
+        "mode": "consumer",
+        "graphSha256": "7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0",
+        "nativeExit": 0,
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0-observation.json",
+          "sha256": "45b5d621ccbe3bb95aaf9b919714b08db91619cddf05a079cc43dee469f155fb",
+          "bytes": 1030,
+          "dev": 16777233,
+          "ino": 110558709,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "consumer",
+        "graphSha256": "9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e",
+        "nativeExit": 0,
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e-observation.json",
+          "sha256": "bb6e04b47e6b417a4e94d36c372009d96aaa24933707fa7259dd766254aff08a",
+          "bytes": 1032,
+          "dev": 16777233,
+          "ino": 110558711,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "consumer",
+        "graphSha256": "e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2",
+        "nativeExit": 0,
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-audit-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2-observation.json",
+          "sha256": "84094b10d789ce347f414cc5ec3756b67bc6e5a8a2ec57685055a7648f3a727e",
+          "bytes": 1029,
+          "dev": 16777233,
+          "ino": 110558713,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "mode": "example",
+        "graphSha256": "cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c",
+        "nativeExit": 0,
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "raw": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-audit-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c-observation.json",
+          "sha256": "0bfecd1a7ac0d84da120e0c08cf5bc05ae0c1f3a8fb88d5d8fab0d3d2b7e892c",
+          "bytes": 1031,
+          "dev": 16777233,
+          "ino": 110582393,
+          "regularFile": true,
+          "symlink": false
+        }
+      }
+    ],
+    "licenseDeclarations": [
+      {
+        "scope": "core-only",
+        "lockExternalEntriesIncludingOffHost": 39,
+        "declaredLicenseCounts": {
+          "MIT": 15,
+          "Apache-2.0": 22,
+          "ISC": 2
+        },
+        "resolutionCounts": {
+          "registry-integrity": 39
+        },
+        "declarationOnlyNotTextOrLegalApproval": true,
+        "source": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-core-only-graph-e4c1f38a0c20d1a619f430091f17bc09d6aab52c1f5ad45978b51973f41dafb2.json",
+          "sha256": "217ce22d88a93e1b7140eb8a957ea09e68123bd70d5ada52ca3eafa5dd861a46",
+          "bytes": 43832,
+          "dev": 16777233,
+          "ino": 110558754,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "library",
+        "lockExternalEntriesIncludingOffHost": 171,
+        "declaredLicenseCounts": {
+          "MIT": 134,
+          "Apache-2.0": 25,
+          "NOT_DECLARED": 2,
+          "BSD-3-Clause": 2,
+          "ISC": 7,
+          "0BSD": 1
+        },
+        "resolutionCounts": {
+          "registry-integrity": 171
+        },
+        "declarationOnlyNotTextOrLegalApproval": true,
+        "source": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-library-graph-7fd866858adda87d083c45402726171dc56de824df2913a44685dba4364c1ed0.json",
+          "sha256": "274ceadf323fa197fdddb22f8c53850d3568a71745401f93f67f260d38f91a7c",
+          "bytes": 152133,
+          "dev": 16777233,
+          "ino": 110558757,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "nest-esm",
+        "lockExternalEntriesIncludingOffHost": 151,
+        "declaredLicenseCounts": {
+          "MIT": 114,
+          "Apache-2.0": 25,
+          "NOT_DECLARED": 2,
+          "BSD-3-Clause": 2,
+          "ISC": 7,
+          "0BSD": 1
+        },
+        "resolutionCounts": {
+          "registry-integrity": 151
+        },
+        "declarationOnlyNotTextOrLegalApproval": true,
+        "source": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-nest-esm-graph-9f518adbe841e467e54f00367cf32e07cce6cd1e4a07a332319ed8ce9dd3e11e.json",
+          "sha256": "75ce5b7ba1f2e630b4a82679b8582a0af0e6dd1dbe75522e0a24707ded5538b6",
+          "bytes": 127455,
+          "dev": 16777233,
+          "ino": 110558760,
+          "regularFile": true,
+          "symlink": false
+        }
+      },
+      {
+        "scope": "example",
+        "lockExternalEntriesIncludingOffHost": 151,
+        "declaredLicenseCounts": {
+          "MIT": 114,
+          "Apache-2.0": 25,
+          "NOT_DECLARED": 2,
+          "BSD-3-Clause": 2,
+          "ISC": 7,
+          "0BSD": 1
+        },
+        "resolutionCounts": {
+          "registry-integrity": 151
+        },
+        "declarationOnlyNotTextOrLegalApproval": true,
+        "source": {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-exampleResources-014-run-w0RuIp-example-graph-cbbdd333ac855344505050ab8651013f45ac499b42554e891cdab0acb921746c.json",
+          "sha256": "d5a7f0fa614123e72b667f4bc95ffddf1e5e649b85e0d04cec428ca39963e8cd",
+          "bytes": 127482,
+          "dev": 16777233,
+          "ino": 110582419,
+          "regularFile": true,
+          "symlink": false
+        }
+      }
+    ],
+    "auditQueries": 4,
+    "duplicateGraphQueries": 0,
+    "advisoryTriage": "All four actual queries succeed with zero reported vulnerabilities. No advisory returned for per-advisory reachability triage; not universal vulnerability absence or a VEX claim.",
+    "licenseProvenanceNotes": "Reuse LIC014/LTR014 source/text/LicenseRef gaps for exact Drizzle/oxlint/TypeScript pins. Current retained locks/graphs preserve direct/transitive version/resolved/SRI and declared license deltas including mysql2. No legal PASS; private UNLICENSED/name release decisions remain human, not runtime blockers.",
+    "documentationNotes": [
+      "Installed example main.ts compiles under exact-four conditional emission and executes against same tgz. README inline snippets were not separately extracted/compiled/executed; do not claim this.",
+      "Root README/example README/compatibility/story/corpus contain historical pending/zero-G5 statements and need documentary reconciliation to this evidence/ADR0010. No source/pin/claim changes made in this restricted QA.",
+      "Package README is absent and tarball contains only59 admitted files; local private docs live at repository paths. This is not a publishing/documentation-completeness approval."
+    ],
+    "notGranted": [
+      "TSC/G3/G5 strict PASS",
+      "stable/general compatibility",
+      "publication/legal approval",
+      "full story/doc/corpus closure",
+      "RLS protection for untested surfaces"
+    ]
+  },
+  "finalCleanup": {
+    "completeOwnedScope": true,
+    "fixtureResources": [
+      {
+        "mode": "consumer",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "b2f2b4d5e57dfbe696b1685dd822109b4a4dad207207a19bcc1f5fc600e8ebfb"
+        },
+        "invocationBindingSha256": "883f29cd175d956df287dc5238e292f08578d2d3bf2b602b3a7d2a00485f2a55",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "66155f5eda1ae69f6af2b5775476a0d9dba2f74b9082f47f81012409557e645e"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "a7aa71b1dcacd60e2a7911042ca0de14",
+        "slot": "cli-drift"
+      },
+      {
+        "mode": "consumer",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "072feab20dadb691f057de990e99e158d29690268223527081fba5c0671e2308"
+        },
+        "invocationBindingSha256": "883f29cd175d956df287dc5238e292f08578d2d3bf2b602b3a7d2a00485f2a55",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "0f98dd238e9c854cdcfcd23c756c86df2ee580cbb96f0b14e6444dfc12af86e9"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "5c1243794503608e651529cc4dd6ba53",
+        "slot": "cli-unsupported"
+      },
+      {
+        "mode": "consumer",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "9ad59c826afc60faa2871c52e6886d68c40795eec34b8db0ba9b8984e72627d4"
+        },
+        "invocationBindingSha256": "883f29cd175d956df287dc5238e292f08578d2d3bf2b602b3a7d2a00485f2a55",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "3ec9b478828d1a5046289feb827cdca0a5f00dcc9007cb155aa8be20835c731c"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "a1acc1e7c028d1a7b9d8fdd007b2fd92",
+        "slot": "cli-context-unknown"
+      },
+      {
+        "mode": "consumer",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "582d32a4e2f4a9eddb8f9c5d5d9aad433317e772935d7b8128e2c031429c4e9f"
+        },
+        "invocationBindingSha256": "883f29cd175d956df287dc5238e292f08578d2d3bf2b602b3a7d2a00485f2a55",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "e9bffb378cd5ec1127e28666f60414e11726b4e4679082598d34cc4c07cc6a94"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "56add4a6fc617ad50d459e2db434fe79",
+        "slot": "legacy"
+      },
+      {
+        "mode": "consumer",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "b06512d8f842f3af2a7e1e3512e26478f3001b26022889c88891b46aa1d3d203"
+        },
+        "invocationBindingSha256": "883f29cd175d956df287dc5238e292f08578d2d3bf2b602b3a7d2a00485f2a55",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "0e6abda10201fbc8bef575c3799911b6fa11ec3f0da7a9dba1e828bc22905938"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "e1fb055cec7b654884123054130db1f8",
+        "slot": "context"
+      },
+      {
+        "mode": "example",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "183fb0e3b83f35e64787868f183ead06f0d15dad99b47b15cbb054974d32ed40"
+        },
+        "invocationBindingSha256": "bd3cdf897cba67096d6d603af7bbcb41f749ae6bba22065b5051e04872d13f14",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "995f08647b98347eba063f40185d9e8554831bbcdc94bb07e57d9f9023687da2"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "5b61fd33242be4b0c3e4da3a9b4f0ca0",
+        "slot": "cli-drift"
+      },
+      {
+        "mode": "example",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "ccf1f8ed9d5e750a01239440edc18b3e5c5f8c20960ddf659530d1bd7ce2abff"
+        },
+        "invocationBindingSha256": "bd3cdf897cba67096d6d603af7bbcb41f749ae6bba22065b5051e04872d13f14",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "b23cc06a532f55efcebf2aec7edbb2940da94321a1285dc0bac683f4ae99f262"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "462910c99b1e3d4b48c1a30cc2ad2c55",
+        "slot": "cli-unsupported"
+      },
+      {
+        "mode": "example",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "fbc6004f5265e9fee2ff4a3e073369b8a11273ecd153079c4bb0401d7a0a843e"
+        },
+        "invocationBindingSha256": "bd3cdf897cba67096d6d603af7bbcb41f749ae6bba22065b5051e04872d13f14",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "b6979df97570d93efae065bfb3bff0a3410df7a89e5f4639336d70790afda797"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "690bcb7f5d1cdd497dad637cfac443ed",
+        "slot": "cli-context-unknown"
+      },
+      {
+        "mode": "example",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "a6dcf99bd5a3b39a654f60989317533ef48414153f0d8a507e5bcb2e79446a69"
+        },
+        "invocationBindingSha256": "bd3cdf897cba67096d6d603af7bbcb41f749ae6bba22065b5051e04872d13f14",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "89847f90195886c76e209ccb42cc5be16a374d0c355ec35cea17b00728b6d593"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "680110d841c7ef8467b78aae31f03e14",
+        "slot": "legacy"
+      },
+      {
+        "mode": "example",
+        "cleanupAuthority": "closed-fixture-helper",
+        "containerAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "containerId": {
+          "kind": "observed",
+          "value": "8bf2b5443e1eea166fe231aea4a5fbf6e0eaffc1a99bcd96499d2abcdb01c9f5"
+        },
+        "invocationBindingSha256": "bd3cdf897cba67096d6d603af7bbcb41f749ae6bba22065b5051e04872d13f14",
+        "networkAbsent": {
+          "kind": "observed",
+          "value": true
+        },
+        "networkId": {
+          "kind": "observed",
+          "value": "baf6637cc43341c76408c4d3b8d7b9ab3138a84bf66a6a77703df632a5668887"
+        },
+        "oracleVerified": true,
+        "ownershipChecked": true,
+        "runId": "d39d48f81cd20b32d2f21501374d4fcb",
+        "slot": "context"
+      }
+    ],
+    "containersRemovedAndAbsent": 10,
+    "networksRemovedAndAbsent": 10,
+    "originalOwnershipOracleChecks": true,
+    "ownGroups": [
+      {
+        "pgid": 46610,
+        "absent": true
+      },
+      {
+        "pgid": 46612,
+        "absent": true
+      },
+      {
+        "pgid": 46618,
+        "absent": true
+      },
+      {
+        "pgid": 46898,
+        "absent": true
+      },
+      {
+        "pgid": 46900,
+        "absent": true
+      },
+      {
+        "pgid": 47118,
+        "absent": true
+      },
+      {
+        "pgid": 47199,
+        "absent": true
+      },
+      {
+        "pgid": 47294,
+        "absent": true
+      },
+      {
+        "pgid": 47546,
+        "absent": true
+      },
+      {
+        "pgid": 49533,
+        "absent": true
+      },
+      {
+        "pgid": 49824,
+        "absent": true
+      },
+      {
+        "pgid": 49836,
+        "absent": true
+      },
+      {
+        "pgid": 49924,
+        "absent": true
+      },
+      {
+        "pgid": 55836,
+        "absent": true
+      },
+      {
+        "pgid": 55923,
+        "absent": true
+      }
+    ],
+    "recordedPidsAbsent": [
+      49924,
+      49926,
+      49993,
+      50000,
+      50253,
+      50259,
+      50262,
+      50322,
+      50325,
+      50331,
+      50334,
+      50339,
+      50730,
+      50796,
+      50806,
+      50871,
+      50877,
+      50937,
+      50950,
+      51010,
+      51016,
+      51077,
+      51424,
+      51566,
+      51574,
+      51580,
+      51640,
+      51651,
+      51658,
+      51661,
+      51666,
+      51788,
+      51919,
+      52089,
+      52107,
+      55923,
+      55925,
+      56251,
+      56318,
+      56376,
+      56395,
+      56398,
+      56461,
+      56802,
+      56954,
+      56957,
+      56960,
+      57021,
+      57028,
+      57033,
+      57036,
+      57041,
+      57156,
+      57287,
+      57413,
+      57487
+    ],
+    "noForcedTerminationOrEscalation": true,
+    "bothWorkerClosedAcks": true,
+    "listenerSocketEvidence": "Native worker0/CLOSED covers app/pool close assertions; H-ABORT proves request/socket close and followup200 in both lanes. Witness.close awaited by original installedCli; its failure would make lane/cleanup non-success. Focal/full loopback tests also pass close/refused reconnect. No separate live TCP sweep or global-zero claim.",
+    "leaseControlTransientMarkerAbsent": true,
+    "stagingAbsent": true,
+    "collectorTmp": {
+      "ownedTmp": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-cli-final-6uez42l4",
+      "dev": 16777233,
+      "ino": 110517444,
+      "status": "COLLECTOR_TMP_REMOVED",
+      "ownedGroupSignals": [],
+      "npmDebugLogs": [
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_348Z-debug-0.log",
+          "sha256": "7c6f55a5cff89787897de35a6c792df536d745019e99d5fe9998cd9887e55c57",
+          "bytes": 1153,
+          "dev": 16777233,
+          "ino": 110582425,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_443Z-debug-0.log",
+          "sha256": "c9f2b326b0d49a8045f9fc745ee2ac2ebb4a56add6aa37b6da45e2fabba65e0e",
+          "bytes": 1186,
+          "dev": 16777233,
+          "ino": 110582426,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_623Z-debug-0.log",
+          "sha256": "18bdc2a4c4b6db2997609258501b9bd2669efcf007cf4e4c374ad77d76b83d85",
+          "bytes": 1170,
+          "dev": 16777233,
+          "ino": 110582427,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_45_712Z-debug-0.log",
+          "sha256": "7b53db6bad9f127503696ba964f23ffa82afc25be34b4a3860b4b6eda753e2f8",
+          "bytes": 2962,
+          "dev": 16777233,
+          "ino": 110582428,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_47_766Z-debug-0.log",
+          "sha256": "50a405aaca50403393bf26da8b91c23d7cdf8079b86fe92fce119579ab8b881f",
+          "bytes": 1143,
+          "dev": 16777233,
+          "ino": 110582429,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_05_47_855Z-debug-0.log",
+          "sha256": "0a9016bf940ba178d72cdb5cb0dec02eab9886c9b5a2d69275c94ddfeeba08e6",
+          "bytes": 1186,
+          "dev": 16777233,
+          "ino": 110582430,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_45_921Z-debug-0.log",
+          "sha256": "da38357481cce2294ed195e59888deb9e44c7423d5436763cf61a9b8b5d66cd3",
+          "bytes": 1155,
+          "dev": 16777233,
+          "ino": 110582431,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_46_019Z-debug-0.log",
+          "sha256": "39f045e0e81fdd57affc12f13134b7682109b567e576ed5a87a30cf70f4a2154",
+          "bytes": 1188,
+          "dev": 16777233,
+          "ino": 110582432,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_06_53_419Z-debug-0.log",
+          "sha256": "9dba272677f985647311e4bfe8c115cb2b0fc52567d66df39cd023d7aaeb3d64",
+          "bytes": 1204,
+          "dev": 16777233,
+          "ino": 110582433,
+          "regularFile": true,
+          "symlink": false
+        },
+        {
+          "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-npm-log-2026-11-06T08_09_46_506Z-debug-0.log",
+          "sha256": "25dbbacc8e97eb1a4a4753d97662af666291d8ec8ea0310a5572b225c8668e2e",
+          "bytes": 1491,
+          "dev": 16777233,
+          "ino": 110582434,
+          "regularFile": true,
+          "symlink": false
+        }
+      ],
+      "runtimeTmpTopLevelBeforeRemoval": [
+        "node-compile-cache"
+      ],
+      "temporaryFileInventoryDigest": "37ccdf3b1c59b1a6bd7ddfbb18aee690243fe1e42366bb2a216fcbeb6685ca33",
+      "rawArchivedBeforeRemoval": true,
+      "collectorTmpAbsent": true,
+      "verifiedAtUtc": "2026-11-06T08:11:55.190025+00:00"
+    },
+    "retentions": [
+      {
+        "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-6ke6Qr",
+        "dev": 16777233,
+        "ino": 110521197,
+        "files": 60,
+        "onlyRetained": true
+      },
+      {
+        "path": "/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-run-w0RuIp",
+        "dev": 16777233,
+        "ino": 110558778,
+        "files": 29,
+        "onlyRetained": true
+      }
+    ],
+    "test67Build58ReceiptsRetained": true,
+    "otherRunsTouched": false,
+    "globalZeroResiduesClaimed": false
+  },
+  "notRun": [
+    "Standalone extraction/compilation/execution of README inline snippets",
+    "documentation/corpus/status rewrites",
+    "publication/PR/push/legal sign-off"
+  ],
+  "criterionReached": "Complete same-artifact experimental installed consumer+example and delimited QA-D; stop, no further product jobs or resource acquisition.",
+  "failureClassification": {
+    "productRetries": 0,
+    "ownInstrumentationFailures": 0,
+    "promptRework": 0,
+    "repeatedFocalReason": "finding: principal corrected one stale R05 fixture datum after the preceding focal failure; prior failure remains authoring fixture error, not RLS or waiver change"
+  },
+  "analysisCollector": {
+    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-analysis.py",
+    "sha256": "e0ffdf39175d7d72c75238fe322143f64354f567989dde2790e6e99460a0b601",
+    "productCalls": 0
+  }
+}

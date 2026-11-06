@@ -1,0 +1,84 @@
+{
+  "name": "@rls-drizzle/tenancy-internal",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "tenancy-internal": "./dist/cli/main.js"
+  },
+  "engines": {
+    "node": "26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./drizzle": {
+      "types": "./dist/drizzle/index.d.ts",
+      "import": "./dist/drizzle/index.js"
+    },
+    "./nest": {
+      "types": "./dist/nest/index.d.ts",
+      "import": "./dist/nest/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "lint": "oxlint src tests scripts --deny-warnings",
+    "typecheck": "node scripts/type-diagnostics.mjs --native",
+    "pretest": "node scripts/compile-checked.mjs test",
+    "test": "node scripts/run-tests.mjs",
+    "test:harness": "npm run pretest && node scripts/run-tests.mjs harness",
+    "test:rls-fixtures": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs rls-fixtures",
+    "test:sql": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs sql",
+    "test:http": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs http",
+    "test:doctor": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs doctor",
+    "test:consumer": "node scripts/run-consumer.mjs",
+    "test:example": "node scripts/run-example.mjs",
+    "test:tooling": "node --test scripts/checked-tooling.test.mjs",
+    "build": "node scripts/compile-checked.mjs build"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "12.3.3",
+    "@nestjs/core": "12.3.3",
+    "@types/pg": "8.23.1",
+    "drizzle-orm": "1.0.0-rc.5",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/common": {
+      "optional": true
+    },
+    "@nestjs/core": {
+      "optional": true
+    },
+    "reflect-metadata": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.3.3",
+    "@nestjs/core": "12.3.3",
+    "@nestjs/platform-express": "12.3.3",
+    "@types/express": "5.0.6",
+    "@types/pg": "8.23.1",
+    "drizzle-orm": "1.0.0-rc.5",
+    "mysql2": "3.24.6",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  }
+}

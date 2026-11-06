@@ -1,0 +1,29 @@
+{
+  "story": "017",
+  "scope": "Askawai consumer patch dependency alignment; class A; no public library code changed",
+  "completedAt": "2026-11-06T14:02:51.581Z",
+  "node": "v26.13.0",
+  "packageManager": "pnpm@12.16.1",
+  "changedFiles": ["/Users/satanare/dev/askawai/apps/api/package.json", "/Users/satanare/dev/askawai/pnpm-lock.yaml", "/Users/satanare/dev/askawai/vendor/README.md"],
+  "nestResolved": {"common": "12.3.3", "core": "12.3.3", "platform-express": "12.3.3", "testing": "12.3.3", "microservices": "12.3.3"},
+  "samePhysicalNestForConsumerAndLibrary": {"common": true, "core": true},
+  "artifactSha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+  "manifestSha256": "104cbd3046e177358c62597e9c88393c311c56b428d720ae5c346f290aeb4051",
+  "lockSha256": "d09aff407f32e3cab93034d6753845cec53912def15449fbc071ec10c1dc57a2",
+  "executions": [
+    {"command": "pnpm --filter ./apps/api update @nestjs/common@12.3.3 @nestjs/core@12.3.3 @nestjs/platform-express@12.3.3 @nestjs/testing@12.3.3 --no-save --depth 0", "exit": 0, "reason": "Resolve actual declared peer mismatch; ordinary install with existing supply-chain policies"},
+    {"command": "pnpm --filter ./apps/api lint", "exit": 0, "warnings": 0, "reason": "Affected API dependency graph changed"},
+    {"command": "pnpm --filter ./apps/api typecheck", "exit": 0, "reason": "Affected API dependency graph; existing API configuration, not library strict type approval"},
+    {"command": "pnpm --filter ./apps/api test", "exit": 0, "passed": 19, "files": 5, "reason": "Nest patch compatibility for affected API units/DI"},
+    {"command": "pnpm --filter ./apps/api build", "exit": 0, "reason": "Actual Nest consumer build after alignment"},
+    {"command": "metadata/hash/resolution verification", "exit": 0, "reason": "Verify exact versions, runtime pin, immutable artifact and shared Nest identity"}
+  ],
+  "instrumentationFailures": [
+    {"classification": "falha própria", "detail": "Initial metadata lookup used CJS require.resolve on import-only library export; corrected to metadata directory lookup, without reinstall/test rerun"},
+    {"classification": "falha própria", "detail": "Initial patch expected malformed .nvmrc seen earlier; file had already been corrected externally. Patch rejected without writes; current pin verified, user change preserved"},
+    {"classification": "falha própria", "detail": "Initial sibling memory lookup used guessed project key askawai; marker identifies askwai-2. Correct lookup used, no writes or tasks repeated"}
+  ],
+  "limits": ["No PostgreSQL integration/E2E rerun, DB access, .env access, migration or external telemetry", "No full unrelated workspace gate", "Four admitted library TS2420 remain upstream; API typecheck0 is a distinct claim", "No commit, push, PR or publication"],
+  "documentation": ["grounded-docs pnpm12 update CLI", "grounded-docs NestJS12 migration/package alignment"],
+  "memoryConsulted": true
+}

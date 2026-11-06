@@ -1,0 +1,293 @@
+id	familia	disposicao	unidade	riscos	aceite_ref	proposta_linha	estado
+P1-01	F01	CORE_INICIAL	U06	S02/S12	AC-F01;03:P1-01	Registro sync idiomático Nest, sem herdar Prisma.	PENDENTE_ACEITE
+P1-02	F01	CORE_INICIAL	U06	S02/S12	AC-F01;03:P1-02	Factory async/inject/imports aguardada e falhas propagadas.	PENDENTE_ACEITE
+P1-03	F01	FUTURA_CONDICIONADA	X07	S12	AC-F01;03:P1-03	useClass após demanda; factory inicial preserva configuração async.	PENDENTE_ACEITE
+P1-04	F01	FUTURA_CONDICIONADA	X07	S12	AC-F01;03:P1-04	useExisting após demanda; não necessário ao primeiro consumer.	PENDENTE_ACEITE
+P1-05	F01	CORE_INICIAL	U06	S02/S12	AC-F01;03:P1-05	Rejeitar seleção vazia/ambígua na superfície efetivamente oferecida.	PENDENTE_ACEITE
+P1-06	F01	CORE_INICIAL	U06	S02/S11	AC-F01;03:P1-06	Exports DI intencionais; não expor root como tenant-scoped.	PENDENTE_ACEITE
+P1-07	F01	SPIKE_BLOQUEANTE	U00	S02/S12	AC-F01;03:P1-07	Decidir/testar tokens e duas cópias sem presumir storage global.	PENDENTE_ACEITE
+P1-08	F01	CORE_INICIAL	U06	S12	AC-F01;03:P1-08	Equivalência HTTP na latest Nest; não herdar suporte 10/11.	PENDENTE_ACEITE
+P1-09	F06	CORE_INICIAL	U04	S03/S14	AC-F06;03:P1-09	Validar chave canônica antes de startup; nome final depende U00.	PENDENTE_ACEITE
+P1-10	F06	CORE_INICIAL	U04	S03/S14	AC-F06;03:P1-10	Mismatch config/DDL/diagnóstico falha antes de SQL.	PENDENTE_ACEITE
+P1-11	F13	TOOLING_INICIAL	U08	S11/S12	AC-F13;03:P1-11	Root instalado obrigatório; export testing só se incluído, sem claim inicial automática.	PENDENTE_ACEITE
+P1-12	F03	CORE_INICIAL	U03	S02/S07	AC-F03;03:P1-12	Compartilhamento intencional por aplicação; duas cópias delimitadas em U00.	PENDENTE_ACEITE
+P1-13	F03	CORE_INICIAL	U03	S02	AC-F03;03:P1-13	Preservar retorno sync/async e erro do scope.	PENDENTE_ACEITE
+P1-14	F03	SPIKE_BLOQUEANTE	U00	S02/S07	AC-F03;03:P1-14	Separar nesting ALS de nesting SQL; impedir troca na mesma tx.	PENDENTE_ACEITE
+P1-15	F03	CORE_INICIAL	U03	S02	AC-F03;03:P1-15	Erro original e contexto externo restaurados.	PENDENTE_ACEITE
+P1-16	F03	CORE_INICIAL	U03	S02/S07	AC-F03;03:P1-16	Isolamento ALS paralelo mais prova PG independente U09.	PENDENTE_ACEITE
+P1-17	F03	CORE_INICIAL	U06	S01/S07	AC-F03;03:P1-17	Ingresso independente com access novo; contexto herdado ativo/fechado é recusado pelo executor, não neutralizado por middleware implícito.	PENDENTE_ACEITE
+P1-18	F03	SPIKE_BLOQUEANTE	U00	S02/S09	AC-F03;03:P1-18	Definir política de descendentes; não prometer revogação ALS universal.	PENDENTE_ACEITE
+P1-19	F02	SPIKE_BLOQUEANTE	U00	S01/S02	AC-F02;03:P1-19	Contrato programático de tenant autorizado, não alegação livre promovida a autoridade.	PENDENTE_ACEITE
+P1-20	F03	CORE_INICIAL	U03	S01/S02	AC-F03;03:P1-20	Ausência observável internamente e metadata canônica no callback; getter nullable público não integra o núcleo nem concede direito SQL.	PENDENTE_ACEITE
+P1-21	F03	CORE_INICIAL	U03	S01/S02	AC-F03;03:P1-21	Ausência rejeitada antes do callback e da operação protegida.	PENDENTE_ACEITE
+P1-22	F06	FUTURA_CONDICIONADA	X07	S03	AC-F06;03:P1-22	Estado de bypass só com contrato administrativo segregado; ausência nunca equivale a ele.	PENDENTE_ACEITE
+P1-23	F06	FUTURA_CONDICIONADA	X07	S01/S03/S09	AC-F06;03:P1-23	Não oferecer withoutTenant administrativo inicialmente; exige autorização/audit próprios.	PENDENTE_ACEITE
+P1-24	F03	FUTURA_CONDICIONADA	X07	S01/S03	AC-F03;03:P1-24	Decorator público opcional; rota pública não apaga tenant nem desliga RLS.	PENDENTE_ACEITE
+P1-25	F03	FUTURA_CONDICIONADA	X07	S01	AC-F03;03:P1-25	Decorator de parâmetro adiado: contexto autorizado só existe dentro da unidade explícita; metadata canônica do callback cobre o núcleo.	PENDENTE_ACEITE
+P1-26	F03	CORE_INICIAL	U06	S01/S02	AC-F03;03:P1-26	Equivalência fail closed no executor antes do callback protegido; não instala guard nem promete impedir entrada no controller HTTP.	PENDENTE_ACEITE
+P1-27	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P1-27	Skip de guard não é suporte de contexto não HTTP.	PENDENTE_ACEITE
+P1-28	F02	CORE_INICIAL	U06	S01	AC-F02;03:P1-28	Resolver/extractor aguardado; throw/reject não vira fallback permissivo.	PENDENTE_ACEITE
+P1-29	F02	SPIKE_BLOQUEANTE	U00	S01/S14	AC-F02;03:P1-29	Escolher formato/default consistente com schema; não impor UUID por cópia.	PENDENTE_ACEITE
+P1-30	F02	CORE_INICIAL	U06	S01	AC-F02;03:P1-30	Validator custom sync/async sem confundir formato com membership.	PENDENTE_ACEITE
+P1-31	F02	CORE_INICIAL	U06	S01/S09	AC-F02;03:P1-31	Controle awaited após auth correta; observer não serve como autorização.	PENDENTE_ACEITE
+P1-32	F03	CORE_INICIAL	U06	S01/S02	AC-F03;03:P1-32	Sem access autorizado o callback é recusado, nunca SQL unscoped; tradução de erro para HTTP pertence à integração consumidora.	PENDENTE_ACEITE
+P1-33	F03	FUTURA_CONDICIONADA	X07	S01/S12	AC-F03;03:P1-33	Custom skip só após prova de response encerrada; erro explícito basta inicialmente.	PENDENTE_ACEITE
+P1-34	F03	CORE_INICIAL	U06	S01/S09	AC-F03;03:P1-34	Falha sync/async de controle aborta sem downstream nem falso resolved.	PENDENTE_ACEITE
+P1-35	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-35	Cross-check opcional exige principal verificado; igualdade de claims não autoriza.	PENDENTE_ACEITE
+P1-36	F02	FUTURA_CONDICIONADA	X07	S01/S09	AC-F02;03:P1-36	Modo log apenas observacional, nunca garantia contra spoofing.	PENDENTE_ACEITE
+P1-37	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-37	Não herdar secondary opcional como política protegida; ausência/invalid exigem decisão.	PENDENTE_ACEITE
+P1-38	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-38	Required só após matriz completa primário/secondary/público/protegido.	PENDENTE_ACEITE
+P1-39	F02	CORE_INICIAL	U06	S01/S12	AC-F02;03:P1-39	Header no HTTP real com case-insensitive no nome.	PENDENTE_ACEITE
+P1-40	F02	CORE_INICIAL	U06	S01	AC-F02;03:P1-40	Decidir ambiguidade conservadora; não aceitar primeiro conflitante silenciosamente.	PENDENTE_ACEITE
+P1-41	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-41	Extractor Bearer após demanda; auth permanece externa e obrigatória.	PENDENTE_ACEITE
+P1-42	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-42	Decoder/claim sem coerção arbitrária nem status de credencial.	PENDENTE_ACEITE
+P1-43	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-43	Filtro exp/nbf não substitui verificação JWT externa.	PENDENTE_ACEITE
+P1-44	F02	TOOLING_INICIAL	U10	S01	AC-F02;03:P1-44	Limite JWT e teste de token falso antes de SQL, sem exigir decoder próprio.	PENDENTE_ACEITE
+P1-45	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-45	Subdomain/PSL somente com demanda, trust Host e allowlist explícitos.	PENDENTE_ACEITE
+P1-46	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-46	Domínio privado exige política explícita, não prefixo arbitrário como autoridade.	PENDENTE_ACEITE
+P1-47	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-47	Exclusion list não é allowlist nem autorização.	PENDENTE_ACEITE
+P1-48	F02	FUTURA_CONDICIONADA	X07	S01/S12	AC-F02;03:P1-48	IP/IPv6/Host inválido e proxy reais ao adotar subdomain.	PENDENTE_ACEITE
+P1-49	F02	FUTURA_CONDICIONADA	X07	S01/S12	AC-F02;03:P1-49	Path extractor exige contrato de pattern e configuração inválida rejeitada.	PENDENTE_ACEITE
+P1-50	F02	FUTURA_CONDICIONADA	X07	S01/S12	AC-F02;03:P1-50	Matching por segmentos provado contra router real antes de suporte.	PENDENTE_ACEITE
+P1-51	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-51	Prioridade path/url e rewrites sem fallback indevido.	PENDENTE_ACEITE
+P1-52	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-52	Encoding/canonicalização decididos antes de autorização ao adotar path.	PENDENTE_ACEITE
+P1-53	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-53	Composite só com regra first-null/vazio/inválido/conflito explícita.	PENDENTE_ACEITE
+P1-54	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P1-54	Composite async sequencial preserva falhas; sem autenticação implícita.	PENDENTE_ACEITE
+P1-55	F02	CORE_INICIAL	U06	S01/S12	AC-F02;03:P1-55	Extensibilidade tipada de resolver/validator sem framework auth obrigatório.	PENDENTE_ACEITE
+P1-56	F01	CORE_INICIAL	U06	S12	AC-F01;03:P1-56	Tipos limitados ao adapter testado; optional response não prova envio.	PENDENTE_ACEITE
+P1-57	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P1-57	Contratos carrier/propagator só junto à integração e lane necessárias.	PENDENTE_ACEITE
+P1-58	F03	CORE_INICIAL	U03	S06	AC-F03;03:P1-58	Erro tipado sem Prisma, detalhes privados fora de response/logs.	PENDENTE_ACEITE
+P1-59	F03	CORE_INICIAL	U03	S02/S03/S06	AC-F03;03:P1-59	Erro funcional adaptado; sem model/sharedModels nem recomendação de relaxar RLS.	PENDENTE_ACEITE
+P1-60	F13	FUTURA_CONDICIONADA	X07	S02/S11	AC-F13;03:P1-60	Test module público após demanda; harness interno e consumer produtivo são iniciais.	PENDENTE_ACEITE
+P1-61	F13	FUTURA_CONDICIONADA	X07	S01/S02	AC-F13;03:P1-61	Helper público não exigido; contexto de teste não configura SQL por si.	PENDENTE_ACEITE
+P1-62	F15	TOOLING_INICIAL	U09	S02	AC-F15;03:P1-62	Oracle A/B/C real, não delegate findMany; helper público não obrigatório.	PENDENTE_ACEITE
+P1-63	F15	TOOLING_INICIAL	U09	S02	AC-F15;03:P1-63	Fixtures conhecidas/distintas nos dois lados mais CRUD/raw/rollback.	PENDENTE_ACEITE
+P1-64	F11	FUTURA_CONDICIONADA	X05	S02/S09	AC-F11;03:P1-64	Políticas observacionais futuras não flexibilizam executor fail closed inicial.	PENDENTE_ACEITE
+P1-65	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P1-65	Observers só após demanda; erro contido sem assumir audit durável.	PENDENTE_ACEITE
+P1-66	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P1-66	Span opcional mede callback, não response completa por suposição.	PENDENTE_ACEITE
+P1-67	F04	CORE_INICIAL	U05	S02	AC-F04;03:P1-67	Separar identidade/infra root; caminho protegido somente tx explícito.	PENDENTE_ACEITE
+P1-68	F04	CORE_INICIAL	U05	S01/S02	AC-F04;03:P1-68	Equivalência fail closed no executor, não interceptor model-only.	PENDENTE_ACEITE
+P1-69	F06	TOOLING_INICIAL	U10	S03	AC-F06;03:P1-69	Documentar/provar RLS ativa mesmo com bypass lógico; não oferecer sharedModels.	PENDENTE_ACEITE
+P1-70	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P1-70	Contexto SQL local parametrizado e operações no mesmo tx.	PENDENTE_ACEITE
+P1-71	F04	CORE_INICIAL	U05	S01/S02	AC-F04;03:P1-71	Proibir troca autorizada A→B na mesma unidade transacional protegida.	PENDENTE_ACEITE
+P1-72	F04	NAO_PORTAR	U05	S02/S12	AC-F04;03:P1-72	Sem ITX privada Prisma; equivalente explícito P1-70/P2-15/P8-04.	PENDENTE_ACEITE
+P1-73	F09	FUTURA_CONDICIONADA	X07	S07/S12	AC-F09;03:P1-73	Fastify/GraphQL/WS somente com adapter e E2E próprios.	PENDENTE_ACEITE
+P1-74	F03	SPIKE_BLOQUEANTE	U00	S02/S07/S09	AC-F03;03:P1-74	Definir/testar cancelamento e trabalho tardio sem prometer revogação universal.	PENDENTE_ACEITE
+P2-01	F04	NAO_PORTAR	U05	S02	AC-F04;03:P2-01	Não portar model interception; equivalência por tx público P2-15/P8-04.	PENDENTE_ACEITE
+P2-02	F06	CORE_INICIAL	U04	S03/S14	AC-F06;03:P2-02	Chave única escolhida explicitamente e consistente entre camadas.	PENDENTE_ACEITE
+P2-03	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P2-03	Setter LOCAL bound antes do callback e mesmo PID.	PENDENTE_ACEITE
+P2-04	F04	CORE_INICIAL	U05	S01/S02	AC-F04;03:P2-04	Missing/sem autorização não executa trabalho tenant-scoped.	PENDENTE_ACEITE
+P2-05	F06	FUTURA_CONDICIONADA	X07	S03	AC-F06;03:P2-05	Shared tables exigem inventário revisado; sem sharedModels runtime inicial.	PENDENTE_ACEITE
+P2-06	F06	FUTURA_CONDICIONADA	X07	S01/S03	AC-F06;03:P2-06	withoutTenant só com autoridade segregada; não limpa GUC por magia.	PENDENTE_ACEITE
+P2-07	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P2-07	Não copiar create injection; writes equivalentes explícitos/defaults P8-13/P2-26.	PENDENTE_ACEITE
+P2-08	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P2-08	Não copiar createMany; bulk/mixed rollback Drizzle em P8-13.	PENDENTE_ACEITE
+P2-09	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P2-09	Não copiar createManyAndReturn; bulk returning tipado P8-13.	PENDENTE_ACEITE
+P2-10	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P2-10	Não copiar upsert.create; ON CONFLICT/policies/constraints P8-13.	PENDENTE_ACEITE
+P2-11	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P2-11	Não remover campo silenciosamente; update cruzado rejeitado P2-12/26/P8-13.	PENDENTE_ACEITE
+P2-12	F05	CORE_INICIAL	U04	S03	AC-F05;03:P2-12	UPDATE/ON CONFLICT não transfere linha entre tenants.	PENDENTE_ACEITE
+P2-13	F05	FUTURA_CONDICIONADA	X02	S02/S03	AC-F05;03:P2-13	Não prometer nested writes por nomes Prisma; operações relacionais ampliadas exigem lane.	PENDENTE_ACEITE
+P2-14	F04	NAO_PORTAR	U05	S02	AC-F04;03:P2-14	Sem array transaction Prisma; atomicidade equivalente em callback tx P2-15.	PENDENTE_ACEITE
+P2-15	F04	CORE_INICIAL	U05	S02	AC-F04;03:P2-15	Executor interativo público tipado; root não é caminho protegido.	PENDENTE_ACEITE
+P2-16	F04	SPIKE_BLOQUEANTE	U01	S02/S12	AC-F04;03:P2-16	Definir aquisição/execução/cleanup reais; não traduzir maxWait sem mecanismo.	PENDENTE_ACEITE
+P2-17	F04	CORE_INICIAL	U05	S02/S12	AC-F04;03:P2-17	Config transacional só se aplicada/provada no DB, sem forwarding fictício.	PENDENTE_ACEITE
+P2-18	F04	NAO_PORTAR	U05	S02/S12	AC-F04;03:P2-18	ITX transparente privada substituída por P2-15/P8-04.	PENDENTE_ACEITE
+P2-19	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P2-19	Raw protegido no tx; SQL hostil que troca GUC fora do threat model.	PENDENTE_ACEITE
+P2-20	F04	SPIKE_BLOQUEANTE	U01	S02	AC-F04;03:P2-20	Builder tardio/tx retido: escopo e escapes precisam de prova antes de claim.	PENDENTE_ACEITE
+P2-21	F02	CORE_INICIAL	U06	S01	AC-F02;03:P2-21	Auth/membership antes de efeito protegido; ordem Nest testada.	PENDENTE_ACEITE
+P2-22	F04	CORE_INICIAL	U05	S11/S12	AC-F04;03:P2-22	Inferências schema/tx/relations/returning strict sem any genérico.	PENDENTE_ACEITE
+P2-23	F06	CORE_INICIAL	U04	S03/S05	AC-F06;03:P2-23	Role runtime/grants/membership reais, não pgRole declarado apenas.	PENDENTE_ACEITE
+P2-24	F06	CORE_INICIAL	U04	S03/S05	AC-F06;03:P2-24	Runtime não owner; distinguir FORCE DML de poder DDL.	PENDENTE_ACEITE
+P2-25	F06	CORE_INICIAL	U04	S02/S03	AC-F06;03:P2-25	USING prova SELECT/UPDATE/DELETE sem filtro aplicativo.	PENDENTE_ACEITE
+P2-26	F05	CORE_INICIAL	U04	S03	AC-F05;03:P2-26	WITH CHECK impede inserts/updates/upserts cruzados.	PENDENTE_ACEITE
+P2-27	F06	CORE_INICIAL	U04	S03	AC-F06;03:P2-27	Guard NULL/empty antes/depois commit/rollback, inclusive tenant vazio.	PENDENTE_ACEITE
+P2-28	F06	SPIKE_BLOQUEANTE	U04	S03/S04/S14	AC-F06;03:P2-28	Escolher tipos/mapping/schema suportados com casts e search_path provados.	PENDENTE_ACEITE
+P2-29	F06	CORE_INICIAL	U04	S03	AC-F06;03:P2-29	Bindings seguros, identifiers validados; sem raw de entrada não confiável.	PENDENTE_ACEITE
+P2-30	F06	TOOLING_INICIAL	U09	S03	AC-F06;03:P2-30	Demonstrar limite GUC/session pollution; não vender autenticação via setting.	PENDENTE_ACEITE
+P2-31	F02	CORE_INICIAL	U06	S01	AC-F02;03:P2-31	Principal/tenant autorizado antes dos dados também no uso programático.	PENDENTE_ACEITE
+P2-32	F05	TOOLING_INICIAL	U04	S03	AC-F05;03:P2-32	Exemplo/limites FK/UNIQUE explícitos, sem impor modelo universal ao consumidor.	PENDENTE_ACEITE
+P2-33	F06	TOOLING_INICIAL	U09	S03	AC-F06;03:P2-33	Runtime sem TRUNCATE e limite RLS documentado/testado.	PENDENTE_ACEITE
+P2-34	F06	FUTURA_CONDICIONADA	X02	S03	AC-F06;03:P2-34	Views/definer não suportados genericamente; limite documentado inicialmente.	PENDENTE_ACEITE
+P2-35	F04	TOOLING_INICIAL	U09	S02/S03	AC-F04;03:P2-35	Mesmo PID reusado A/B/missing após commit/falha.	PENDENTE_ACEITE
+P2-36	F04	TOOLING_INICIAL	U09	S02	AC-F04;03:P2-36	Pool1 e pool2 overlap/reconnect, não só fila serial.	PENDENTE_ACEITE
+P2-37	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P2-37	Rollback/error/timeout sem idle-in-tx nem contexto residual.	PENDENTE_ACEITE
+P2-38	F04	FUTURA_CONDICIONADA	X02	S02	AC-F04;03:P2-38	Prepared só após A/B/reconnect/eviction por driver e pooler.	PENDENTE_ACEITE
+P2-39	F04	FUTURA_CONDICIONADA	X02	S02	AC-F04;03:P2-39	Poolers por modo/config; statement pooling sem suporte por fallback.	PENDENTE_ACEITE
+P2-40	F07	TOOLING_INICIAL	U07	S03/S04/S05	AC-F07;03:P2-40	Catálogo/drift mínimo; active probes futuros não substituem U09.	PENDENTE_ACEITE
+P2-41	F06	TOOLING_INICIAL	U04	S03/S04	AC-F06;03:P2-41	DDL revisável/reapply não corrige drift silenciosamente; sem gerador universal.	PENDENTE_ACEITE
+P2-42	F03	SPIKE_BLOQUEANTE	U00	S02/S07	AC-F03;03:P2-42	Cancel request/query e cleanup distintos, testados antes de claim inicial.	PENDENTE_ACEITE
+P2-43	F12	TOOLING_INICIAL	U02	S10	AC-F12;03:P2-43	Recusa alvos existentes; ownership/cleanup limitado ao próprio.	PENDENTE_ACEITE
+P2-44	F16	FUTURA_CONDICIONADA	X06	S02/S14	AC-F16;03:P2-44	Benchmark apenas com hipótese/budget e baseline equivalente, sem % transferido.	PENDENTE_ACEITE
+P2-45	F16	FUTURA_CONDICIONADA	X06	S14	AC-F16;03:P2-45	Fonte/env/raw/estatísticas retidos se medição for solicitada.	PENDENTE_ACEITE
+P2-46	F12	TOOLING_INICIAL	U02	S10	AC-F12;03:P2-46	Reset nunca só por flag; alvo novo e output exclusivo/redigido.	PENDENTE_ACEITE
+P3-01	F08	TOOLING_INICIAL	U07	S04/S06	AC-F08;03:P3-01	Dispatcher mínimo/help/erro de uso sem side effect; não exige init/check.	PENDENTE_ACEITE
+P3-02	F08	FUTURA_CONDICIONADA	X01	S04/S10	AC-F08;03:P3-02	Flags init estritas se comando de geração for aprovado.	PENDENTE_ACEITE
+P3-03	F08	FUTURA_CONDICIONADA	X01	S04/S14	AC-F08;03:P3-03	Flags check/saída reais somente quando check tiver contrato aprovado.	PENDENTE_ACEITE
+P3-04	F08	TOOLING_INICIAL	U07	S06/S10	AC-F08;03:P3-04	Async boundary e close aguardados, erros sanitizados inclusive fallback.	PENDENTE_ACEITE
+P3-05	F08	TOOLING_INICIAL	U07	S04/S06	AC-F08;03:P3-05	Argv estrito da auditoria mínima; flags desconhecidas antes de conectar.	PENDENTE_ACEITE
+P3-06	F08	TOOLING_INICIAL	U07	S04	AC-F08;03:P3-06	Resultado/JSON/exit explícitos single; batch não necessário inicialmente.	PENDENTE_ACEITE
+P3-07	F08	NAO_PORTAR	U07	S04	AC-F08;03:P3-07	Sem descoberta schema.prisma; input físico explícito P3-16/18/21.	PENDENTE_ACEITE
+P3-08	F08	FUTURA_CONDICIONADA	X01	S04/S10	AC-F08;03:P3-08	Prompts/cancelamento só se houver fluxo interativo necessário.	PENDENTE_ACEITE
+P3-09	F08	FUTURA_CONDICIONADA	X01	S10	AC-F08;03:P3-09	Dry-run geração sem write/DB/child; não necessário ao diagnóstico read-only.	PENDENTE_ACEITE
+P3-10	F08	FUTURA_CONDICIONADA	X01	S04/S14	AC-F08;03:P3-10	Overwrite exige plano coerente e partial honesto quando houver gerador.	PENDENTE_ACEITE
+P3-11	F08	FUTURA_CONDICIONADA	X01	S01	AC-F08;03:P3-11	Regex scaffold se requerida, com escaping/limites; não engine regex segura inventada.	PENDENTE_ACEITE
+P3-12	F08	FUTURA_CONDICIONADA	X01	S01	AC-F08;03:P3-12	Scaffold extractors deferido; exemplo autorizado manual é U10 inicial.	PENDENTE_ACEITE
+P3-13	F06	TOOLING_INICIAL	U04	S03/S14	AC-F06;03:P3-13	Consistência config/SQL/diagnóstico inicial sem exigir geração automática.	PENDENTE_ACEITE
+P3-14	F08	NAO_PORTAR	U05	S02/S12	AC-F08;03:P3-14	Template extension/auto-inject Prisma não se aplica; P2-15/P8-13 equivalentes.	PENDENTE_ACEITE
+P3-15	F08	NAO_PORTAR	U07	S04	AC-F08;03:P3-15	Sem scanner PSL nem regex TS; inventário explícito P3-18/21.	PENDENTE_ACEITE
+P3-16	F07	TOOLING_INICIAL	U07	S04	AC-F07;03:P3-16	Identidade física no subset declarado, ambiguidades rejeitadas.	PENDENTE_ACEITE
+P3-17	F08	NAO_PORTAR	U07	S04/S14	AC-F08;03:P3-17	Não inferir field metadata por parser Prisma; tipo explícito P3-19/21.	PENDENTE_ACEITE
+P3-18	F07	SPIKE_BLOQUEANTE	U00	S04	AC-F07;03:P3-18	Escolher inventário completo, vazio intencional versus incompreendido.	PENDENTE_ACEITE
+P3-19	F06	SPIKE_BLOQUEANTE	U04	S03/S04	AC-F06;03:P3-19	Tipos físicos suportados precisam prova DB; não herdar lista universal.	PENDENTE_ACEITE
+P3-20	F08	NAO_PORTAR	U07	S03/S04	AC-F08;03:P3-20	Sem legacy unknown→TEXT; diagnóstico inconclusivo ou tipo explícito P3-19.	PENDENTE_ACEITE
+P3-21	F07	TOOLING_INICIAL	U07	S04/S14	AC-F07;03:P3-21	Mesmo inventário lógico/físico entre DDL e auditoria do subset suportado.	PENDENTE_ACEITE
+P3-22	F06	TOOLING_INICIAL	U04	S03/S04	AC-F06;03:P3-22	Quoting adversarial em SQL revisado/fixtures, sem precisar gerador público.	PENDENTE_ACEITE
+P3-23	F08	FUTURA_CONDICIONADA	X01	S04	AC-F08;03:P3-23	Naming genérico/collision/63 bytes após aprovação de geração.	PENDENTE_ACEITE
+P3-24	F06	TOOLING_INICIAL	U04	S03/S10	AC-F06;03:P3-24	SQL revisável transacional e rollback descartável; nunca aplicação automática.	PENDENTE_ACEITE
+P3-25	F06	TOOLING_INICIAL	U04	S03/S05	AC-F06;03:P3-25	Provisionamento revisado/fixture segregada; sem auto-hardening ou senha ativa.	PENDENTE_ACEITE
+P3-26	F06	TOOLING_INICIAL	U04	S03	AC-F06;03:P3-26	Grants mínimos explícitos inclusive sequences, sem concessão indiscriminada.	PENDENTE_ACEITE
+P3-27	F06	CORE_INICIAL	U04	S03	AC-F06;03:P3-27	ENABLE/FORCE/policies reais sob runtime seguro, não só texto gerado.	PENDENTE_ACEITE
+P3-28	F06	CORE_INICIAL	U04	S03/S14	AC-F06;03:P3-28	Missing/empty/cast e permissive extra verificados no contrato escolhido.	PENDENTE_ACEITE
+P3-29	F06	TOOLING_INICIAL	U07	S03/S04	AC-F06;03:P3-29	Scoped/shared é intenção externa revisada; sem runtime sharedModels inicial.	PENDENTE_ACEITE
+P3-30	F06	TOOLING_INICIAL	U04	S03/S04	AC-F06;03:P3-30	Reapply preserva/report drift; substituição só com plano explícito.	PENDENTE_ACEITE
+P3-31	F08	FUTURA_CONDICIONADA	X01	S04	AC-F08;03:P3-31	Lexer check limitado só se houver necessidade além de Kit/inventário/catálogo.	PENDENTE_ACEITE
+P3-32	F08	FUTURA_CONDICIONADA	X01	S04	AC-F08;03:P3-32	Envelope/allowlist futura declara subset e não certifica SQL arbitrário.	PENDENTE_ACEITE
+P3-33	F07	TOOLING_INICIAL	U07	S03/S04	AC-F07;03:P3-33	Não inferir shared do mesmo SQL auditado; inventário independente inicial.	PENDENTE_ACEITE
+P3-34	F08	FUTURA_CONDICIONADA	X01	S04/S14	AC-F08;03:P3-34	Check textual deferido; estado DB inicial tratado separadamente U07.	PENDENTE_ACEITE
+P3-35	F08	FUTURA_CONDICIONADA	X01	S04	AC-F08;03:P3-35	Index check estático só por identidade, sem substring/performance presumida.	PENDENTE_ACEITE
+P3-36	F08	NAO_PORTAR	X01	S04	AC-F08;03:P3-36	Markerless legado sem demanda do alvo; não declarar script inteiro seguro.	PENDENTE_ACEITE
+P3-37	F08	FUTURA_CONDICIONADA	X01	S04	AC-F08;03:P3-37	Não portar sucesso irrestrito fora do marker; futuro check informa limites.	PENDENTE_ACEITE
+P3-38	F07	TOOLING_INICIAL	U07	S03/S04	AC-F07;03:P3-38	Targets inequívocos e subset explícito; erro antes de conectar.	PENDENTE_ACEITE
+P3-39	F07	TOOLING_INICIAL	U07	S06/S10	AC-F07;03:P3-39	Client dedicado runtime e close em erro/sucesso; sem privilégio administrativo.	PENDENTE_ACEITE
+P3-40	F07	TOOLING_INICIAL	U07	S03/S05	AC-F07;03:P3-40	Auditar current/session principal e recuperação de role privilegiada.	PENDENTE_ACEITE
+P3-41	F07	TOOLING_INICIAL	U07	S03/S04/S05	AC-F07;03:P3-41	Tabela/RLS/owner reais; snapshot/limites claros, missing nunca healthy.	PENDENTE_ACEITE
+P3-42	F07	TOOLING_INICIAL	U07	S03/S04	AC-F07;03:P3-42	Tipo/null/generated no subset provado; domains não suportados não viram sucesso.	PENDENTE_ACEITE
+P3-43	F07	TOOLING_INICIAL	U07	S03	AC-F07;03:P3-43	Privilégios efetivos e TRUNCATE, distinguindo disponibilidade de isolamento.	PENDENTE_ACEITE
+P3-44	F07	FUTURA_CONDICIONADA	X01	S04	AC-F07;03:P3-44	Catálogo de índices avançado é operabilidade/performance, não gate RLS universal.	PENDENTE_ACEITE
+P3-45	F07	TOOLING_INICIAL	U07	S03/S05	AC-F07;03:P3-45	Membership/owner recuperáveis de ambos principals; erro não vira healthy.	PENDENTE_ACEITE
+P3-46	F07	TOOLING_INICIAL	U07	S03/S04	AC-F07;03:P3-46	Permissive efetiva extra detectada, drift separado de equivalência universal.	PENDENTE_ACEITE
+P3-47	F07	TOOLING_INICIAL	U07	S04	AC-F07;03:P3-47	Matcher só do contrato suportado; custom desconhecido unsupported, teste pg_get_expr.	PENDENTE_ACEITE
+P3-48	F07	FUTURA_CONDICIONADA	X01	S04/S10	AC-F07;03:P3-48	Active opt-in futuro; sem fixture é inconclusivo; U09 prova segurança inicial.	PENDENTE_ACEITE
+P3-49	F07	FUTURA_CONDICIONADA	X01	S02/S03	AC-F07;03:P3-49	Probes operacionais LOCAL futuros; isolamento real já exigido separadamente U09.	PENDENTE_ACEITE
+P3-50	F07	FUTURA_CONDICIONADA	X01	S04	AC-F07;03:P3-50	Active futuro rejeita A=B canônico UUID; fixtures U09 também distintas.	PENDENTE_ACEITE
+P3-51	F07	FUTURA_CONDICIONADA	X01	S02/S10	AC-F07;03:P3-51	Abort/rollback active exigem cleanup próprio antes de adoção.	PENDENTE_ACEITE
+P3-52	F07	FUTURA_CONDICIONADA	X01	S04/S06	AC-F07;03:P3-52	Manifest batch versionado após demanda; inventário single explícito inicial U07.	PENDENTE_ACEITE
+P3-53	F07	FUTURA_CONDICIONADA	X01	S04/S10	AC-F07;03:P3-53	Workers/aggregate batch só com clientes independentes e partial honesto.	PENDENTE_ACEITE
+P3-54	F07	FUTURA_CONDICIONADA	X01	S02/S10	AC-F07;03:P3-54	Deadline batch não é hard timeout; limite single inicial precisa contrato U07.	PENDENTE_ACEITE
+P3-55	F07	TOOLING_INICIAL	U07	S06	AC-F07;03:P3-55	Redação de outputs/erros/details/fallback comprovada com sentinelas.	PENDENTE_ACEITE
+P3-56	F15	TOOLING_INICIAL	U10	S02/S12/S14	AC-F15;03:P3-56	Relatar unit/type/build/consumer/DB separadamente, sem paridade pelo scaffold.	PENDENTE_ACEITE
+P4-01	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-01	Outbound HTTP duas apps reais; header fresco e membership, não credencial implícita.	PENDENTE_ACEITE
+P4-02	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-02	Bull/BullMQ opcional com worker/producer reais e stale/missing negativos.	PENDENTE_ACEITE
+P4-03	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-03	Kafka opcional exige ACL/membership/Buffer/redelivery reais.	PENDENTE_ACEITE
+P4-04	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-04	gRPC opcional com metadata fresca/concorrência/conflitos.	PENDENTE_ACEITE
+P4-05	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-05	Transport/shape explícitos; sem fallback silencioso de carrier.	PENDENTE_ACEITE
+P4-06	F09	FUTURA_CONDICIONADA	X03	S01	AC-F09;03:P4-06	Origem e membership antes de trabalho RPC; bloqueia promoção do transporte.	PENDENTE_ACEITE
+P4-07	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-07	Missing/empty não executam handler protegido ao promover RPC.	PENDENTE_ACEITE
+P4-08	F09	FUTURA_CONDICIONADA	X03	S01/S14	AC-F09;03:P4-08	Formato RPC coerente com domínio, separado da autorização.	PENDENTE_ACEITE
+P4-09	F09	FUTURA_CONDICIONADA	X03	S07	AC-F09;03:P4-09	ALS cold inbound só após lane de restauração e trabalho SQL real.	PENDENTE_ACEITE
+P4-10	F09	FUTURA_CONDICIONADA	X03	S07	AC-F09;03:P4-10	Hot/callback externo exige spike na promoção; não necessário ao artifact inicial.	PENDENTE_ACEITE
+P4-11	F09	FUTURA_CONDICIONADA	X03	S01/S07/S09	AC-F09;03:P4-11	Erro/hooks/cancel do transporte provados; observer não autoriza.	PENDENTE_ACEITE
+P4-12	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-12	Binding Nest/producer reais, não helper ou ExecutionContext mock.	PENDENTE_ACEITE
+P4-13	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P4-13	Retry/idempotência temporal de domínio não mecanismo genérico no core.	PENDENTE_ACEITE
+P4-14	F12	FUTURA_CONDICIONADA	X03	S10	AC-F12;03:P4-14	Harness Redis próprio bloqueia testes Redis, não exige Redis inicialmente.	PENDENTE_ACEITE
+P4-15	F09	FUTURA_CONDICIONADA	X03	S01/S02	AC-F09;03:P4-15	RLS worker é prova adicional por transporte, não transferência de U09 HTTP.	PENDENTE_ACEITE
+P4-16	F09	NAO_PORTAR	X03	S07/S12	AC-F09;03:P4-16	Não inventar WS/GraphQL/cron/Rabbit por paridade; nova demanda e origem antes de promoção.	PENDENTE_ACEITE
+P5-01	F10	FUTURA_CONDICIONADA	X04	S08	AC-F10;03:P5-01	Codec cache opcional com A/B/Unicode e namespace consistente.	PENDENTE_ACEITE
+P5-02	F10	FUTURA_CONDICIONADA	X04	S08	AC-F10;03:P5-02	Ownership de namespaces por app/recurso antes de store compartilhado.	PENDENTE_ACEITE
+P5-03	F10	FUTURA_CONDICIONADA	X04	S08/S09	AC-F10;03:P5-03	Hash não é anonimização; política de chave/logs própria.	PENDENTE_ACEITE
+P5-04	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-04	Elegibilidade/cache key exige HTTP real por método/input/principal.	PENDENTE_ACEITE
+P5-05	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-05	Missing não toca storage nem usa namespace global; skip cache não bloqueia handler.	PENDENTE_ACEITE
+P5-06	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-06	Shared somente resposta pública comprovada, não bypass administrativo.	PENDENTE_ACEITE
+P5-07	F13	FUTURA_CONDICIONADA	X04	S11/S12	AC-F13;03:P5-07	Subpath cache com peer só se adapter aprovado; root sem cache é gate inicial.	PENDENTE_ACEITE
+P5-08	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-08	Resource key opcional sem raw-key fallback em null.	PENDENTE_ACEITE
+P5-09	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-09	Search adapter só após backend real e filtros/hits/aggregations provados.	PENDENTE_ACEITE
+P5-10	F10	FUTURA_CONDICIONADA	X04	S01/S08/S09	AC-F10;03:P5-10	Missing policy por integração, não default ignore universal.	PENDENTE_ACEITE
+P5-11	F11	FUTURA_CONDICIONADA	X05	S07/S09	AC-F11;03:P5-11	Invalid RPC diagnostic sem ID rejeitado/ambient só junto ao adapter.	PENDENTE_ACEITE
+P5-12	F11	FUTURA_CONDICIONADA	X05	S06/S09	AC-F11;03:P5-12	Falhas observers/logger não alteram policy nem causam unhandled retornada.	PENDENTE_ACEITE
+P5-13	F11	FUTURA_CONDICIONADA	X05	S06/S09	AC-F11;03:P5-13	Payload mínimo e canários em saídas reais quando observabilidade adotada.	PENDENTE_ACEITE
+P5-14	F11	FUTURA_CONDICIONADA	X05	S09/S11	AC-F11;03:P5-14	Emitter opcional sem imports obrigatórios raiz/d.ts.	PENDENTE_ACEITE
+P5-15	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P5-15	Dispatch sem claim de await/durabilidade; scheduling suportado enumerado.	PENDENTE_ACEITE
+P5-16	F11	FUTURA_CONDICIONADA	X05	S01/S09	AC-F11;03:P5-16	ALS observer tardio não concede admin/autorização para side effects.	PENDENTE_ACEITE
+P5-17	F11	FUTURA_CONDICIONADA	X05	S09/S11	AC-F11;03:P5-17	OTel opt-in real, sem instalação SDK/exporter automática.	PENDENTE_ACEITE
+P5-18	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P5-18	Counters sem IDs/keys em labels; provider real antes da claim.	PENDENTE_ACEITE
+P5-19	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P5-19	Span end uma vez, preserva erro e delimita Promise/Observable suportado.	PENDENTE_ACEITE
+P5-20	F11	FUTURA_CONDICIONADA	X05	S09	AC-F11;03:P5-20	Pool metrics apenas com driver/pool escolhido e necessidade medida.	PENDENTE_ACEITE
+P5-21	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P5-21	Auth externa antes de cache/search ao promover; limite RLS já em docs iniciais.	PENDENTE_ACEITE
+P5-22	F15	TOOLING_INICIAL	U10	S02/S08/S09/S12	AC-F15;03:P5-22	Relatar mocks versus backend real; integrações não testadas ficam sem suporte.	PENDENTE_ACEITE
+P6-01	F13	SPIKE_BLOQUEANTE	U01	S11/S12	AC-F13;03:P6-01	Escolher formato compatível latest Nest e provar import/declarations; sem dual-format presumido.	PENDENTE_ACEITE
+P6-02	F13	TOOLING_INICIAL	U08	S11	AC-F13;03:P6-02	Root não exige cache; testing só testado se export anunciado.	PENDENTE_ACEITE
+P6-03	F13	FUTURA_CONDICIONADA	X07	S02/S11	AC-F13;03:P6-03	Testing distribuído após demanda, separado de prova RLS interna inicial.	PENDENTE_ACEITE
+P6-04	F14	FUTURA_CONDICIONADA	X07	S11/S12	AC-F14;03:P6-04	typesVersions apenas se resolução/TS adicional exigir, não legado copiado.	PENDENTE_ACEITE
+P6-05	F08	TOOLING_INICIAL	U08	S11/S12	AC-F08;03:P6-05	Bin mínimo instalado/shebang/uso/exit; não exige CLI completa.	PENDENTE_ACEITE
+P6-06	F13	TOOLING_INICIAL	U08	S11/S12	AC-F13;03:P6-06	Tgz em consumer fresco externo com strict peers.	PENDENTE_ACEITE
+P6-07	F13	TOOLING_INICIAL	U08	S11	AC-F13;03:P6-07	Opcionais fisicamente ausentes, não apenas no-cache no nome da fixture.	PENDENTE_ACEITE
+P6-08	F13	TOOLING_INICIAL	U08	S11	AC-F13;03:P6-08	Root/d.ts strict sem OTel, emitter, cache fisicamente presentes.	PENDENTE_ACEITE
+P6-09	F14	SPIKE_BLOQUEANTE	U01	S12	AC-F14;03:P6-09	Tuple latest Nest/Drizzle/Node obrigatório; ranges extras sem suporte presumido.	PENDENTE_ACEITE
+P6-10	F01	TOOLING_INICIAL	U08	S02/S11/S12	AC-F01;03:P6-10	DI produtiva no consumer; cache/event condicionados; mock tx não é DB.	PENDENTE_ACEITE
+P6-11	F13	NAO_PORTAR	U08	S02/S12	AC-F13;03:P6-11	Zero Prisma raiz/API/build/CLI; distribuição Drizzle própria P6-06/28.	PENDENTE_ACEITE
+P6-12	F14	SPIKE_BLOQUEANTE	U01	S12	AC-F14;03:P6-12	Instalação normal Node26.13.0 sem engine override obrigatório.	PENDENTE_ACEITE
+P6-13	F15	TOOLING_INICIAL	U08	S11/S12	AC-F15;03:P6-13	Lint/typecheck/build separados para fonte e consumer strict.	PENDENTE_ACEITE
+P6-14	F15	TOOLING_INICIAL	U09	S02/S12	AC-F15;03:P6-14	Unit suite com API fonte sem promovê-la a prova de banco.	PENDENTE_ACEITE
+P6-15	F15	TOOLING_INICIAL	U09	S02	AC-F15;03:P6-15	Coverage/exclusões explícitas; limiar a definir, sem copiar percentual da referência.	PENDENTE_ACEITE
+P6-16	F15	TOOLING_INICIAL	U09	S02/S12	AC-F15;03:P6-16	Categorias e regex de seleção verificadas para não alegar testes não executados.	PENDENTE_ACEITE
+P6-17	F17	FUTURA_CONDICIONADA	U11	S13/S14	AC-F17;03:P6-17	Identidade release/tag imutável antes de publish autorizado, não exigida para tgz local.	PENDENTE_ACEITE
+P6-18	F15	TOOLING_INICIAL	U08	S12/S13	AC-F15;03:P6-18	Grafo de gates locais requerido; execução remota/release apenas autorizada U11.	PENDENTE_ACEITE
+P6-19	F15	TOOLING_INICIAL	U09	S02	AC-F15;03:P6-19	Threshold bloqueia independente de upload; uploader remoto não necessário inicialmente.	PENDENTE_ACEITE
+P6-20	F13	NAO_PORTAR	U08	S13/S14	AC-F13;03:P6-20	Não portar fixture legacy SaaS/Prisma/published-only como prova; candidato P6-21.	PENDENTE_ACEITE
+P6-21	F13	TOOLING_INICIAL	U08	S13/S14	AC-F13;03:P6-21	Mesmo candidato tgz/digest no consumer e E2E, não versão antiga publicada.	PENDENTE_ACEITE
+P6-22	F17	TOOLING_INICIAL	U08	S13	AC-F17;03:P6-22	Proveniência/integridade de graph novo, sem copiar app fixture modern.	PENDENTE_ACEITE
+P6-23	F12	TOOLING_INICIAL	U02	S10	AC-F12;03:P6-23	Recusar DSN externo/desconhecido; cleanup somente recursos próprios.	PENDENTE_ACEITE
+P6-24	F15	TOOLING_INICIAL	U09	S01/S02	AC-F15;03:P6-24	Auth→RLS→side effects real; não fixture SaaS como produto alvo.	PENDENTE_ACEITE
+P6-25	F12	TOOLING_INICIAL	U02	S02/S10	AC-F12;03:P6-25	Oracle independente detecta escrita indevida mesmo oculta sob RLS.	PENDENTE_ACEITE
+P6-26	F17	TOOLING_INICIAL	U08	S13	AC-F17;03:P6-26	Manifest-lock íntegros e advisory triado; integridade não garante segurança.	PENDENTE_ACEITE
+P6-27	F17	TOOLING_INICIAL	U08	S13	AC-F17;03:P6-27	Vulnerability gate/triagem rastreável e exceções motivadas expirantes.	PENDENTE_ACEITE
+P6-28	F13	TOOLING_INICIAL	U08	S11/S13	AC-F13;03:P6-28	Pack sem segredos/stale dist; JS/d.ts/exports/bin anunciados e digest.	PENDENTE_ACEITE
+P6-29	F13	TOOLING_INICIAL	U08	S13	AC-F13;03:P6-29	Licença/atribuição de conteúdo substancial reutilizado acompanhando pacote.	PENDENTE_ACEITE
+P6-30	F17	FUTURA_CONDICIONADA	U11	S13	AC-F17;03:P6-30	Registry/OIDC/provenance remota só na publicação autorizada; digest local já inicial.	PENDENTE_ACEITE
+P7-01	F15	TOOLING_INICIAL	U10	S14	AC-F15;03:P7-01	Pacote/source/site e versões de evidência diferenciados.	PENDENTE_ACEITE
+P7-02	F14	SPIKE_BLOQUEANTE	U01	S12	AC-F14;03:P7-02	Não herdar Node22/24 Nest10/11 Prisma; validar latest Nest/Drizzle e Node26.	PENDENTE_ACEITE
+P7-03	F15	TOOLING_INICIAL	U10	S12/S14	AC-F15;03:P7-03	Exemplo Nest executável checkout versus tgz, sem codegen Prisma.	PENDENTE_ACEITE
+P7-04	F02	CORE_INICIAL	U06	S01	AC-F02;03:P7-04	Principal autenticado e membership, não credenciais demo como auth de produção.	PENDENTE_ACEITE
+P7-05	F02	CORE_INICIAL	U06	S01/S07	AC-F02;03:P7-05	Ordem real anterior ao efeito; import order/guard posterior insuficientes.	PENDENTE_ACEITE
+P7-06	F05	CORE_INICIAL	U04	S01/S03	AC-F05;03:P7-06	Tenant field/default escolhido e spoofing writes negado com tipos strict.	PENDENTE_ACEITE
+P7-07	F06	CORE_INICIAL	U04	S03/S05	AC-F06;03:P7-07	Roles separadas/FORCE/guard não vazio verificados em todas tabelas do subset.	PENDENTE_ACEITE
+P7-08	F04	CORE_INICIAL	U05	S01/S02	AC-F04;03:P7-08	Fail closed no executor explícito, não promessa de model hook global.	PENDENTE_ACEITE
+P7-09	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P7-09	Raw e setter bound na mesma tx/conexão, falhas e rollback.	PENDENTE_ACEITE
+P7-10	F04	CORE_INICIAL	U05	S02/S12	AC-F04;03:P7-10	Helper transacional público Drizzle; forwarding só quando efeito demonstrado.	PENDENTE_ACEITE
+P7-11	F06	TOOLING_INICIAL	U10	S03	AC-F06;03:P7-11	Documentar limite bypass/shared e segregação; não exige API administrativa inicial.	PENDENTE_ACEITE
+P7-12	F05	NAO_PORTAR	U04	S02/S03	AC-F05;03:P7-12	Não portar auto-inject mutador Prisma; equivalência writes P8-13/P2-26.	PENDENTE_ACEITE
+P7-13	F02	FUTURA_CONDICIONADA	X07	S01/S14	AC-F02;03:P7-13	Cinco extractors não obrigatórios inicialmente; header/interface inicial e demais por demanda.	PENDENTE_ACEITE
+P7-14	F02	TOOLING_INICIAL	U10	S01	AC-F02;03:P7-14	Decoder não autentica; exemplo verifica token/membership upstream e negativos reais.	PENDENTE_ACEITE
+P7-15	F02	FUTURA_CONDICIONADA	X07	S01	AC-F02;03:P7-15	Cross-check default legado não herdado; contrato completo ao promover.	PENDENTE_ACEITE
+P7-16	F03	CORE_INICIAL	U06	S01/S09	AC-F03;03:P7-16	Controle awaited e request finalizada; custom skip não requerido inicialmente.	PENDENTE_ACEITE
+P7-17	F03	FUTURA_CONDICIONADA	X07	S01/S03	AC-F03;03:P7-17	Bypass decorator opcional só para presença do guard; não cross-tenant.	PENDENTE_ACEITE
+P7-18	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P7-18	Transportes opcionais mantidos em avaliação, sem broker obrigatório.	PENDENTE_ACEITE
+P7-19	F09	FUTURA_CONDICIONADA	X03	S01/S07	AC-F09;03:P7-19	Restauração RPC + validação + origem autorizada só com lane real.	PENDENTE_ACEITE
+P7-20	F09	FUTURA_CONDICIONADA	X03	S01/S07/S09	AC-F09;03:P7-20	Ausência por integração explícita; ignore/warn não enforcement universal.	PENDENTE_ACEITE
+P7-21	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P7-21	Cache scoped/TTL/shared só com adapter/HTTP real e namespace autorizado.	PENDENTE_ACEITE
+P7-22	F10	FUTURA_CONDICIONADA	X04	S08	AC-F10;03:P7-22	Resource keys/sep/migração sem fallback antigo ambíguo quando necessário.	PENDENTE_ACEITE
+P7-23	F10	FUTURA_CONDICIONADA	X04	S01/S08	AC-F10;03:P7-23	Scope search não prova isolamento; vendor real antes de suporte.	PENDENTE_ACEITE
+P7-24	F11	FUTURA_CONDICIONADA	X05	S09/S11	AC-F11;03:P7-24	Eventos/OTel opcionais, não autorização/audit durável por Promise observada.	PENDENTE_ACEITE
+P7-25	F07	TOOLING_INICIAL	U07	S04/S10	AC-F07;03:P7-25	Somente auditoria mínima inicial; init/check/active condicionados X01.	PENDENTE_ACEITE
+P7-26	F15	TOOLING_INICIAL	U09	S02	AC-F15;03:P7-26	Qualidade do oracle inicial; TestModule/withTenant públicos não obrigatórios.	PENDENTE_ACEITE
+P7-27	F15	TOOLING_INICIAL	U10	S12/S14	AC-F15;03:P7-27	Corpus de snippets/links versionado, sem dizer todo site validado.	PENDENTE_ACEITE
+P7-28	F15	TOOLING_INICIAL	U09	S01/S02	AC-F15;03:P7-28	HTTP em processo distinguido da lane PG e do consumer instalado.	PENDENTE_ACEITE
+P7-29	F15	TOOLING_INICIAL	U09	S01/S02/S12	AC-F15;03:P7-29	Nest HTTP+Drizzle+PG reais com role/runtime/versões e falhas registradas.	PENDENTE_ACEITE
+P7-30	F13	TOOLING_INICIAL	U08	S11/S12/S13	AC-F13;03:P7-30	Pacote instalado fora do repo, não apenas quickstart com lock raiz.	PENDENTE_ACEITE
+P7-31	F09	FUTURA_CONDICIONADA	X02	S02/S12	AC-F09;03:P7-31	PgBouncer exato por lane; managed/Data Proxy sem suporte implícito.	PENDENTE_ACEITE
+P7-32	F16	FUTURA_CONDICIONADA	X06	S14	AC-F16;03:P7-32	Sem timing/zero-overhead claim inicial; medição só reproduzível autorizada.	PENDENTE_ACEITE
+P7-33	F15	TOOLING_INICIAL	U10	S03/S14	AC-F15;03:P7-33	Instruções de migration/rollback do setup escolhido; não migrar API Prisma automaticamente.	PENDENTE_ACEITE
+P7-34	F09	FUTURA_CONDICIONADA	X07	S07/S12	AC-F09;03:P7-34	Adapters adicionais só com lifecycle real; shape neutro não comprova Fastify/WS.	PENDENTE_ACEITE
+P8-01	F06	CORE_INICIAL	U04	S03/S14	AC-F06;03:P8-01	Declaração Drizzle estável e policies efetivamente instaladas, não só metadata.	PENDENTE_ACEITE
+P8-02	F06	CORE_INICIAL	U04	S03/S05	AC-F06;03:P8-02	Roles/grants/owner/FORCE reais com runtime não privilegiado.	PENDENTE_ACEITE
+P8-03	F04	CORE_INICIAL	U05	S01/S02/S03	AC-F04;03:P8-03	SQL bound e raw no tx; sql.raw livre não recebe sanitização automática.	PENDENTE_ACEITE
+P8-04	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P8-04	Setter e queries protegidas mesma conexão/tx, rollback e pool reuse.	PENDENTE_ACEITE
+P8-05	F04	SPIKE_BLOQUEANTE	U01	S02/S03	AC-F04;03:P8-05	Savepoint/GUC rollback no tx exposto deve ser provado ou limite tecnicamente delimitado.	PENDENTE_ACEITE
+P8-06	F04	FUTURA_CONDICIONADA	X02	S02	AC-F04;03:P8-06	Prepared não necessário inicialmente; A/B/reuse/erro por driver antes da claim.	PENDENTE_ACEITE
+P8-07	F04	CORE_INICIAL	U05	S02/S12	AC-F04;03:P8-07	Relações do subset estável no tx com tabelas filhas protegidas e inferência preservada.	PENDENTE_ACEITE
+P8-08	F04	CORE_INICIAL	U05	S02/S03	AC-F04;03:P8-08	CTEs/joins sob A/B/missing, todas tabelas protegidas, não criam scope sozinhos.	PENDENTE_ACEITE
+P8-09	F04	FUTURA_CONDICIONADA	X02	S02/S12	AC-F04;03:P8-09	Batch/pipeline específico de driver só após necessidade e mecanismo comprovado.	PENDENTE_ACEITE
+P8-10	F04	SPIKE_BLOQUEANTE	U01	S02	AC-F04;03:P8-10	Enumerar escapes/lazy/root/driver e escopo sem monkey-patching universal.	PENDENTE_ACEITE
+P8-11	F14	SPIKE_BLOQUEANTE	U01	S11/S12	AC-F14;03:P8-11	Solucionar strict latest estável/driver/consumer, sem skipLibCheck/downgrade/RC.	PENDENTE_ACEITE
+P8-12	F06	TOOLING_INICIAL	U04	S03/S12/S14	AC-F06;03:P8-12	DDL/Kit necessários revalidados e SQL revisado aplicado/revertido só no descartável.	PENDENTE_ACEITE
+P8-13	F05	CORE_INICIAL	U04	S02/S03	AC-F05;03:P8-13	Writes/defaults/upsert/returning tipados com ausência/errado/constraints no DB.	PENDENTE_ACEITE
+P8-14	F04	TOOLING_INICIAL	U09	S02/S03	AC-F04;03:P8-14	A/B concorrentes, falha/cancel/rollback e pool reuse sem contexto residual.	PENDENTE_ACEITE

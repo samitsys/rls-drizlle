@@ -1,0 +1,73 @@
+schema: 1
+story: '009'
+gate: PASS
+delivery: PASS_ENTREGA_CONDICIONADA_AO_WAIVER
+status_reason: 'QA-A delta independente: lint0/zero warnings, root445, MJS cleanup19+signals9 (29 registros com parent) e build fresco60 artifacts. QA-A-LINT-01 fechado por hash. Typecheck permanece native1/exatamente sete tuplas, não strict compile PASS; PG19 reutilizado por inputs inalterados.'
+reviewer: 'Quinn / GPT-6.1 Sol; independente de source e testes009/010/013'
+updated: '2026-11-05'
+story_status_changed: false
+scope: 'Bootstrap e contrato type-only; não executor011, Nest012, consumidor instalado ou release'
+top_issues: []
+closed_issues:
+  - id: QA-A-LINT-01
+    severity: medium
+    status: CLOSED_BY_HASH
+    inventory_index_sha256: 'd15d4f277702029309555c01c64ff43b459a7190985926e91a58bf916043a939'
+    driver_sha256: '33d01d160bb57e290c3f408aaa144d8ecc53835200c46df89ea4f70f8e851fdc'
+    proof: 'Independent root lint0, 30 new inventory cases in445 and new MJS19+9, explicit outcomes/identity/all-actions/ownership reviewed; not author self-approval.'
+historical_parent:
+  gate: CONCERNS
+  evidence: docs/qa/evidence/009-010-integrated-review.json
+  evidence_sha256: '140c87612bc0c581401e03a77c95772f4a62781cfc2d0b39ba7e510506eb4dad'
+  finding: 'QA-A-LINT-01 OPEN at old hashes; preserved, not rewritten'
+closed_by_reused_hash:
+  - SEC009-RUNNER-SIGNAL-01
+  - REG009-STALE-RECEIPT-01
+waiver:
+  active: true
+  scope: 'G3 parcial, somente multiconjunto exato de sete tuplas Drizzle1.0.0-rc.5 dos ADR0005/0007'
+  native_typecheck_exit: 1
+  strict_compile_pass: false
+  strict: true
+  skipLibCheck: false
+  exactOptionalPropertyTypes: true
+root_gates:
+  invocations_each: 1
+  lint_exit: 0
+  typecheck_exit: 1
+  test_exit: 0
+  test_pass: 445
+  build_wrapper_exit: 0
+  full_checker_exit: 1
+  target_checker_exit: 1
+  emitter_exit: 2
+  build_artifacts: 60
+  full_project_files: 35
+  test_project_files: 33
+  build_project_files: 15
+bootstrap:
+  new_standalone_invocations: 0
+  prior_pass_reused: 11
+  root_output_regression_still_included: true
+runner_cleanup_delta:
+  combined_invocations: 1
+  cleanup_cases: 19
+  signal_scenarios: 9
+  total_node_test_pass_including_parent: 29
+  fresh_preparations_captured_and_audited: 9
+  pre_rescue_absence_required: true
+runtime:
+  node: '26.13.0'
+  npm: '11.20.0'
+  lock_sha256: '09e874d8ef0f6f618f78dac8ed7c49d66a626ca5590f60076dc466d11502b68a'
+  runner_sha256: '3b9be5766f2a328ab96274528de8c03cae019b46be07d0f28d79fc0ea1abb496'
+  compiler_sha256: 'bdd3556f3ac332976caab5236f6045be5d916dffcecdfe8d80939f0affd8b588'
+G4: 'PENDING; no waiver'
+G5: 'PENDING; no waiver'
+G6: 'NOT_APPROVED'
+evidence:
+  - docs/qa/009-010-lint-delta-review.md
+  - docs/qa/evidence/009-010-lint-delta-review.json
+  - docs/qa/009-010-integrated-review.md
+  - docs/qa/evidence/009-010-integrated-review.json
+  - docs/qa/QA009010-reference-audit.json

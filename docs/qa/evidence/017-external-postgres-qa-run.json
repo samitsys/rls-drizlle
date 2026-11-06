@@ -1,0 +1,188 @@
+{
+  "format": 1,
+  "runId": "343951f4317379623e4f880ca4a844e7",
+  "outcome": "FAILED",
+  "stage": "CREATE_DB",
+  "artifactSha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
+  "artifactSha512": "3ef4ca98d0cb2d57cbb31d2e7184b0ea9f79418dc097da7d043e5dca5550b3820a7cff1a748ebe1ee8f02f1f1c2349fc537a587666dca0d6d1a65d76edb5f190",
+  "toolchain": {
+    "node": "v26.13.0",
+    "npm": "11.20.0",
+    "pg": "8.23.1",
+    "pgPool": "3.14.0",
+    "drizzle": "1.0.0-rc.5",
+    "mysql2Development": "3.24.6"
+  },
+  "install": {
+    "pid": 77126,
+    "nativeExit": 0,
+    "signal": null,
+    "deadline": false,
+    "forced": false,
+    "outputBytes": 234,
+    "spawnFailed": false,
+    "protocolFailed": false,
+    "startedAt": "2026-11-06T13:17:21.160Z",
+    "endedAt": "2026-11-06T13:17:28.832Z"
+  },
+  "worker": null,
+  "cases": [
+    {
+      "id": "ROLE",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "OUTSIDE",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "IDENTITY",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "ORGANIZATION",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "ACCOUNTS_A",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "ACCOUNTS_B",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "HEALTHY_REUSE",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "CROSS_WRITE",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "CRUD_ROLLBACK",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "EMPTY_DENY",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "CONCURRENT",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "native-second",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "native-last",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "ack-second",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "ack-last",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    },
+    {
+      "id": "CLEAN_FINAL",
+      "outcome": "NOT_OBSERVED",
+      "facts": {},
+      "independentOracle": false
+    }
+  ],
+  "catalogValidated": false,
+  "oracleChecks": 0,
+  "server": {
+    "version": 180006,
+    "systemIdentifierSha256": "dd934996c1200206ec06d37ee1c87aa83f934ac9c59350dff047c0fa67d82a29"
+  },
+  "temporary": {
+    "basename": "rls017-vTrljv",
+    "dev": "16777233",
+    "ino": "110964326",
+    "markerSha256": "a3af4ff9805fbb021574d61c188722ad6c6390f09fbc9caf090ca41dc1df4c53",
+    "markerAck": true
+  },
+  "owned": {
+    "dbName": "rls017_1353440454138040833cea0c",
+    "roleName": "rls017r_1353440454138040833cea0c",
+    "dbOid": null,
+    "roleOid": null,
+    "ownerOid": 10,
+    "markerSha256": "07ca57f44efd2ba16650e1c2ea73ef2332b38c9c5cac8d853a1e73f534dc169e",
+    "dbAttempted": true,
+    "roleAttempted": false,
+    "dbAck": false,
+    "roleAck": false,
+    "dbMarked": false,
+    "roleMarked": false
+  },
+  "cleanup": {
+    "forced": false,
+    "runtimeSessionsAbsent": null,
+    "dbAbsent": true,
+    "roleAbsent": null,
+    "adminClosed": true,
+    "tmpAbsent": true,
+    "childrenAbsent": true,
+    "outerGroupAbsent": "OUTER_OBSERVER_REQUIRED",
+    "codes": []
+  },
+  "deadlines": {
+    "workMs": 200000,
+    "installMs": 90000,
+    "workerMs": 90000,
+    "cleanupMs": 25000,
+    "queryMs": 5000,
+    "lockMs": 2000,
+    "originalOuterMs": 240000
+  },
+  "credentialPrinted": false,
+  "limits": [
+    "Experimental artifact/native type waiver unchanged; no new typecheck",
+    "Admin is provisioning/oracle only, never RLS proof",
+    "Existing DBs/PUBLIC grants outside the new DB are untouched",
+    "Only runtime query-hook faults identified here; no ORM patch",
+    "Live runner cannot prove its own PGID absent; original009 outer observer required"
+  ],
+  "installedLockSha256": "3f829fb5a5f326f1eebce9693a5e7eed7e773586483797a974593e2261eb0bfa",
+  "primary": {
+    "stage": "CREATE_DB",
+    "code": "PRIVATE_TEST_FAILURE",
+    "sqlstate": null
+  }
+}
