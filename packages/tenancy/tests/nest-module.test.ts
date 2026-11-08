@@ -2,13 +2,13 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as turn } from 'node:timers/promises';
 import { Module, Scope } from '@nestjs/common';
-import type { DynamicModule, INestApplicationContext, ModuleMetadata, Provider, Type } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import type { DynamicModule, FactoryProvider, INestApplicationContext, ModuleMetadata, Provider, Type } from '@nestjs/common';
+import { NestFactory, Reflector } from '@nestjs/core';
 import pg from 'pg';
 import { CONTEXT_DATABASE, TENANT_DATABASE, TenancyModule } from '../src/nest/index.js';
 import type { TenantAuthorizer } from '../src/index.js';
@@ -36,8 +36,107 @@ function root(imports: NonNullable<ModuleMetadata['imports']>, providers: Provid
   class Root {}
   Module({ imports, providers })(Root); return Root;
 }
-async function context(module: Type<unknown>): Promise<INestApplicationContext> {
-  return bounded(NestFactory.createApplicationContext(module, { logger: false, abortOnError: false }), 'DI bootstrap');
+function isFactory(provider: Provider): provider is FactoryProvider<unknown> {
+  return typeof provider === 'object' && provider !== null && 'useFactory' in provider;
+}
+
+/** Models method tracing, not just a new object identity. No async conversion. */
+function methodProxy<T extends object>(value: T): T {
+  const methods = new WeakMap<object, (...args: unknown[]) => unknown>();
+  return new Proxy(value, {
+    get(target, key, receiver): unknown {
+      const method: unknown = Reflect.get(target, key, receiver);
+      if (typeof method !== 'function' || key === 'constructor') return method;
+      let wrapper = methods.get(method);
+      if (wrapper === undefined) {
+        wrapper = (...args: unknown[]): unknown => Reflect.apply(method, receiver, args);
+        methods.set(method, wrapper);
+      }
+      return wrapper;
+    },
+  });
+}
+
+test('019 method wrappers distinguish frozen data from accessors; preserve arguments, Promise and synchronous throws', async () => {
+  const pending = Promise.resolve('019-result'), sentinel = new Error('019-sync');
+  const args: unknown[][] = [];
+  const transaction = (...input: unknown[]) => { args.push(input); if (input[0] === sentinel) throw sentinel; return pending; };
+  const previous = methodProxy(Object.freeze({ transaction }));
+  assert.throws(() => previous.transaction('before'), error => error instanceof TypeError && error.message.includes('read-only'));
+  assert.equal(args.length, 0); // Refused at get, before the original function.
+  const target = Object.freeze({ get transaction() { return transaction; } });
+  const traced = methodProxy(target), request = {}, work = () => undefined;
+  assert.equal(target.transaction, target.transaction); assert.equal(traced.transaction, traced.transaction);
+  assert.notEqual(traced.transaction, target.transaction);
+  assert.equal(traced.transaction(request, work), pending); assert.deepEqual(args[0], [request, work]);
+  assert.equal(await pending, '019-result');
+  assert.throws(() => traced.transaction(sentinel), error => error === sentinel);
+  assert.equal(Object.isFrozen(target), true); assert.equal(Object.isFrozen(traced), true);
+  assert.equal(Reflect.set(target, 'transaction', () => undefined), false);
+});
+
+/** Public module metadata only; never container internals or resource proxies.
+ * Every DI test below runs with fresh-identity proxies, including the registry.
+ * Mutations are serial within this test file and restored even on bootstrap failure.
+ */
+function instrumentation(model: 'methods' | 'forward' = 'methods') {
+  const registries: object[] = [], databases: object[] = [], reservations: string[] = [];
+  const restore: (() => void)[] = [], visited = new Set<unknown>(), reflector = new Reflector();
+  const providers = (definitions: Provider[]) => {
+    for (const provider of definitions) {
+      if (!isFactory(provider)) continue;
+      const registry = typeof provider.provide === 'symbol' && provider.provide.description === 'TENANT_REGISTRATION_REGISTRY';
+      const reservation = typeof provider.provide === 'symbol' && provider.provide.description === 'TENANT_REGISTRATION_RESERVATION';
+      if (!registry && !reservation && provider.provide !== TENANT_DATABASE && provider.provide !== CONTEXT_DATABASE) continue;
+      const original = provider.useFactory;
+      const wrap = (value: unknown): object | string => {
+        if (reservation) { assert.equal(typeof value, 'string'); assert.ok(typeof value === 'string'); reservations.push(value); return value; }
+        assert.ok(typeof value === 'object' && value !== null);
+        assert.deepEqual(Reflect.ownKeys(value).sort(), registry
+          ? ['onApplicationBootstrap', 'onModuleDestroy', 'register', 'reserve'] : ['transaction']);
+        assert.equal(Object.isFrozen(value), true);
+        for (const key of Reflect.ownKeys(value)) {
+          const descriptor = Object.getOwnPropertyDescriptor(value, key); assert.ok(descriptor);
+          assert.equal('value' in descriptor, false); assert.equal(typeof descriptor.get, 'function');
+          assert.equal(descriptor.set, undefined); assert.equal(descriptor.configurable, false);
+          assert.equal(Reflect.get(value, key), Reflect.get(value, key));
+          assert.equal(Reflect.set(value, key, () => undefined), false);
+        }
+        const proxy = model === 'methods' ? methodProxy(value) : new Proxy(value, {});
+        assert.notEqual(proxy, value);
+        for (const key of Reflect.ownKeys(value)) {
+          assert.equal(Reflect.get(proxy, key), Reflect.get(proxy, key));
+          if (model === 'methods') assert.notEqual(Reflect.get(proxy, key), Reflect.get(value, key));
+        }
+        (registry ? registries : databases).push(proxy);
+        return proxy;
+      };
+      provider.useFactory = (...args: unknown[]) => {
+        const value: unknown = Reflect.apply(original, undefined, args);
+        return value instanceof Promise ? value.then(wrap) : wrap(value);
+      };
+      restore.push(() => { provider.useFactory = original; });
+    }
+  };
+  const visit = (input: unknown): void => {
+    if (visited.has(input)) return;
+    visited.add(input);
+    if (typeof input === 'function') {
+      providers(reflector.get<Provider[] | undefined>('providers', input) ?? []);
+      for (const child of reflector.get<unknown[] | undefined>('imports', input) ?? []) visit(child);
+    } else if (typeof input === 'object' && input !== null && 'module' in input && typeof input.module === 'function') {
+      visit(input.module);
+      if ('providers' in input && Array.isArray(input.providers)) providers(input.providers);
+      if ('imports' in input && Array.isArray(input.imports)) for (const child of input.imports) visit(child);
+    }
+  };
+  return { registries, databases, reservations, install: visit, restore: () => { for (const undo of restore.reverse()) undo(); } };
+}
+async function context(module: Type<unknown>, observed: ReturnType<typeof instrumentation> | false = instrumentation()): Promise<INestApplicationContext> {
+  try {
+    if (observed) observed.install(module);
+    return await bounded(NestFactory.createApplicationContext(module, { logger: false, abortOnError: false }), 'DI bootstrap');
+  } finally { if (observed) observed.restore(); }
 }
 // Invalid JavaScript callers deliberately bypass static checking by Reflect.apply.
 // This is not a typed adapter, mock module or claimed static proof of invalid values.
@@ -71,6 +170,7 @@ function inert() {
         }, async () => { rmSync(directory, { recursive: true }); });
       });
       assert.equal(ownerEnds, 1); assert.equal(pool.ended, true);
+      assert.equal(existsSync(directory), false);
     } };
 }
 class Consumer { constructor(readonly db: AppDb) {} }
@@ -135,24 +235,202 @@ test('CTX Nest async imports/inject factory awaited once and independent applica
 });
 
 const registrationModes = ['legacy-sync', 'legacy-async', 'context-sync', 'context-async'] as const;
+type RegistrationMode = typeof registrationModes[number];
+function configure(mode: RegistrationMode, f: ReturnType<typeof inert>, different = false): DynamicModule {
+  const legacy = different ? { ...f.options, settingKey: 'app.fixture_other' } : f.options;
+  const contextual = different ? { ...contextOptions(f.pool), authorizer: { authorize: async () => null } } : contextOptions(f.pool);
+  if (mode === 'legacy-sync') return TenancyModule.forRoot(legacy);
+  if (mode === 'legacy-async') return TenancyModule.forRootAsync({ inject: [], useFactory: () => legacy });
+  if (mode === 'context-sync') return TenancyModule.forContext(contextual);
+  return TenancyModule.forContextAsync({ inject: [], useFactory: () => contextual });
+}
 for (const left of registrationModes) for (const right of registrationModes) {
   if (!left.startsWith('context') && !right.startsWith('context')) continue; // old exhaustive matrix remains below
-  test(`CTX shared registry forbids ${left}+${right}`, async () => {
+  for (const different of [false, true]) test(`CTX shared registry forbids ${left}+${right}:different=${different}`, async () => {
     const f = inert(); let app: INestApplicationContext | undefined;
-    const configure = (mode: typeof registrationModes[number]) => {
-      if (mode === 'legacy-sync') return TenancyModule.forRoot(f.options);
-      if (mode === 'legacy-async') return TenancyModule.forRootAsync({ inject: [], useFactory: () => f.options });
-      if (mode === 'context-sync') return TenancyModule.forContext(contextOptions(f.pool));
-      return TenancyModule.forContextAsync({ inject: [], useFactory: () => contextOptions(f.pool) });
-    };
     await usingCleanup(async () => {
       class Left {} class Right {}
-      Module({ imports: [configure(left)], exports: [TenancyModule] })(Left);
-      Module({ imports: [configure(right)], exports: [TenancyModule] })(Right);
+      Module({ imports: [configure(left, f)], exports: [TenancyModule] })(Left);
+      Module({ imports: [configure(right, f, different)], exports: [TenancyModule] })(Right);
       await assert.rejects(async () => { app = await context(root([Left, Right])); }, error => nestError(error, 'TENANT_NEST_DUPLICATE_REGISTRATION'));
       f.assertInert();
     }, () => usingCleanup(async () => { await app?.close(); }, () => f.dispose()));
   });
+}
+
+function invoke(target: object, key: string, ...args: unknown[]): unknown {
+  const method: unknown = Reflect.get(target, key);
+  assert.equal(typeof method, 'function');
+  assert.ok(typeof method === 'function');
+  return Reflect.apply(method, target, args);
+}
+
+for (const model of ['methods', 'forward'] as const) for (const mode of registrationModes) test(`018 proxy ${model} ${mode}: capability absent, reexport and contexts independent after close/failure`, async () => {
+  const f = inert(), first = instrumentation(model), second = instrumentation(model);
+  let a: INestApplicationContext | undefined, b: INestApplicationContext | undefined;
+  await usingCleanup(async () => {
+    const configured = configure(mode, f);
+    assert.equal(configured.providers?.length, 3); // marker + primitive reservation + database, no claim/options
+    assert.deepEqual(configured.exports, [mode.startsWith('context') ? CONTEXT_DATABASE : TENANT_DATABASE]);
+    class Infrastructure {} class Left {} class Right {}
+    Module({ imports: [configured], exports: [TenancyModule] })(Infrastructure);
+    Module({ imports: [Infrastructure] })(Left); Module({ imports: [Infrastructure] })(Right);
+    const graph = root([Left, Right]), token = mode.startsWith('context') ? CONTEXT_DATABASE : TENANT_DATABASE;
+    a = await context(graph, first); b = await context(graph, second);
+    assert.equal(first.registries.length, 1); assert.equal(second.registries.length, 1);
+    assert.equal(first.reservations.length, 1); assert.equal(second.reservations.length, 1);
+    assert.equal(first.databases.length, 1); assert.equal(second.databases.length, 1);
+    const dbA = a.get<AppDb | ContextDb>(token), dbB = b.get<AppDb | ContextDb>(token);
+    assert.equal(dbA, first.databases[0]); assert.equal(dbB, second.databases[0]); assert.notEqual(dbA, dbB);
+    const registry = first.registries[0]; assert.ok(registry);
+    assert.equal(Reflect.has(registry, 'bind'), false); assert.equal(Reflect.has(registry, 'assertClaim'), false);
+    const marker = configured.providers?.find(p => typeof p === 'object' && 'useValue' in p);
+    assert.ok(marker && typeof marker === 'object' && 'useValue' in marker && typeof marker.useValue === 'string');
+    // Receiver/fields cannot authenticate a second registration. The original
+    // arrow acts on A even when forwarded with B as receiver.
+    const register: unknown = Reflect.get(registry, 'register'); assert.ok(typeof register === 'function');
+    assert.throws(() => Reflect.apply(register, second.registries[0], [marker.useValue]), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    if (mode.startsWith('context')) contextGate(a.get<ContextDb>(token), 'TENANT_NEST_NOT_ACTIVE');
+    else assertGate(a.get<AppDb>(token), { tenantId: 'A', principal: {} }, 'TENANT_NEST_NOT_ACTIVE');
+    await a.close(); a = undefined;
+    assert.throws(() => invoke(dbA, 'transaction', {}, async () => assert.fail('closed callback')), error => nestError(error, 'TENANT_NEST_CLOSED'));
+    if (mode.startsWith('context')) {
+      await assert.rejects(b.get<ContextDb>(token).transaction({ profile: 'identity', principal: {} }, async () => assert.fail('denied')),
+        error => error instanceof Error && 'code' in error && error.code === 'CONTEXT_ACCESS_DENIED');
+    } else {
+      await assert.rejects(b.get<AppDb>(token).transaction({ tenantId: 'A', principal: {} }, async () => assert.fail('denied')),
+        error => error instanceof Error && 'code' in error && error.code === 'TENANT_ACCESS_DENIED');
+      assert.equal(f.state.authorizations, 1);
+    }
+    assert.throws(() => invoke(registry, 'register', marker.useValue), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    f.assertInert();
+  }, () => usingCleanup(async () => { await a?.close(); await b?.close(); }, () => f.dispose()));
+});
+
+for (const attempt of ['same-marker', 'different-marker', 'shape', 'forwarder'] as const) test(`018 registration negative ${attempt}`, async () => {
+  const f = inert(), observed = instrumentation(); let app: INestApplicationContext | undefined;
+  await usingCleanup(async () => {
+    const configured = TenancyModule.forRoot(f.options);
+    app = await context(root([configured]), observed);
+    const registry = observed.registries[0]; assert.ok(registry);
+    const marker = configured.providers?.find(p => typeof p === 'object' && 'useValue' in p);
+    assert.ok(marker && typeof marker === 'object' && 'useValue' in marker);
+    const fake = { registry, marker: marker.useValue, bind: () => assert.fail('fake binding invoked') };
+    const candidate = attempt === 'same-marker' ? marker.useValue : attempt === 'different-marker' ? 'copied-foreign-marker'
+      : attempt === 'shape' ? fake : new Proxy(fake, {});
+    assert.throws(() => invoke(registry, 'register', candidate), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    assertGate(app.get<AppDb>(TENANT_DATABASE), { tenantId: 'A', principal: f.state.principalA }, 'TENANT_NEST_NOT_ACTIVE');
+    assert.throws(() => invoke(registry, 'onApplicationBootstrap'), error => nestError(error, 'TENANT_NEST_BOOTSTRAP_INCOMPLETE'));
+    assert.throws(() => invoke(registry, 'register', marker.useValue), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    assert.equal(f.state.authorizations, 0); f.assertInert();
+  }, () => usingCleanup(async () => { await app?.close(); }, () => f.dispose()));
+});
+
+/** Direct private state-machine tests use the real factory via module metadata,
+ * not a public test export, permissive registry replacement or a fake DB.
+ */
+function privateRegistry(configured: DynamicModule): object {
+  const module = configured.imports?.[0]; assert.ok(typeof module === 'function');
+  const providers = new Reflector().get<Provider[]>('providers', module);
+  const provider = providers.find(p => isFactory(p) && typeof p.provide === 'symbol' && p.provide.description === 'TENANT_REGISTRATION_REGISTRY');
+  assert.ok(provider && isFactory(provider));
+  const value: unknown = Reflect.apply(provider.useFactory, undefined, []);
+  assert.ok(typeof value === 'object' && value !== null);
+  return new Proxy(value, {});
+}
+
+for (const phase of ['unreserved', 'reserved', 'issued'] as const) {
+  for (const candidate of ['marker', 'foreign', 'shape', 'forwarder'] as const) {
+    if (phase === 'reserved' && candidate === 'marker') continue; // legitimate first issuance, tested below
+    test(`018 pre-bind ${phase} rejects ${candidate}`, async () => {
+      const f = inert(), registry = privateRegistry(TenancyModule.forRoot(f.options));
+      await usingCleanup(async () => {
+        const marker = '018-owned-marker';
+        if (phase !== 'unreserved') assert.equal(invoke(registry, 'reserve', marker), marker);
+        const binding = phase === 'issued' ? invoke(registry, 'register', marker) : undefined;
+        const fake = { registry, marker };
+        const value = candidate === 'marker' ? marker : candidate === 'foreign' ? '018-other-marker'
+          : candidate === 'shape' ? fake : new Proxy(fake, {});
+        assert.throws(() => invoke(registry, 'register', value), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+        if (binding !== undefined) {
+          assert.ok(typeof binding === 'object' && binding !== null);
+          assert.throws(() => invoke(binding, 'bind'), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+          assert.throws(() => invoke(binding, 'assertActive'), error => nestError(error, 'TENANT_NEST_NOT_ACTIVE'));
+        }
+        assert.throws(() => invoke(registry, 'onApplicationBootstrap'), error => nestError(error, 'TENANT_NEST_BOOTSTRAP_INCOMPLETE'));
+        assert.throws(() => invoke(registry, 'reserve', marker), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+        assert.equal(f.state.authorizations, 0); f.assertInert();
+      }, () => usingCleanup(async () => { invoke(registry, 'onModuleDestroy'); }, () => f.dispose()));
+    });
+  }
+}
+
+test('018 same-marker reservation is idempotent before/after issuance and binding, but not reopening', async () => {
+  const f = inert(), registry = privateRegistry(TenancyModule.forRoot(f.options)), marker = '018-owned-marker';
+  await usingCleanup(async () => {
+    assert.equal(invoke(registry, 'reserve', marker), marker);
+    assert.equal(invoke(registry, 'reserve', marker), marker);
+    const binding = invoke(registry, 'register', marker); assert.ok(typeof binding === 'object' && binding !== null);
+    assert.equal(invoke(registry, 'reserve', marker), marker); invoke(binding, 'assertPending');
+    invoke(binding, 'bind');
+    assert.equal(invoke(registry, 'reserve', marker), marker); invoke(registry, 'onApplicationBootstrap');
+    assert.equal(invoke(registry, 'reserve', marker), marker); invoke(binding, 'assertActive');
+    invoke(registry, 'onModuleDestroy'); invoke(binding, 'fail');
+    assert.throws(() => invoke(binding, 'assertActive'), error => nestError(error, 'TENANT_NEST_CLOSED'));
+    assert.throws(() => invoke(registry, 'reserve', marker), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    assert.throws(() => invoke(registry, 'register', marker), error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+    assert.equal(f.state.authorizations, 0); f.assertInert();
+  }, () => usingCleanup(async () => { invoke(registry, 'onModuleDestroy'); }, () => f.dispose()));
+});
+
+for (const mode of ['legacy-async', 'context-async'] as const) for (const interrupt of ['failure', 'close'] as const) {
+  test(`018 pending ${mode} interrupted by ${interrupt} cannot bind after await`, async () => {
+    const f = inert(), observed = instrumentation(), entered = deferred<void>(), resume = deferred<void>();
+    let app: INestApplicationContext | undefined;
+    const configured = mode === 'legacy-async'
+      ? TenancyModule.forRootAsync({ inject: [], useFactory: async () => { entered.resolve(); await resume.promise; return f.options; } })
+      : TenancyModule.forContextAsync({ inject: [], useFactory: async () => { entered.resolve(); await resume.promise; return contextOptions(f.pool); } });
+    const building = context(root([configured]), observed); void building.catch(() => {});
+    await usingCleanup(async () => {
+      await bounded(entered.promise, '018 factory entered');
+      const registry = observed.registries[0]; assert.ok(registry);
+      if (interrupt === 'close') invoke(registry, 'onModuleDestroy');
+      else assert.throws(() => invoke(registry, 'reserve', 'foreign-marker'), error => nestError(error, 'TENANT_NEST_DUPLICATE_REGISTRATION'));
+      resume.resolve();
+      await assert.rejects(building, error => nestError(error, 'TENANT_NEST_BINDING_INVALID'));
+      assert.equal(observed.databases.length, 0); f.assertInert();
+    }, async () => {
+      resume.resolve(); app = await building.catch(() => undefined);
+      await usingCleanup(async () => { await app?.close(); }, () => f.dispose());
+    });
+  });
+}
+
+const scopeCompanions = [
+  { kind: 'none' },
+  { kind: 'default', mode: 'legacy-sync' }, { kind: 'default', mode: 'legacy-async' },
+  { kind: 'default', mode: 'context-sync' }, { kind: 'default', mode: 'context-async' },
+  { kind: 'request', mode: 'legacy-async' }, { kind: 'request', mode: 'context-async' },
+] as const;
+for (const mode of ['legacy-async', 'context-async'] as const) {
+  for (const companion of scopeCompanions) for (const reverse of [false, true]) for (const proxied of [false, true]) {
+    test(`018 eager presence ${mode} request + ${companion.kind}:${'mode' in companion ? companion.mode : 'none'}:reverse=${reverse}:proxied=${proxied}`, async () => {
+      const f = inert(); let app: INestApplicationContext | undefined, calls = 0;
+      const AUTH = Symbol('018-request-authorizer'); class RequestDependency {}
+      Module({ providers: [{ provide: AUTH, scope: Scope.REQUEST, useFactory: () => f.state.authorizer }], exports: [AUTH] })(RequestDependency);
+      const requestModule = (requestMode: 'legacy-async' | 'context-async') => requestMode === 'legacy-async'
+        ? TenancyModule.forRootAsync({ imports: [RequestDependency], inject: [AUTH], useFactory: (_auth: TenantAuthorizer) => { calls++; return f.options; } })
+        : TenancyModule.forContextAsync({ imports: [RequestDependency], inject: [AUTH], useFactory: (_auth: TenantAuthorizer) => { calls++; return contextOptions(f.pool); } });
+      await usingCleanup(async () => {
+        const imports = [requestModule(mode)];
+        if (companion.kind !== 'none') imports.push(companion.kind === 'request' ? requestModule(companion.mode) : configure(companion.mode, f));
+        if (reverse) imports.reverse();
+        await assert.rejects(async () => { app = await context(root(imports), proxied ? instrumentation() : false); }, error => nestError(error,
+          companion.kind === 'none' ? 'TENANT_NEST_BOOTSTRAP_INCOMPLETE' : 'TENANT_NEST_DUPLICATE_REGISTRATION'));
+        assert.equal(calls, 0); assert.equal(f.state.authorizations, 0); f.assertInert();
+      }, () => usingCleanup(async () => { await app?.close(); }, () => f.dispose()));
+    });
+  }
 }
 
 for (const variant of ['throw', 'reject', 'missing-context', 'null'] as const) test(`CTX Nest async invalid factory ${variant} has no acquire/end`, async () => {
