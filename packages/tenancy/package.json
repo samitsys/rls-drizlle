@@ -15,6 +15,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./context": {
+      "types": "./dist/context/index.d.ts",
+      "import": "./dist/context/index.js"
+    },
     "./drizzle": {
       "types": "./dist/drizzle/index.d.ts",
       "import": "./dist/drizzle/index.js"
@@ -26,24 +30,32 @@
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
+    },
+    "./postgres-js": {
+      "types": "./dist/postgres-js/index.d.ts",
+      "import": "./dist/postgres-js/index.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "compat/drizzle-rc5-exact-optional-types.mjs",
+    "compat/drizzle-rc5-postgres-js-types.mjs"
   ],
   "scripts": {
-    "lint": "oxlint src tests scripts --deny-warnings",
+    "lint": "oxlint src tests scripts compat --deny-warnings",
     "typecheck": "node scripts/type-diagnostics.mjs --native",
     "pretest": "node scripts/compile-checked.mjs test",
     "test": "node scripts/run-tests.mjs",
     "test:harness": "npm run pretest && node scripts/run-tests.mjs harness",
     "test:rls-fixtures": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs rls-fixtures",
     "test:sql": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs sql",
+    "test:postgres-js-feasibility": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs postgres-js-feasibility",
+    "test:postgres-js-adapter": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs postgres-js-adapter",
     "test:http": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs http",
     "test:doctor": "node scripts/compile-checked.mjs test && node scripts/run-tests.mjs doctor",
     "test:consumer": "node scripts/run-consumer.mjs",
     "test:example": "node scripts/run-example.mjs",
-    "test:tooling": "node --test scripts/checked-tooling.test.mjs",
+    "test:tooling": "node --test scripts/checked-tooling.test.mjs scripts/drizzle-rc5-types-patch.test.mjs scripts/drizzle-rc5-postgres-js-types-patch.test.mjs",
     "build": "node scripts/compile-checked.mjs build"
   },
   "peerDependencies": {
@@ -52,10 +64,20 @@
     "@types/pg": "8.23.1",
     "drizzle-orm": "1.0.0-rc.5",
     "pg": "8.23.1",
+    "postgres": "4.1.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
   "peerDependenciesMeta": {
+    "@types/pg": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    },
+    "postgres": {
+      "optional": true
+    },
     "@nestjs/common": {
       "optional": true
     },
@@ -78,6 +100,7 @@
     "drizzle-orm": "1.0.0-rc.5",
     "mysql2": "3.24.6",
     "pg": "8.23.1",
+    "postgres": "4.1.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   }

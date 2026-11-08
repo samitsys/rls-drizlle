@@ -13,6 +13,8 @@ import type { FixtureEnvironment, FixtureEnvironmentPin } from './fixture-enviro
 import { CONTEXT_CAPTURE_DDL, CONTEXT_CAPTURE_SOURCES, CONTEXT_CAPTURE_SQL, CONTEXT_CASE_SQL, CONTEXT_ROWS_SQL,
   contextExpectedRows, isContextDoctorCase } from './context-fixture-cases.js';
 import type { ContextDoctorCase, ContextOracleStage } from './context-fixture-cases.js';
+import { assertCliX01GeneratedSql, CLI_X01_CASE_SQL, cliX01PolicyName, cliX01SecuritySql, isCliX01Case } from './cli-x01-fixture-cases.js';
+import type { CliX01Case, CliX01Version } from './cli-x01-fixture-cases.js';
 
 export const IMAGE = 'postgres:18.6-alpine';
 export const IMAGE_ID = 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5';
@@ -237,7 +239,9 @@ export class PostgresFixture {
   private readonly readinessMs: number;
   private rlsCatalog: string | undefined;
   private doctorCase: DoctorFixtureCase | undefined;
-  private setupKind: 'smoke' | 'rls' | 'context' | undefined;
+  private setupKind: 'smoke' | 'rls' | 'context' | 'cli-x01' | undefined;
+  private cliX01Case: CliX01Case | undefined;
+  private readonly cliX01Applied = new Set<CliX01Version>();
   private contextReady = false;
   private contextCase: ContextDoctorCase | undefined;
   private contextCaptureConsumed = false;
@@ -687,6 +691,111 @@ COMMIT;`);
   async waitForCancellation(): Promise<void> {
     // Closed negative fixture, not a general-purpose query API.
     await this.query('SELECT pg_sleep(90);');
+  }
+
+  /** X01 closed setup: no admin callback, SQL argument, external DSN or old fixture mutation. */
+  async setupCliX01(): Promise<void> {
+    check(arguments.length === 0 && this.setupKind === undefined, 'UNSUPPORTED_ARGUMENT');
+    this.setupKind = 'cli-x01'; // consume before await, including partial setup
+    const root = import.meta.url.endsWith('.ts') ? '../fixtures/' : '../../../tests/fixtures/';
+    const source = await readFile(new URL(`${root}cli-x01-fixture.sql`, import.meta.url), 'utf8');
+    await this.query(`BEGIN;\n${source.replaceAll('__PASSWORD__', this.appPassword).replaceAll('__RUN__', this.rlsRun)}\nCOMMIT;`);
+    // Calibrate a real function-call counter, then reset only our known owned
+    // function OID. Notices alone could be suppressed by client_min_messages.
+    await this.query(`SELECT x01_private.trap('x01-counter-calibration');`, true);
+    const calibrationDeadline = performance.now() + 3_000;
+    while (await this.cliX01TrapCalls() === 0 && performance.now() < calibrationDeadline) await delay(50, undefined, { signal: this.signal });
+    check(await this.cliX01TrapCalls() === 1, 'ORACLE_MISMATCH');
+    await this.query(`SELECT pg_stat_reset_single_function_counters('x01_private.trap(text)'::regprocedure);`);
+    check(await this.cliX01TrapCalls() === 0, 'ORACLE_MISMATCH');
+    await this.oracleCliX01();
+  }
+  /** Only security SQL matching an independent complete CLOSED token sequence
+   * reaches the owned admin connection. This is not an execute-file/SQL API.
+   */
+  async applyCliX01Artifacts(version: CliX01Version, directory: string): Promise<void> {
+    check(arguments.length === 2 && this.setupKind === 'cli-x01' && (version === 1 || version === 2)
+      && typeof directory === 'string' && directory.startsWith('/') && !this.cliX01Applied.has(version), 'UNSUPPORTED_ARGUMENT');
+    this.cliX01Applied.add(version);
+    const parent = await lstat(directory);
+    check(parent.isDirectory() && !parent.isSymbolicLink() && await realpath(directory) === directory, 'UNSUPPORTED_ARGUMENT');
+    const file = join(directory, 'rls.sql'), stat = await lstat(file);
+    check(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.size <= 2 * 1024 * 1024, 'UNSUPPORTED_ARGUMENT');
+    const source = await readFile(file, 'utf8');
+    try { assertCliX01GeneratedSql(source, version); } catch { throw new HarnessError('RLS_ASSERTION_FAILED'); }
+    await this.query(source);
+    await this.oracleCliX01();
+  }
+  /** Installed scenario provisioning uses independent closed fixture security,
+   * NOT renderer output and NOT the installed work callback. Source lane above
+   * separately proves generated init SQL on preexisting owned objects.
+   */
+  async prepareCliX01Scenario(kind: 'baseline' | 'index-custom-am' | 'index-partial' | 'index-include'): Promise<void> {
+    check(arguments.length === 1 && ['baseline', 'index-custom-am', 'index-partial', 'index-include'].includes(kind)
+      && this.setupKind === undefined, 'UNSUPPORTED_ARGUMENT');
+    await this.setupCliX01();
+    for (const version of [1, 2] as const) {
+      this.cliX01Applied.add(version); await this.query(cliX01SecuritySql(version));
+    }
+    await this.configureCliX01Case(kind); await this.oracleCliX01();
+  }
+  async configureCliX01Case(kind: CliX01Case): Promise<void> {
+    check(arguments.length === 1 && isCliX01Case(kind) && this.setupKind === 'cli-x01'
+      && this.cliX01Applied.size === 2 && this.cliX01Case === undefined, 'UNSUPPORTED_ARGUMENT');
+    this.cliX01Case = kind;
+    const sql = CLI_X01_CASE_SQL[kind].replaceAll('__POLICY__', quoted(cliX01PolicyName(1)));
+    if (kind === 'index-limit' || kind === 'index-overflow') {
+      // Only these TWO closed, physical 4096/4097-index fixtures need a longer
+      // setup budget. Do not relax command/query deadlines of existing lanes.
+      await this.verifyContainer(true); check(this.containerId, 'UNKNOWN_CONTAINER');
+      const result = await this.docker.call({ phase: 'query-admin', args: ['exec', '--interactive',
+        '--env', `PGPASSWORD=${this.adminPassword}`, '--env', 'PGCONNECT_TIMEOUT=2', this.containerId,
+        'psql', '-X', '-w', '-qAt', '--set=ON_ERROR_STOP=1', '-h', '127.0.0.1', '-p', '5432',
+        '-U', 'fixture_admin', '-d', 'fixture'], input: `BEGIN;\n${CLI_X01_CASE_SQL[kind]}\nCOMMIT;`, signal: this.signal, timeoutMs: 120_000 });
+      check(result.exit === 0, 'DOCKER_COMMAND_FAILED');
+    } else if (sql) await this.query(`BEGIN;\n${sql}\nCOMMIT;`);
+  }
+  /** Independent seed/integrity oracle; never learns expected from product rows. */
+  async oracleCliX01(): Promise<void> {
+    check(arguments.length === 0 && this.setupKind === 'cli-x01', 'UNSUPPORTED_ARGUMENT');
+    const actual = json(await this.query(`SELECT json_build_object(
+      'v1',(SELECT json_agg(json_build_array(tenant_id,id,value) ORDER BY id) FROM x01_v1.records),
+      'v2',(SELECT json_agg(json_build_array(organization_id::text,subject_id::text,account_id::text,id,value) ORDER BY id) FROM x01_v2.records));`));
+    const expectedV1 = [
+      ['x01-tenant-A',1,`${this.rlsRun}_row_A`], ['x01-tenant-A',2,`${this.rlsRun}_row_A_duplicate`],
+      ['x01-tenant-B',3,`${this.rlsRun}_row_B`], ['x01-tenant-B',4,`${this.rlsRun}_row_B_duplicate`],
+    ].filter(row => this.cliX01Case !== 'missing-row' || row[1] !== 2);
+    const expectedV2 = [1,2,3,4].map(n => [n < 3 ? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' : 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      n < 3 ? '11111111-1111-4111-8111-111111111111' : '22222222-2222-4222-8222-222222222222',
+      n < 3 ? '33333333-3333-4333-8333-333333333333' : '44444444-4444-4444-8444-444444444444', n,
+      `${this.rlsRun}_row_${n < 3 ? 'A' : 'B'}${n % 2 === 0 ? '_duplicate' : ''}`]);
+    check(JSON.stringify(actual) === JSON.stringify({ v1: expectedV1, v2: expectedV2 }), 'ORACLE_MISMATCH');
+    const role = object(json(await this.query(`SELECT json_build_object('session',session_user,'current',current_user,
+      'super',r.rolsuper,'bypass',r.rolbypassrls,'createDb',r.rolcreatedb,'createRole',r.rolcreaterole,
+      'memberships',(SELECT count(*) FROM pg_auth_members WHERE member=r.oid),
+      'owns',EXISTS(SELECT FROM pg_class WHERE relowner=r.oid) OR EXISTS(SELECT FROM pg_namespace WHERE nspowner=r.oid) OR EXISTS(SELECT FROM pg_database WHERE datdba=r.oid))
+      FROM pg_roles r WHERE rolname=current_user;`, true)));
+    check(role.session === 'fixture_app' && role.current === 'fixture_app' && role.super === false && role.bypass === false
+      && role.createDb === false && role.createRole === false && role.memberships === 0 && role.owns === false, 'UNSAFE_RUNTIME_ROLE');
+    this.evidence.runtime = { sessionUser: 'fixture_app', currentUser: 'fixture_app', superuser: false, bypassRls: false, memberships: 0, ownsObjects: false };
+    this.evidence.oracleRows = expectedV1.length + expectedV2.length;
+  }
+  /** Inspect only runtime sessions inside this verified owned database. Private
+   * backend PIDs are returned for lifecycle assertions, never report/log fields.
+   */
+  async cliX01RuntimeSessions(): Promise<readonly number[]> {
+    check(arguments.length === 0 && this.setupKind === 'cli-x01', 'UNSUPPORTED_ARGUMENT');
+    const pids = array(json(await this.query(`SELECT COALESCE(json_agg(pid ORDER BY pid),'[]') FROM pg_stat_activity
+      WHERE datname='fixture' AND usename='fixture_app';`)));
+    check(pids.every(pid => typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0), 'INVALID_RESPONSE');
+    return pids as number[];
+  }
+  async cliX01TrapCalls(): Promise<number> {
+    check(arguments.length === 0 && this.setupKind === 'cli-x01', 'UNSUPPORTED_ARGUMENT');
+    const value = json(await this.query(`SELECT COALESCE(sum(calls),0)::integer FROM pg_stat_user_functions
+      WHERE schemaname='x01_private' AND funcname='trap';`));
+    check(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0, 'INVALID_RESPONSE');
+    return value;
   }
 
   private async listed(kind: 'container' | 'network', value: string, byName = false): Promise<string[]> {

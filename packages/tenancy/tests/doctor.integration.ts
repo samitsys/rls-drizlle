@@ -318,8 +318,27 @@ if (!connectedOnly) test(`013 external CLI baseline${offlineOnly ? ': SCOPED_OFF
       assert.throws(() => JSON.parse(result.stdout));
     });
 
+    for (const command of ['init', 'check'] as const) {
+      await t.test(`${command} missing input: recognized X01 schema3 before connected work`, async () => {
+        const result = await runCli([command, '--json'], root);
+        assertExited(result, 2);
+        assert.equal(result.stdout.split('\n').length, 2, 'CLI_EXPECTS_ONE_JSON_LINE');
+        const report: unknown = JSON.parse(result.stdout);
+        assert.ok(object(report));
+        assert.deepEqual(Object.keys(report).sort(), ['schemaVersion', 'command', 'status', 'scope',
+          'checksExecuted', 'findings', 'limitations', 'summary', 'details'].sort());
+        assert.equal(report.schemaVersion, 3); assert.equal(report.command, command);
+        assert.equal(report.status, 'usage-error'); assert.deepEqual(report.scope, { schemas: 0, tables: 0 });
+        assert.deepEqual(report.checksExecuted, []); assert.deepEqual(report.findings, [{ code: 'ARGV_INVALID' }]);
+        assert.ok(Array.isArray(report.limitations) && report.limitations.includes('INCOMPLETE_EXECUTION'));
+        assert.equal(typeof report.summary, 'string');
+        assert.deepEqual(report.details, command === 'check' ? { artifacts: [] } : { mode: 'write', files: [
+          { artifact: 'sql', state: 'not-attempted' }, { artifact: 'manifest', state: 'not-attempted' },
+        ], cleanup: 'complete' });
+      });
+    }
     const invalidArgv = [
-      [], ['unknown'], ['init'], ['check'], ['inventory', 'doctor'], ['doctor', 'doctor'],
+      [], ['unknown'], ['inventory', 'doctor'], ['doctor', 'doctor'],
       ['help', 'help'], ['inventory', 'positional.json'], ['inventory'],
       ['doctor', '--inventory', validPath],
       ['doctor', '--connection-env', 'DOCTOR013_UNUSABLE'],

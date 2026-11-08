@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "dimensions": {
+    "organization": { "settingKey": "app.tenant_id", "type": "uuid" },
+    "subject": { "settingKey": "app.user_id", "type": "text" },
+    "accounts": { "settingKey": "app.account_scope", "type": "uuid[]" }
+  },
+  "runtimeRole": "cli_x01_runtime",
+  "schemas": ["cli_x01"],
+  "emptyIntent": false,
+  "tables": [
+    {
+      "schema": "cli_x01",
+      "name": "records_v2",
+      "scope": "protected",
+      "bindings": {
+        "organization": { "dimension": "organization", "column": "organization_id", "columnType": "uuid", "requireNotNull": true },
+        "subject": { "dimension": "subject", "column": "user_id", "columnType": "text", "requireNotNull": true },
+        "account": { "dimension": "accounts", "column": "account_id", "columnType": "uuid", "requireNotNull": true }
+      },
+      "forceRls": false,
+      "policy": {
+        "profile": "pg18-context-v2",
+        "command": "all",
+        "mode": "permissive",
+        "roles": ["cli_x01_runtime"],
+        "using": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "account" }] },
+        "withCheck": { "op": "allOf", "terms": [{ "op": "eq", "binding": "organization" }, { "op": "eq", "binding": "subject" }, { "op": "memberOf", "binding": "account" }] }
+      }
+    }
+  ]
+}

@@ -5,6 +5,9 @@ import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:pa
 import { pathToFileURL } from 'node:url';
 import { decodeLaunchProof, decodePackAuthority, runInstalledCandidate, validateLaneRequest } from './support/installed-consumer.js';
 import type { CaseId, CaseResult, CompilerCheck, HttpFacts, InstalledEmissionProof, LaneReport, LaunchAuthority, LaunchProof, Observation, PackAuthority, ProcessObservation, RuntimeReport } from './support/installed-consumer.js';
+import type { X01CaseId, X01Result } from './support/cli-x01-installed.js';
+import { assertPostgresJsResult024, postgresJsNegativeCodes024, postgresJsTemplates024 } from './support/postgres-js-adapter-installed.js';
+import { postgresJsTypesRecipe, postgresJsTypesRecipeSha256 } from './support/postgres-js-types-recipe.js';
 
 // Schema checks are independent output validators, not an implementation of the runner.
 // All rejection messages are fixed: no assertion diff can disclose private input.
@@ -27,6 +30,29 @@ function field(value: unknown, key: string): unknown {
   requireFact(descriptor !== undefined && 'value' in descriptor);
   const result: unknown = descriptor.value;
   return result;
+}
+/** Local descriptor values, never a cross-call/object-identity validation cache.
+ * Capturing all own fields once avoids rescanning a wide record per lookup and
+ * never reads a property through a getter. Each new snapshot revalidates it. */
+function ownFields(value: unknown): ReadonlyMap<string, unknown> {
+  requireFact(typeof value === 'object' && value !== null && !Array.isArray(value));
+  const prototype = Object.getPrototypeOf(value);
+  requireFact(prototype === Object.prototype || prototype === null);
+  const keys = Reflect.ownKeys(value);
+  requireFact(keys.every(key => typeof key === 'string'));
+  const result = new Map<string, unknown>();
+  for (const key of keys) {
+    requireFact(typeof key === 'string');
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    requireFact(descriptor !== undefined && 'value' in descriptor && descriptor.enumerable === true);
+    const item: unknown = descriptor.value;
+    result.set(key, item);
+  }
+  return result;
+}
+function ownField(fields: ReadonlyMap<string, unknown>, key: string): unknown {
+  requireFact(fields.has(key));
+  return fields.get(key);
 }
 function shape(fields: Readonly<Record<string, Check>>): Check {
   return value => {
@@ -74,8 +100,8 @@ function observation(check: Check): Check {
 }
 function nullable(check: Check): Check { return value => { if (value !== null) check(value); }; }
 const signal = literal('SIGINT', 'SIGTERM', 'SIGKILL', 'SIGHUP', 'SIGABRT', 'SIGBUS', 'SIGFPE', 'SIGILL', 'SIGPIPE', 'SIGSEGV', 'OTHER');
-const laneId = literal('core-only', 'nest-esm', 'example', 'cli');
-const scopeId = literal('core-only', 'nest-esm', 'example');
+const laneId = literal('core-only', 'nest-esm', 'example', 'cli', 'postgres-js-esm');
+const scopeId = literal('core-only', 'nest-esm', 'example', 'postgres-js-esm');
 const outcome = literal('PASS', 'FAIL', 'BLOCKED', 'INCONCLUSIVE', 'NOT_RUN', 'NOT_APPLICABLE');
 const processShape: Check = value => {
   if (field(value, 'kind') === 'not-run') shape({ kind: literal('not-run'), reason })(value);
@@ -124,15 +150,31 @@ const negatives: Check = value => {
   else shape({ kind: literal('checked'), caseIds: list(literal(...negativeIds), 23), baseline: compiler, removed: compiler, repaired: compiler, expectedSourceSha256: hex256, restoredSourceSha256: hex256, contextual: contextNegatives })(value);
 };
 const programIds = ['I-AUTH/CANON', 'I-SQL', 'I-TX', 'I-REUSE', 'I-CONCURRENT', 'I-TIMEOUT/LIMIT', 'I-CONTEXT'] as const;
-const contextScenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent'] as const;
+const contextScenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent', 'resource-sql-equality'] as const;
 const contextHttp = ['identity-A', 'identity-B', 'accounts-A', 'accounts-B', 'spoof', 'downgrade', 'empty-dependent', 'empty-independent', 'unauthenticated'] as const;
-const coreIds = ['C-ROOT-IMPORT', 'C-OPTIONAL-CLOSURE'] as const;
+const coreIds = ['C-ROOT-IMPORT', 'C-OPTIONAL-CLOSURE', 'C-CONTEXT-RUNTIME', 'C-CONTEXT-TYPES', 'C-CONTEXT-CLOSURE', 'C-EXPORT-BOUNDARY'] as const;
+// Independent022 oracle, not the producer's corpus/descriptor.
+const context022Ids = ['context022-missing-access', 'context022-unknown-profile', 'context022-disallowed-dimension', 'context022-scalar-array',
+  'context022-readonly-values', 'context022-readonly-array', 'context022-sync-callback', 'context022-result', 'context022-no-settings', 'context022-no-current'] as const;
+const context022Codes = ['TS2741', 'TS2322', 'TS2339', 'TS2322', 'TS2540', 'TS2339', 'TS2322', 'TS2322', 'TS2345', 'TS2339'] as const;
+const context022Lines = [63, 65, 67, 69, 71, 73, 75, 77, 79, 81] as const;
+const context022SourceSha256 = 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0';
+const context022Scenarios = ['equal', 'contextual', 'legacy', 'denied', 'empty', 'copy', 'closed', 'fresh', 'mismatch'] as const;
+const private022Paths = ['/context/context-scope', '/dist/nest/registration.js', '/dist/context/runtime.js',
+  '/compat/drizzle-rc5-exact-optional-types.mjs', '/compat/drizzle-rc5-postgres-js-types.mjs'] as const;
 const httpIds = ['H-GET-A', 'H-GET-B', 'H-NO-BEARER', 'H-FAKE-BEARER', 'H-NO-CLAIM', 'H-BAD-CLAIM', 'H-SPOOF-A-B', 'H-DUPLICATE-HEADER', 'H-BODY-TENANT', 'H-BODY-EXTRA', 'H-BODY-TYPE', 'H-BODY-ID', 'H-BODY-LARGE', 'H-POST-A101', 'H-POST-B102', 'H-DUPLICATE-PK', 'H-DUPLICATE-VALUE', 'H-AFTER-ERROR', 'H-PARALLEL', 'H-ABORT'] as const;
 const oracleIds = ['O-BASELINE18', 'O-AFTER-PROBES18', 'O-FINAL20', 'O-COUNTERPROOFS'] as const;
 const cliIds = ['K-BIN', 'K-HELP', 'K-INVENTORY', 'K-BASELINE', 'K-DRIFT', 'K-USAGE', 'K-WRONG-PASSWORD', 'K-UNSUPPORTED', 'K-CANCEL', 'K-INVENTORY-V2', 'K-CONTEXT-V2', 'K-CONTEXT-V2-UNKNOWN'] as const;
-const allIds = [...coreIds, ...programIds, ...httpIds, ...oracleIds, ...cliIds] as const;
+// Independent list/data: do not import the producer's catalogue or approvals.
+const x01Ids = ['K-X01-HELP', 'K-X01-USAGE', 'K-X01-DRY-V1', 'K-X01-WRITE-V1', 'K-X01-CHECK-V1',
+  'K-X01-DRY-V2', 'K-X01-WRITE-V2', 'K-X01-CHECK-V2', 'K-X01-DRY-UNCHANGED', 'K-X01-CONFLICT', 'K-X01-OVERWRITE', 'K-X01-SYMLINK',
+  'K-X01-TAMPER-HASH', 'K-X01-OTHER-INTENT', 'K-X01-PROBE-V1', 'K-X01-PROBE-V2', 'K-X01-DUPLICATES',
+  'K-X01-INSUFFICIENT', 'K-X01-UNKNOWN', 'K-X01-MISSING-AFTER', 'K-X01-INDEX-PRESENT', 'K-X01-INDEX-ADVISORY',
+  'K-X01-INDEX-CUSTOM', 'K-X01-INDEX-PARTIAL', 'K-X01-INDEX-INCLUDE', 'K-X01-INDEX-UNSUPPORTED', 'K-X01-MIXED-1', 'K-X01-MIXED-3',
+  'K-X01-MIXED-4', 'K-X01-DEADLINE', 'K-X01-CANCEL', 'K-X01-CLEANUP'] as const;
+const allIds = [...coreIds, ...programIds, ...httpIds, ...oracleIds, ...cliIds, ...x01Ids, 'PJ04-INSTALLED'] as const;
 const optionalCategories = ['NEST_COMMON', 'NEST_CORE', 'NEST_PLATFORM_EXPRESS', 'REFLECT_METADATA', 'RXJS', 'OTEL', 'CACHE', 'BROKER', 'EXTRA_DRIVER'] as const;
-const sqlScenarios = ['SELECT_A', 'SELECT_B', 'RELATION_A', 'RELATION_B', 'RAW_A', 'RAW_B', 'MISSING_SETTING'] as const;
+const sqlScenarios = ['SELECT_A', 'SELECT_B', 'RELATION_A', 'RELATION_B', 'RAW_A', 'RAW_B', 'PREPARED_A', 'PREPARED_B', 'MISSING_SETTING'] as const;
 const parallelIds = ['p-a1', 'p-b1', 'p-a2', 'p-b2', 'p-a3', 'p-b3', 'p-a4', 'p-b4'] as const;
 const sqlState = observation(literal('22012', '23505', '42501', '57014', '25P02', 'OTHER'));
 const redaction = shape({ checked: bool, leakDetected: bool });
@@ -142,11 +184,130 @@ const cliStatus = literal('conformant', 'findings', 'usage-error', 'execution-er
 const cliFinding = literal('ARGV_INVALID', 'INVENTORY_INVALID', 'CATALOG_DRIFT', 'EXECUTION_FAILED', 'EVIDENCE_INSUFFICIENT', 'SURFACE_UNSUPPORTED', 'CANCELLED');
 const cliCheck = literal('inventory-v1', 'inventory-v2', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants');
 const cli = shape({ command: literal('help', 'inventory', 'doctor'), process: processShape, jsonParsed: bool, jsonSchemaVersion: observation(count), reportCommand: observation(literal('inventory', 'doctor', null)), reportStatus: observation(cliStatus), findings: list(cliFinding), findingCount: observation(count), checksExecuted: list(cliCheck), scope: observation(shape({ schemas: count, tables: count })), helpTextMatched: observation(bool), redaction });
+const x01Status = literal('conformant', 'findings', 'usage-error', 'execution-error', 'inconclusive', 'unsupported', 'cancelled', 'partial');
+const x01Codes = ['ARGV_INVALID', 'INVENTORY_INVALID', 'CATALOG_DRIFT', 'EXECUTION_FAILED', 'EVIDENCE_INSUFFICIENT', 'SURFACE_UNSUPPORTED', 'CANCELLED',
+  'ARTIFACT_MISMATCH', 'DESTINATION_CONFLICT', 'PROBE_LEAK', 'PROBE_ORACLE_MISMATCH', 'CONTEXT_PREEXISTING', 'ACK_INVALID', 'DEADLINE_EXCEEDED', 'CLEANUP_FAILED', 'PARTIAL_WRITE'] as const;
+const x01Checks = ['inventory-v1', 'inventory-v2', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants', 'artifact-plan', 'artifact-write', 'artifact-check',
+  'probe-preflight', 'probe-missing', 'probe-a', 'probe-b', 'probe-missing-after', 'catalog-indexes', 'batch-dispatch'] as const;
+const x01Finding: Check = value => {
+  record(value);
+  shape({ code: literal(...x01Codes), ...(Object.hasOwn(value, 'tableIndex') ? { tableIndex: count } : {}),
+    ...(Object.hasOwn(value, 'caseIndex') ? { caseIndex: count } : {}), ...(Object.hasOwn(value, 'targetIndex') ? { targetIndex: count } : {}) })(value);
+};
+function x01ReportShape(value: unknown, nested = false): void {
+  const version = field(value, 'schemaVersion'), command = field(value, 'command');
+  const old = version === 1 || version === 2;
+  if (old) { requireFact(nested); literal('doctor', 'inventory')(command); }
+  else { literal(3)(version); literal('init', 'check', 'probe', 'indexes', 'batch')(command); }
+  const details: Check = v => {
+    switch (command) {
+      case 'init': shape({ mode: literal('dry-run', 'write'), files: list(shape({ artifact: literal('sql', 'manifest'), state: literal('planned', 'unchanged', 'written', 'failed', 'not-attempted') }), 2), cleanup: literal('complete', 'failed') })(v); break;
+      case 'check': shape({ artifacts: list(shape({ artifact: literal('sql', 'manifest'), state: literal('match', 'missing', 'mismatch') }), 2) })(v); break;
+      case 'probe': shape({ cases: list(shape({ caseIndex: count, tableIndex: count, status: x01Status, checksExecuted: list(literal(...x01Checks), 20), findings: list(x01Finding, 128) }), 16) })(v); break;
+      case 'indexes': shape({ observations: list(shape({ tableIndex: count, bindingIndex: count, indexOrdinal: count, valid: bool, ready: bool, live: bool, method: literal('btree', 'other'), leading: bool, partial: bool, expression: bool }), 12288), recommendations: list(shape({ tableIndex: count, bindingIndex: count, code: literal('REVIEW_LEADING_INDEX') }), 12288) })(v); break;
+      case 'batch': requireFact(!nested); shape({ targets: list(shape({ targetIndex: count, command: literal('doctor', 'probe', 'indexes'), state: literal('completed', 'interrupted', 'not-started'), exitCode: nullable(literal(0, 1, 2, 3, 4, 5)), report: nullable(v => x01ReportShape(v, true)) }), 16), stopReason: literal('none', 'deadline', 'cancelled'), cleanup: literal('complete', 'failed') })(v); break;
+      default: requireFact(false);
+    }
+  };
+  shape({ schemaVersion: literal(version), command: literal(command), status: old ? cliStatus : x01Status,
+    scope: shape({ schemas: count, tables: count }), checksExecuted: list(old ? cliCheck : literal(...x01Checks), 20),
+    findings: list(old ? value => { record(value); shape({ code: cliFinding, ...(Object.hasOwn(value, 'tableIndex') ? { tableIndex: count } : {}) })(value); } : x01Finding, 4096),
+    limitations: list(value => { text(value); requireFact(typeof value === 'string' && /^[A-Z][A-Z0-9_]*$/u.test(value)); }, 64), summary: text,
+    ...(old ? {} : { details }) })(value);
+  const checks = field(value, 'checksExecuted'); requireFact(Array.isArray(checks) && new Set(checks).size === checks.length);
+  const scope = field(value, 'scope'), tables = field(scope, 'tables'); requireFact(typeof tables === 'number');
+  const fs = field(value, 'findings'); requireFact(Array.isArray(fs));
+  for (const f of fs) {
+    record(f);
+    if (Object.hasOwn(f, 'tableIndex')) requireFact(command !== 'batch' && typeof f.tableIndex === 'number' && f.tableIndex < tables);
+    if (Object.hasOwn(f, 'caseIndex')) requireFact(command === 'probe' && typeof f.caseIndex === 'number' && f.caseIndex < 16);
+    if (Object.hasOwn(f, 'targetIndex')) requireFact(command === 'batch' && typeof f.targetIndex === 'number' && f.targetIndex < 16);
+  }
+  if (old) return;
+  const d = field(value, 'details');
+  if (command === 'init' || command === 'check') {
+    const items = field(d, command === 'init' ? 'files' : 'artifacts'); requireFact(Array.isArray(items));
+    requireFact(command !== 'init' || items.length === 2);
+    requireFact(items.length === 0 || items.length === 2);
+    items.forEach((item, i) => requireFact(field(item, 'artifact') === ['sql', 'manifest'][i]));
+  }
+  if (command === 'probe') {
+    const cases = field(d, 'cases'); requireFact(Array.isArray(cases));
+    cases.forEach((c, i) => requireFact(field(c, 'caseIndex') === i && typeof field(c, 'tableIndex') === 'number' && Number(field(c, 'tableIndex')) < tables));
+  }
+  if (command === 'indexes') {
+    for (const key of ['observations', 'recommendations']) {
+      const items = field(d, key); requireFact(Array.isArray(items));
+      for (const item of items) requireFact(Number(field(item, 'tableIndex')) < tables && Number(field(item, 'bindingIndex')) < 3);
+    }
+  }
+  if (command === 'batch') {
+    const targets = field(d, 'targets'); requireFact(Array.isArray(targets));
+    for (const [i, t] of targets.entries()) {
+      requireFact(field(t, 'targetIndex') === i);
+      if (field(t, 'state') === 'not-started') requireFact(field(t, 'exitCode') === null && field(t, 'report') === null);
+      else {
+        const inner = field(t, 'report'), exit = field(t, 'exitCode');
+        requireFact(inner !== null && exit !== null && field(inner, 'command') === field(t, 'command'));
+        const status = field(inner, 'status');
+        requireFact(exit === 4 ? status === 'unsupported' || status === 'inconclusive' :
+          exit === 0 ? status === 'conformant' : exit === 1 ? status === 'findings' : exit === 2 ? status === 'usage-error' : exit === 3 ? status === 'execution-error' : exit === 5 && status === 'cancelled');
+      }
+    }
+    for (const f of fs) { record(f); if (Object.hasOwn(f, 'targetIndex')) requireFact(Number(field(f, 'targetIndex')) < targets.length); }
+  }
+}
+const x01Assertions = ['help-commands', 'usage-before-effects', 'dry-snapshot', 'golden-sql', 'canonical-manifest', 'regenerated-pair', 'conflict-preserved', 'overwrite-repaired',
+  'symlink-preserved', 'tamper-with-updated-hash', 'external-intent-mismatch', 'equal-count-disjoint', 'multiplicity-oracle', 'missing-before-after', 'insufficient-no-read',
+  'unknown-no-read', 'missing-after-leak', 'index-leading', 'index-advisory', 'index-custom', 'index-partial', 'index-include', 'index-unsupported', 'batch-complete', 'batch-deadline', 'batch-cancel',
+  'batch-cleanup', 'authenticated-stop', 'sessions-absent', 'wire-fault'] as const;
+const x01Facts = shape({ command: literal('init', 'check', 'probe', 'indexes', 'batch', 'help'), process: processShape,
+  report: nullable(value => x01ReportShape(value)), inputScope: nullable(shape({ schemas: count, tables: count })), jsonSingleLine: bool, redaction,
+  host: nullable(shape({ authenticated: bool, signalDelivered: bool, sessionsAbsent: bool, cleanupComplete: bool, protectedReads: count, customFunctionCalls: count,
+    faultKind: literal('none', 'missing-after', 'rollback-root-fail'), faultApplied: bool, rootRollbackAttempts: count })),
+  assertions: list(shape({ id: literal(...x01Assertions), matched: bool }), 10) });
+/** Normative §12 oracle, independent of the worker/helper's result assertions. */
+function checkProtocolWitnesses024(result: unknown): void {
+  literal('COMMIT_ACK_LOSS_MEASURED')(field(result, 'lostAck'));
+  literal('NOT_EXPOSED')(field(result, 'individualLifecycleAcks'));
+  const entries = field(result, 'protocolWitnesses'); requireFact(Array.isArray(entries) && entries.length === 4);
+  const ids = ['PJ04-WIRE-COMMIT-LOST-ACK', 'PJ04-WIRE-ROOT-ROLLBACK-ERROR', 'PJ04-WIRE-ROOT-ROLLBACK-UNDEFINED', 'PJ04-WIRE-CHILD-RECOVERY'];
+  for (let i = 0; i < 4; i++) {
+    const entry: unknown = entries[i];
+    shape({ id: literal(ids[i]), targetTag: literal(i === 0 ? 'COMMIT' : 'ROLLBACK'), frameBytes: literal(i === 0 ? 12 : 14),
+      targetForwardedBytes: literal(0), heldSuffixBytes: value => { count(value); requireFact(Number(value) <= 262144); }, pairId: positive,
+      oldPid: positive, newPid: positive, publicPendingAtHold: literal(true), gateDeniedBeforeDrop: literal(true), pairDropCount: literal(1),
+      oracleBeforeCount: literal(0), oracleHeldCount: literal(i === 0 ? 1 : 0), oracleAfterRestoreCount: literal(0),
+      conflictProbe: literal(i === 0 ? 'NOT_APPLICABLE' : 'INSERT_ROLLED_BACK'),
+      serverOutcome: literal(i === 0 ? 'COMMITTED' : i === 3 ? 'CHILD_ROLLED_BACK' : 'ROOT_ROLLED_BACK'),
+      apiOutcome: literal(i === 0 ? 'REJECTED_COMMIT_UNKNOWN' : 'REJECTED_PRIMARY_AND_SECONDARY'), publicFulfilledCount: literal(0),
+      primaryIdentity: literal(i === 0 ? 'NOT_APPLICABLE' : i === 2 ? 'UNDEFINED_PRESERVED' : 'ERROR_PRESERVED'),
+      secondaryDistinct: literal(i !== 0), secondaryCount: i === 0 ? literal(0) : positive, rootCallbackCount: literal(1),
+      pairsBeforeExplicitReuse: literal(1), pairsAfterExplicitReuse: literal(2),
+      statsAfterFault: shape({ connections: literal(0), opening: literal(0), idle: literal(0), leased: literal(0), waiting: literal(0) }),
+      nextTenantClean: literal(true), baselineRestored: literal(true), witnessClosed: literal(true), events: list(text, 10) })(entry);
+    requireFact(field(entry, 'oldPid') !== field(entry, 'newPid') && equalData(field(entry, 'events'), [
+      'armed', 'frame-held', 'oracle-confirmed', 'gate-denied', 'pair-dropped', 'api-rejected', 'stats-zero', 'next-tenant-clean', 'baseline-restored', 'witness-closed']));
+  }
+  const resources = field(result, 'resources'); literal(24)(field(resources, 'created'));
+  const closed = field(resources, 'closed'); requireFact(Array.isArray(closed) && closed.length === 24);
+  closed.forEach((resource: unknown, index: number) => {
+    shape({ root: literal(index + 1), connections: literal(0), opening: literal(0), idle: literal(0), leased: literal(0), waiting: literal(0) })(resource);
+  });
+}
 const facts: Readonly<Record<CaseId, Check>> = {
+  'PJ04-INSTALLED': shape({ artifactSha256: hex256, physicalInventorySha256: hex256, sourceSha256: hex256, restoredSourceSha256: hex256,
+    baseline: compiler, removed: compiler, repaired: compiler, process: processShape, result: value => { assertPostgresJsResult024(value); checkProtocolWitnesses024(value); }, oracleBefore: bool, oracleAfter: bool }),
   'C-ROOT-IMPORT': shape({ exports: list(text), errorCode: text, process: processShape }),
   'C-OPTIONAL-CLOSURE': shape({ physicalInventorySha256: hex256, categories: list(shape({ category: literal(...optionalCategories), packageNames: list(text), installedCount: count, resolvable: bool }), 9) }),
+  'C-CONTEXT-RUNTIME': shape({ exports: list(text, 3), scenarios: list(literal(...context022Scenarios), 9), workCalls: count, authorizerCalls: count,
+    deniedWorkCalls: count, emptyWorkCalls: count, closedWorkCalls: count, process: processShape, physicalInventorySha256: hex256 }),
+  'C-CONTEXT-TYPES': shape({ baseline: compiler, restored: compiler, sourceSha256: hex256, restoredSourceSha256: hex256,
+    negatives: list(shape({ id: literal(...context022Ids), statement: positive, removed: compiler, diagnostic }), 10), physicalInventorySha256: hex256 }),
+  'C-CONTEXT-CLOSURE': shape({ entries: list(shape({ key: literal('.', './context', './drizzle', './nest', './cli', './postgres-js'), jsFiles: positive, declarationFiles: positive, sha256: hex256 }), 6), physicalInventorySha256: hex256 }),
+  'C-EXPORT-BOUNDARY': shape({ denied: list(shape({ subpath: literal(...private022Paths), code: literal('ERR_PACKAGE_PATH_NOT_EXPORTED') }), 5), process: processShape, physicalInventorySha256: hex256 }),
   'I-AUTH/CANON': shape({ missingWorkCalls: count, deniedWorkCalls: count, canonicalWorkCalls: count, canonicalIdentityMatched: bool, canonicalSettingMatched: bool, canonicalDatasetMatched: bool }),
-  'I-SQL': shape({ scenarios: list(shape({ id: literal(...sqlScenarios), rowCount: count, childCount: nullable(count), datasetMatched: bool, settingMatched: nullable(bool) }), 7), role: shape({ sessionEqualsCurrent: bool, appRoleMatched: bool, superuser: bool, bypassRls: bool, memberships: count, ownsObjects: bool }) }),
+  'I-SQL': shape({ scenarios: list(shape({ id: literal(...sqlScenarios), rowCount: count, childCount: nullable(count), datasetMatched: bool, settingMatched: nullable(bool) }), 9), role: shape({ sessionEqualsCurrent: bool, appRoleMatched: bool, superuser: bool, bypassRls: bool, memberships: count, ownsObjects: bool }) }),
   'I-TX': shape({ rootThrowRejected: bool, rootRollbackRejected: bool, primaryIdentityMatched: bool, childRollbackRejected: bool, parentContinued: bool, parentIdentityMatched: bool, sqlFailureRejected: bool, sqlState }),
   'I-REUSE': shape({ trace: list(shape({ frameId: literal('reuse-1-A', 'reuse-2-B', 'reuse-3-A'), ordinal: positive, pid: positive, rowCount: count, settingMatched: bool, datasetMatched: bool }), 3), outsideTransactionRows: count }),
   'I-CONCURRENT': shape({ events: list(value => {
@@ -156,9 +317,10 @@ const facts: Readonly<Record<CaseId, Check>> = {
     else shape({ kind: literal('pid-observed', 'settled'), frameId: literal('concurrent-A', 'concurrent-B'), ordinal: positive, pid: positive })(value);
   }, 7), results: list(shape({ frameId: literal('concurrent-A', 'concurrent-B'), pid: positive, rowCount: count, settingMatched: bool, datasetMatched: bool }), 2) }),
   'I-TIMEOUT/LIMIT': shape({ timeoutRejected: bool, timeoutSqlState: sqlState, closedGetterRejected: bool, suspendedParentRejected: bool, nestingSerialMatched: bool, sqlCancellationPromised: literal(false) }),
-  'I-CONTEXT': shape({ scenarios: list(shape({ id: literal(...contextScenarios), matched: bool }), 17),
+  'I-CONTEXT': shape({ scenarios: list(shape({ id: literal(...contextScenarios), matched: bool }), 18),
     reusePids: list(positive, 6), localRollbackPids: list(positive, 3), discardPids: list(positive, 2),
     empty: shape({ acquireBefore: count, acquireAfter: count, workCalls: count, code: literal('CONTEXT_EMPTY_DENIED') }),
+    resourceSql: shape({ resourceAuthorizations: count, databaseAuthorizations: count, matchedQueries: count, mismatchQueries: count, revokedQueries: count, mismatches: count, revocations: count }),
     http: list(shape({ id: literal(...contextHttp), status: httpStatus, matched: bool }), 9), oracleBefore: bool, oracleAfter: bool }),
   'H-GET-A': http, 'H-GET-B': http, 'H-NO-BEARER': http, 'H-FAKE-BEARER': http, 'H-NO-CLAIM': http, 'H-BAD-CLAIM': http, 'H-SPOOF-A-B': http, 'H-DUPLICATE-HEADER': http,
   'H-BODY-TENANT': http, 'H-BODY-EXTRA': http, 'H-BODY-TYPE': http, 'H-BODY-ID': http, 'H-BODY-LARGE': http, 'H-POST-A101': http, 'H-POST-B102': http, 'H-DUPLICATE-PK': http, 'H-DUPLICATE-VALUE': http, 'H-AFTER-ERROR': http,
@@ -171,6 +333,14 @@ const facts: Readonly<Record<CaseId, Check>> = {
   'K-BIN': shape({ process: processShape, target: observation(literal('dist/cli/main.js', 'OTHER')), containedLink: bool, shebangMatched: bool, executable: bool, packageName: text, packageVersion: text, redaction }),
   'K-HELP': cli, 'K-INVENTORY': cli, 'K-BASELINE': cli, 'K-DRIFT': cli, 'K-USAGE': cli, 'K-WRONG-PASSWORD': cli, 'K-UNSUPPORTED': cli, 'K-CANCEL': cli,
   'K-INVENTORY-V2': cli, 'K-CONTEXT-V2': cli, 'K-CONTEXT-V2-UNKNOWN': cli,
+  'K-X01-HELP': x01Facts, 'K-X01-USAGE': x01Facts, 'K-X01-DRY-V1': x01Facts, 'K-X01-WRITE-V1': x01Facts, 'K-X01-CHECK-V1': x01Facts,
+  'K-X01-DRY-V2': x01Facts, 'K-X01-WRITE-V2': x01Facts, 'K-X01-CHECK-V2': x01Facts, 'K-X01-CONFLICT': x01Facts, 'K-X01-OVERWRITE': x01Facts, 'K-X01-SYMLINK': x01Facts,
+  'K-X01-DRY-UNCHANGED': x01Facts,
+  'K-X01-TAMPER-HASH': x01Facts, 'K-X01-OTHER-INTENT': x01Facts, 'K-X01-PROBE-V1': x01Facts, 'K-X01-PROBE-V2': x01Facts, 'K-X01-DUPLICATES': x01Facts,
+  'K-X01-INSUFFICIENT': x01Facts, 'K-X01-UNKNOWN': x01Facts, 'K-X01-MISSING-AFTER': x01Facts, 'K-X01-INDEX-PRESENT': x01Facts, 'K-X01-INDEX-ADVISORY': x01Facts,
+  'K-X01-INDEX-CUSTOM': x01Facts, 'K-X01-INDEX-PARTIAL': x01Facts, 'K-X01-INDEX-INCLUDE': x01Facts, 'K-X01-MIXED-1': x01Facts, 'K-X01-MIXED-3': x01Facts,
+  'K-X01-INDEX-UNSUPPORTED': x01Facts,
+  'K-X01-MIXED-4': x01Facts, 'K-X01-DEADLINE': x01Facts, 'K-X01-CANCEL': x01Facts, 'K-X01-CLEANUP': x01Facts,
 };
 function caseShape(value: unknown): void {
   const id = field(value, 'caseId');
@@ -181,16 +351,17 @@ function caseShape(value: unknown): void {
   shape({ caseId: literal(id), outcome, observations: observation(entry[1]) })(value);
   if (field(value, 'outcome') === 'NOT_RUN') requireFact(field(field(value, 'observations'), 'kind') === 'not-observed');
 }
-const command = shape({ ordinal: positive, id: literal('PACK', 'LIBRARY_TYPES', 'LIBRARY_BUILD', 'INSTALL', 'CI', 'CONFIG', 'TYPES', 'BUILD', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED', 'ROOT_SMOKE', 'WORKER', 'CLI', 'AUDIT'), laneId: literal('core-only', 'nest-esm', 'example', 'cli', 'library'), caseId: nullable(literal(...allIds)), sanitizedArgv: list(text, 64), cwdLabel: literal('core-only', 'nest-esm', 'example', 'cli', 'root'), startedAt: observation(timestamp), endedAt: observation(timestamp), process: processShape, signalDelivery: observation(shape({ signal: literal('SIGINT', 'SIGTERM'), delivered: bool, targetPid: positive, afterSpawn: bool, afterReadiness: bool, readinessKind: literal('postgres-startup') })), sanitizedOutputSha256: observation(hex256) });
+const command = shape({ ordinal: positive, id: literal('PACK', 'LIBRARY_TYPES', 'LIBRARY_BUILD', 'INSTALL', 'CI', 'TYPES_PATCH', 'CONFIG', 'TYPES', 'BUILD', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED', 'ROOT_SMOKE', 'WORKER', 'CLI', 'AUDIT'), laneId: literal('core-only', 'nest-esm', 'example', 'cli', 'postgres-js-esm', 'library'), caseId: nullable(literal(...allIds)), sanitizedArgv: list(text, 64), cwdLabel: literal('core-only', 'nest-esm', 'example', 'cli', 'postgres-js-esm', 'root'), startedAt: observation(timestamp), endedAt: observation(timestamp), process: processShape, signalDelivery: observation(shape({ signal: literal('SIGINT', 'SIGTERM'), delivered: bool, targetPid: positive, afterSpawn: bool, afterReadiness: bool, readinessKind: literal('postgres-startup', 'postgres-authenticated') })), sanitizedOutputSha256: observation(hex256) });
 const identity = shape({ schemaVersion: literal(1), package: shape({ name: text, version: text, private: literal(true), license: literal('UNLICENSED') }), artifact: shape({ basename: value => { text(value); requireFact(typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/u.test(value)); }, sha256: hex256, sha512: hex512, sri, bytes: positive }), inputsSha256: hex256, buildReceiptSha256: hex256, contentManifestSha256: hex256, files: list(shape({ path: text, bytes: count, sha256: hex256, mode: count })), packAuthoritySha256: hex256 });
 const failureCode = literal('INPUT_INVALID', 'IDENTITY_MISMATCH', 'COMPILER_FAILED', 'WORK_FAILED', 'PROTOCOL_FAILED', 'ORACLE_FAILED', 'PROCESS_FAILED', 'DRAIN_FAILED', 'OWNERSHIP_FAILED', 'CLEANUP_FAILED', 'LEASE_FAILED', 'CANCELLED', 'DEADLINE');
 const fixtureResource = shape({ slot: literal('legacy', 'context', 'cli-drift', 'cli-unsupported', 'cli-context-unknown'), runId,
   invocationBindingSha256: hex256, containerId: observation(hex256), networkId: observation(hex256), oracleVerified: bool, ownershipChecked: bool,
   containerAbsent: observation(bool), networkAbsent: observation(bool), cleanupAuthority: literal('closed-fixture-helper') });
-const emissionProofShape = shape({ scope: scopeId, admission: literal('CLEAN', 'EXACT_FOUR_WAIVER'), checkerOrdinal: positive, emitterOrdinal: positive,
+const typesPatchRef = shape({ format: literal(1), commandOrdinal: positive, helperSha256: hex256, recipeSha256: literal('4e79ce32ccb5de4afe2de028276fb0b07a060848c98c3810fc35422be5a05649'), proofSha256: hex256 });
+const emissionProofShape: Check = value => { record(value); shape({ scope: scopeId, admission: literal('CLEAN', 'EXACT_FOUR_WAIVER'), checkerOrdinal: positive, emitterOrdinal: positive,
   inputsBeforeSha256: hex256, inputsAfterSha256: hex256, graphSha256: hex256, configSha256: hex256,
   versions: shape({ typescript: text, drizzle: text, mysql2: text }), emitted: list(text), files: list(shape({ path: text, sha256: hex256, bytes: count })),
-  retained: shape({ pathLabel: text, sha256: hex256, bytes: count }) });
+  retained: shape({ pathLabel: text, sha256: hex256, bytes: count }), ...(Object.hasOwn(value, 'typesPatch') ? { typesPatch: typesPatchRef } : {}) })(value); };
 const installedGateShape: Check = value => {
   record(value);
   shape({ laneId, installationScope: scopeId, installCommandOrdinals: list(positive), typecheck: compiler, build: compiler, negatives,
@@ -202,9 +373,9 @@ const runtimeShape = shape({
   lanes: list(shape({ id: laneId, installationScope: scopeId, artifactSha256: observation(hex256), artifactSha512: observation(hex512), sri: observation(sri),
     installedContentManifestSha256: observation(hex256), packageName: observation(text), packageVersion: observation(text), lockSha256: observation(hex256),
     graphSha256: observation(hex256), compilerExit: observation(count), diagnostics: list(diagnostic), caseIds: list(literal(...allIds), 45), caseResults: list(caseShape, 45),
-    children: shape({ spawned: count, closed: count, activeAtEnd: count, streamsOpenAtEnd: count, forcedTermination: bool }), status: outcome }), 3),
+    children: shape({ spawned: count, closed: count, activeAtEnd: count, streamsOpenAtEnd: count, forcedTermination: bool }), status: outcome }), 4),
   gates: shape({ libraryG3: shape({ check: compiler, admission: literal('CLEAN', 'EXACT_FOUR_WAIVER', 'BLOCKED', 'NOT_RUN'), matchedTupleIds: list(literal(...tupleIds), 4) }),
-    installedG5: list(installedGateShape, 3) }),
+    installedG5: list(installedGateShape, 4) }),
   cleanup: shape({ primaryPresent: bool, primaryCode: nullable(failureCode), cleanupCodes: list(failureCode), cancelledSignal: nullable(signal), deadlineHit: bool,
     processGroupEmpty: observation(bool), closeAcknowledged: observation(bool), fixtureContainerId: observation(text), fixtureNetworkId: observation(text),
     fixtureRemoved: observation(bool), fixtureResources: list(fixtureResource, 5), transientRemoved: observation(bool), uncertain: bool }),
@@ -231,8 +402,8 @@ function canonical(value: unknown): string {
     return encoded;
   }
   if (Array.isArray(value)) return `[${value.map((item: unknown) => canonical(item)).join(',')}]`;
-  record(value);
-  return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(field(value, key))}`).join(',')}}`;
+  const fields = ownFields(value);
+  return `{${[...fields.keys()].sort().map(key => `${JSON.stringify(key)}:${canonical(ownField(fields, key))}`).join(',')}}`;
 }
 function successfulProcess(value: ProcessObservation, exit = 0, allowHiddenPid = false): void {
   requireFact(value.kind === 'started');
@@ -258,6 +429,144 @@ function httpFacts(value: HttpFacts, method: 'GET' | 'POST', statuses: readonly 
   }
 }
 
+function isX01Result(value: CaseResult): value is X01Result { return x01Ids.some(id => id === value.caseId); }
+// Independent frozen-contract oracle, not the producer's pass predicate.
+const x01Expected = {
+  'K-X01-HELP': ['help', 0, ['help-commands']],
+  'K-X01-USAGE': ['init', 2, ['usage-before-effects']],
+  'K-X01-DRY-V1': ['init', 0, ['dry-snapshot']], 'K-X01-DRY-V2': ['init', 0, ['dry-snapshot']],
+  'K-X01-DRY-UNCHANGED': ['init', 0, ['dry-snapshot']],
+  'K-X01-WRITE-V1': ['init', 0, ['golden-sql', 'canonical-manifest']], 'K-X01-WRITE-V2': ['init', 0, ['golden-sql', 'canonical-manifest']],
+  'K-X01-CHECK-V1': ['check', 0, ['regenerated-pair']], 'K-X01-CHECK-V2': ['check', 0, ['regenerated-pair']],
+  'K-X01-CONFLICT': ['init', 2, ['conflict-preserved']], 'K-X01-OVERWRITE': ['init', 0, ['overwrite-repaired']],
+  'K-X01-SYMLINK': ['init', 2, ['symlink-preserved']], 'K-X01-TAMPER-HASH': ['check', 1, ['tamper-with-updated-hash']],
+  'K-X01-OTHER-INTENT': ['check', 1, ['external-intent-mismatch']],
+  'K-X01-PROBE-V1': ['probe', 0, ['equal-count-disjoint', 'multiplicity-oracle', 'missing-before-after']],
+  'K-X01-PROBE-V2': ['probe', 0, ['equal-count-disjoint', 'multiplicity-oracle', 'missing-before-after']],
+  'K-X01-DUPLICATES': ['probe', 4, ['multiplicity-oracle']], 'K-X01-INSUFFICIENT': ['probe', 4, ['insufficient-no-read']],
+  'K-X01-UNKNOWN': ['probe', 4, ['unknown-no-read']], 'K-X01-MISSING-AFTER': ['probe', 1, ['missing-after-leak', 'sessions-absent', 'wire-fault']],
+  'K-X01-INDEX-PRESENT': ['indexes', 0, ['index-leading']], 'K-X01-INDEX-ADVISORY': ['indexes', 0, ['index-advisory', 'sessions-absent']],
+  'K-X01-INDEX-CUSTOM': ['indexes', 0, ['index-custom', 'sessions-absent']], 'K-X01-INDEX-PARTIAL': ['indexes', 0, ['index-partial', 'sessions-absent']],
+  'K-X01-INDEX-INCLUDE': ['indexes', 0, ['index-include', 'sessions-absent']],
+  'K-X01-INDEX-UNSUPPORTED': ['indexes', 4, ['index-unsupported']],
+  'K-X01-MIXED-1': ['batch', 1, ['batch-complete']], 'K-X01-MIXED-3': ['batch', 3, ['batch-complete']], 'K-X01-MIXED-4': ['batch', 4, ['batch-complete']],
+  'K-X01-DEADLINE': ['batch', 6, ['batch-deadline', 'authenticated-stop', 'sessions-absent']],
+  'K-X01-CANCEL': ['batch', 5, ['batch-cancel', 'authenticated-stop', 'sessions-absent']],
+  'K-X01-CLEANUP': ['batch', 3, ['batch-cleanup', 'authenticated-stop', 'sessions-absent', 'wire-fault']],
+} as const satisfies Readonly<Record<X01CaseId, readonly [string, number, readonly string[]]>>;
+function x01Array(value: unknown): readonly unknown[] { requireFact(Array.isArray(value)); return value; }
+function x01Code(report: unknown, code: string): boolean { return x01Array(field(report, 'findings')).some(item => field(item, 'code') === code); }
+function x01Has(report: unknown, check: string): boolean { return x01Array(field(report, 'checksExecuted')).includes(check); }
+function checkPassedX01(result: X01Result): void {
+  const f = observed(result.observations), [command, exit, assertions] = x01Expected[result.caseId];
+  successfulProcess(f.process, exit); requireFact(f.command === command && f.redaction.checked && !f.redaction.leakDetected);
+  sameSet(f.assertions.map(a => a.id), assertions); requireFact(f.assertions.every(a => a.matched));
+  if (assertions.some(id => id === 'sessions-absent')) {
+    requireFact(f.host !== null && f.host.authenticated && f.host.sessionsAbsent && f.host.cleanupComplete && f.host.customFunctionCalls === 0);
+    // These are protocol-fault witnesses, NOT proof of physical policy leakage
+    // or a failed final harness cleanup. Both real faults still require absence.
+    if (result.caseId === 'K-X01-MISSING-AFTER' || result.caseId === 'K-X01-CLEANUP') {
+      requireFact(f.host.faultKind === (result.caseId === 'K-X01-MISSING-AFTER' ? 'missing-after' : 'rollback-root-fail')
+        && f.host.faultApplied && f.host.rootRollbackAttempts >= 1 && f.host.protectedReads === 4);
+    } else requireFact(f.host.faultKind === 'none' && !f.host.faultApplied && f.host.protectedReads === 0);
+    if (result.caseId === 'K-X01-CANCEL') requireFact(f.host.signalDelivered);
+    else requireFact(!f.host.signalDelivered);
+  } else requireFact(f.host === null);
+  if (command === 'help') { requireFact(f.report === null && f.inputScope === null && !f.jsonSingleLine); return; }
+  requireFact(f.report !== null && f.jsonSingleLine); x01ReportShape(f.report);
+  const r = f.report, d = field(r, 'details');
+  requireFact(field(r, 'schemaVersion') === 3 && field(r, 'command') === command);
+  requireFact(f.inputScope !== null && equalData(field(r, 'scope'), f.inputScope));
+  if (result.caseId === 'K-X01-PROBE-V1' || result.caseId === 'K-X01-DUPLICATES' || result.caseId === 'K-X01-INDEX-PRESENT') requireFact(equalData(f.inputScope, { schemas: 1, tables: 2 }));
+  if (result.caseId === 'K-X01-PROBE-V2' || result.caseId === 'K-X01-UNKNOWN' || result.caseId === 'K-X01-INDEX-UNSUPPORTED') requireFact(equalData(f.inputScope, { schemas: 1, tables: 5 }));
+  const limitations = x01Array(field(r, 'limitations'));
+  for (const limitation of command === 'init' ? ['OFFLINE_ARTIFACTS_ONLY', 'NON_ATOMIC_FILE_PAIR'] : command === 'check' ? ['OFFLINE_ARTIFACTS_ONLY']
+    : command === 'probe' ? ['KNOWN_ROWS_READ_ONLY', 'OPERATOR_AUTH_NOT_VERIFIED', 'NO_CONCURRENT_ADMIN_CHANGES'] : command === 'indexes' ? ['INDEX_ADVISORY_ONLY', 'NO_CONCURRENT_ADMIN_CHANGES'] : []) requireFact(limitations.includes(limitation));
+  const status = field(r, 'status');
+  requireFact(exit === 4 ? status === 'inconclusive' || status === 'unsupported'
+    : status === ({ 0: 'conformant', 1: 'findings', 2: 'usage-error', 3: 'execution-error', 5: 'cancelled', 6: 'partial' })[exit]);
+  if (command === 'init') {
+    const states = x01Array(field(d, 'files')).map(item => field(item, 'state'));
+    if (result.caseId === 'K-X01-DRY-V1' || result.caseId === 'K-X01-DRY-V2') requireFact(equalData(states, ['planned', 'planned']) && field(d, 'mode') === 'dry-run' && !x01Has(r, 'artifact-write'));
+    if (result.caseId === 'K-X01-DRY-UNCHANGED') requireFact(equalData(states, ['unchanged', 'unchanged']) && field(d, 'mode') === 'dry-run' && !x01Has(r, 'artifact-write'));
+    if (result.caseId === 'K-X01-WRITE-V1' || result.caseId === 'K-X01-WRITE-V2') requireFact(equalData(states, ['written', 'written']) && field(d, 'mode') === 'write' && x01Has(r, 'artifact-write'));
+    if (result.caseId === 'K-X01-OVERWRITE') requireFact(equalData(states, ['written', 'unchanged']) && x01Has(r, 'artifact-write'));
+    if (exit === 0) requireFact(field(d, 'cleanup') === 'complete' && x01Array(field(r, 'findings')).length === 0);
+    if (result.caseId === 'K-X01-CONFLICT') requireFact(x01Code(r, 'DESTINATION_CONFLICT'));
+    if (exit === 2) requireFact(!x01Has(r, 'artifact-write'));
+    if (result.caseId === 'K-X01-USAGE') requireFact(equalData(field(r, 'scope'), { schemas: 0, tables: 0 }));
+  }
+  if (command === 'check') {
+    const states = x01Array(field(d, 'artifacts')).map(item => field(item, 'state'));
+    requireFact(x01Has(r, 'artifact-check'));
+    if (exit === 0) requireFact(equalData(states, ['match', 'match']) && x01Array(field(r, 'findings')).length === 0);
+    else requireFact(states.includes('mismatch') && x01Code(r, 'ARTIFACT_MISMATCH'));
+  }
+  if (command === 'probe') {
+    const cases = x01Array(field(d, 'cases'));
+    if (exit === 0) {
+      requireFact(x01Has(r, 'probe-preflight') && cases.length === (result.caseId === 'K-X01-PROBE-V1' ? 2 : 5) && x01Array(field(r, 'findings')).length === 0);
+      cases.forEach((c, i) => {
+        requireFact(field(c, 'caseIndex') === i && field(c, 'tableIndex') === i && field(c, 'status') === 'conformant' && x01Array(field(c, 'findings')).length === 0);
+        for (const check of ['probe-missing', 'probe-a', 'probe-b', 'probe-missing-after']) requireFact(x01Has(c, check));
+      });
+    } else if (result.caseId === 'K-X01-INSUFFICIENT' || result.caseId === 'K-X01-UNKNOWN') {
+      requireFact(x01Code(r, 'EVIDENCE_INSUFFICIENT') || x01Code(r, 'SURFACE_UNSUPPORTED'));
+      for (const check of ['probe-missing', 'probe-a', 'probe-b', 'probe-missing-after']) {
+        requireFact(!x01Has(r, check)); for (const c of cases) requireFact(!x01Has(c, check));
+      }
+    } else if (result.caseId === 'K-X01-DUPLICATES') requireFact(x01Has(r, 'probe-a') && x01Code(r, 'PROBE_ORACLE_MISMATCH'));
+    else {
+      requireFact(result.caseId === 'K-X01-MISSING-AFTER' && field(r, 'summary') === 'Declared checks found drift or unsafe configuration.'
+        && x01Has(r, 'probe-preflight') && x01Code(r, 'PROBE_LEAK') && cases.length === 1);
+      const c = cases[0]; requireFact(field(c, 'caseIndex') === 0 && field(c, 'tableIndex') === 0 && field(c, 'status') === 'findings' && x01Code(c, 'PROBE_LEAK'));
+      for (const check of ['probe-missing', 'probe-a', 'probe-b', 'probe-missing-after']) requireFact(x01Has(r, check) && x01Has(c, check));
+    }
+  }
+  if (command === 'indexes') {
+    if (result.caseId === 'K-X01-INDEX-UNSUPPORTED') { requireFact(x01Array(field(d, 'recommendations')).length === 0); return; }
+    requireFact(x01Has(r, 'catalog-indexes'));
+    const observations = x01Array(field(d, 'observations')), recommendations = x01Array(field(d, 'recommendations'));
+    if (result.caseId === 'K-X01-INDEX-PRESENT') {
+      requireFact(recommendations.length === 0);
+      for (const tableIndex of [0, 1]) requireFact(observations.some(o => field(o, 'tableIndex') === tableIndex && field(o, 'bindingIndex') === 0 && field(o, 'valid') === true && field(o, 'ready') === true && field(o, 'live') === true && field(o, 'leading') === true && field(o, 'method') === 'btree' && field(o, 'partial') === false && field(o, 'expression') === false));
+    } else {
+      requireFact(recommendations.some(o => field(o, 'tableIndex') === 0 && field(o, 'bindingIndex') === 0));
+      if (result.caseId === 'K-X01-INDEX-CUSTOM') requireFact(observations.some(o => field(o, 'method') === 'other'));
+      if (result.caseId === 'K-X01-INDEX-PARTIAL') requireFact(observations.some(o => field(o, 'partial') === true));
+      if (result.caseId === 'K-X01-INDEX-INCLUDE') requireFact(observations.some(o => field(o, 'leading') === false));
+    }
+    // Advisory never changes the RLS status into findings or executes DDL.
+    requireFact(x01Array(field(r, 'findings')).length === 0);
+  }
+  if (command === 'batch') {
+    requireFact(x01Has(r, 'batch-dispatch'));
+    const targets = x01Array(field(d, 'targets'));
+    const mixed = result.caseId === 'K-X01-MIXED-1' || result.caseId === 'K-X01-MIXED-3' || result.caseId === 'K-X01-MIXED-4';
+    if (mixed) {
+      const expected = result.caseId === 'K-X01-MIXED-1' ? [0, 1] : result.caseId === 'K-X01-MIXED-3' ? [0, 3, 4] : [0, 4];
+      requireFact(field(d, 'stopReason') === 'none' && field(d, 'cleanup') === 'complete' && targets.length === expected.length);
+      targets.forEach((t, i) => requireFact(field(t, 'state') === 'completed' && field(t, 'exitCode') === expected[i] && field(t, 'report') !== null));
+    } else {
+      requireFact(targets.length >= 3 && field(targets[0], 'state') === 'completed' && field(targets[0], 'exitCode') === 1 && x01Code(field(targets[0], 'report'), 'CATALOG_DRIFT'));
+      requireFact(targets.some(t => field(t, 'state') === 'interrupted') && targets.some(t => field(t, 'state') === 'not-started'));
+      if (result.caseId === 'K-X01-DEADLINE') requireFact(field(d, 'stopReason') === 'deadline' && field(d, 'cleanup') === 'complete' && x01Code(r, 'DEADLINE_EXCEEDED'));
+      if (result.caseId === 'K-X01-CANCEL') requireFact(field(d, 'stopReason') === 'cancelled' && field(d, 'cleanup') === 'complete');
+      if (result.caseId === 'K-X01-CLEANUP') {
+        requireFact(field(r, 'summary') === 'Execution failed; no conformance result is available.' && field(d, 'cleanup') === 'failed'
+          && field(d, 'stopReason') === 'deadline' && x01Code(r, 'CLEANUP_FAILED') && targets.length === 4 && field(targets[0], 'command') === 'doctor');
+        const probe = targets[1], held = targets[2], queued = targets[3];
+        requireFact(field(probe, 'command') === 'probe' && field(probe, 'state') === 'completed' && field(probe, 'exitCode') === 3);
+        const local = field(probe, 'report'); requireFact(field(local, 'status') === 'execution-error' && field(local, 'schemaVersion') === 3);
+        for (const check of ['probe-missing', 'probe-a', 'probe-b', 'probe-missing-after']) requireFact(x01Has(local, check));
+        requireFact(field(held, 'command') === 'doctor' && field(held, 'state') === 'interrupted' && field(held, 'exitCode') === 5);
+        requireFact(field(field(held, 'report'), 'status') === 'cancelled' && x01Code(field(held, 'report'), 'CANCELLED'));
+        requireFact(field(queued, 'command') === 'indexes' && field(queued, 'state') === 'not-started' && field(queued, 'exitCode') === null && field(queued, 'report') === null);
+      }
+    }
+  }
+}
+
 /** Private Test2 seam: exact validation plus factual oracle, no runner implementation. */
 export function assertInstalledCase(value: unknown): asserts value is CaseResult {
   assertCaseShape(value);
@@ -267,6 +576,7 @@ function assertCaseShape(value: unknown): asserts value is CaseResult {
   caseShape(value);
 }
 function checkPassedCase(result: CaseResult): void {
+  if (isX01Result(result)) { if (result.outcome === 'PASS') checkPassedX01(result); return; }
   if (result.caseId === 'K-CONTEXT-V2' && result.outcome === 'INCONCLUSIVE') {
     const f = observed(result.observations);
     successfulProcess(f.process, 4);
@@ -280,6 +590,22 @@ function checkPassedCase(result: CaseResult): void {
   if (result.outcome !== 'PASS') return;
   requireFact(result.observations.kind === 'observed');
   switch (result.caseId) {
+    case 'PJ04-INSTALLED': {
+      const f = observed(result.observations);
+      const source = postgresJsTemplates024['fixtures/consumers/postgres-js-esm/src/main.ts'];
+      requireFact(f.sourceSha256 === source && f.restoredSourceSha256 === source && f.oracleBefore && f.oracleAfter);
+      successfulProcess(f.process); cleanCompiler(f.baseline, 0); cleanCompiler(f.removed, 1); cleanCompiler(f.repaired, 1);
+      requireFact(f.baseline.kind === 'checked' && f.baseline.diagnostics.length === 0 && f.removed.kind === 'checked' && f.repaired.kind === 'checked');
+       const removed = negativeLocals(f.removed, f.baseline, 'postgres-js024'), repaired = negativeLocals(f.repaired, f.baseline, 'postgres-js024');
+      requireFact(removed.length === 14 && repaired.length === 14);
+      const lines = [8, 10, 36, 38, 40, 42, 44, 46, 51, 53, 55, 57, 63, 65];
+      const columns = [1, 1, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3];
+      removed.forEach((item, index) => requireFact(item.code === postgresJsNegativeCodes024[index]![1]
+        && item.location.kind === 'file' && item.location.fileLabel === 'consumer/src/main.ts' && item.location.line === lines[index]));
+      repaired.forEach((item, index) => requireFact(item.code === 'TS2578' && item.messageSha256 === hash("Unused '@ts-expect-error' directive.")
+        && item.location.kind === 'file' && item.location.fileLabel === 'consumer/src/main.ts' && item.location.line === lines[index]! - 1 && item.location.column === columns[index]));
+      assertPostgresJsResult024(f.result); break;
+    }
     case 'I-CONTEXT': {
       const f = observed(result.observations);
       sameSet(f.scenarios.map(s => s.id), contextScenarios); requireFact(f.scenarios.every(s => s.matched));
@@ -287,6 +613,8 @@ function checkPassedCase(result: CaseResult): void {
       requireFact(f.localRollbackPids.length === 3 && new Set(f.localRollbackPids).size === 1);
       requireFact(f.discardPids.length === 2 && f.discardPids[0] !== f.discardPids[1]);
       requireFact(f.empty.acquireBefore === f.empty.acquireAfter && f.empty.workCalls === 0 && f.empty.code === 'CONTEXT_EMPTY_DENIED');
+      requireFact(f.resourceSql.resourceAuthorizations === 4 && f.resourceSql.databaseAuthorizations === 4 && f.resourceSql.matchedQueries === 2
+        && f.resourceSql.mismatchQueries === 0 && f.resourceSql.revokedQueries === 0 && f.resourceSql.mismatches === 1 && f.resourceSql.revocations === 1);
       sameSet(f.http.map(h => h.id), contextHttp);
       for (const h of f.http) requireFact(h.matched && h.status === (h.id === 'spoof' || h.id === 'empty-dependent' ? 403 : h.id === 'downgrade' ? 400 : h.id === 'unauthenticated' ? 401 : 200));
       requireFact(f.oracleBefore && f.oracleAfter); break;
@@ -351,6 +679,35 @@ function checkPassedCase(result: CaseResult): void {
     case 'C-ROOT-IMPORT': {
       const f = observed(result.observations);
       sameSet(f.exports, ['TenancyError', 'defineRlsContext']); requireFact(f.errorCode === 'TENANT_ACCESS_REQUIRED'); successfulProcess(f.process); break;
+    }
+    case 'C-CONTEXT-RUNTIME': {
+      const f = observed(result.observations);
+      sameSet(f.exports, ['assertContextScopeEqual', 'createContextRuntime', 'createTenantRuntime']);
+      sameSet(f.scenarios, context022Scenarios); successfulProcess(f.process);
+      requireFact(f.workCalls === 5 && f.authorizerCalls === 2 && f.deniedWorkCalls === 0 && f.emptyWorkCalls === 0 && f.closedWorkCalls === 0); break;
+    }
+    case 'C-CONTEXT-TYPES': {
+      const f = observed(result.observations); cleanCompiler(f.baseline); cleanCompiler(f.restored);
+      requireFact(f.baseline.kind === 'checked' && f.restored.kind === 'checked' && f.baseline.inputGraphSha256 === f.restored.inputGraphSha256);
+      requireFact(f.sourceSha256 === context022SourceSha256 && f.restoredSourceSha256 === context022SourceSha256);
+      sameSet(f.negatives.map(n => n.id), context022Ids);
+      for (const [index, id] of context022Ids.entries()) {
+        const negative = f.negatives.find(n => n.id === id); requireFact(negative !== undefined);
+        const check = negative.removed; cleanCompiler(check, 1);
+        requireFact(check.kind === 'checked' && f.baseline.kind === 'checked' && equalData(check.options, f.baseline.options)
+          && check.diagnostics.length === 1 && equalData(check.diagnostics[0], negative.diagnostic));
+        const d = negative.diagnostic;
+        requireFact(d.code === context022Codes[index] && negative.statement === context022Lines[index] && d.location.kind === 'file'
+          && d.location.fileLabel === 'consumer/src/main.ts' && d.location.line === negative.statement);
+      }
+      break;
+    }
+    case 'C-CONTEXT-CLOSURE': {
+      const f = observed(result.observations); sameSet(f.entries.map(entry => entry.key), ['.', './context', './drizzle', './nest', './cli', './postgres-js']); break;
+    }
+    case 'C-EXPORT-BOUNDARY': {
+      const f = observed(result.observations); successfulProcess(f.process); sameSet(f.denied.map(entry => entry.subpath), private022Paths);
+      requireFact(f.denied.every(entry => entry.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')); break;
     }
     case 'C-OPTIONAL-CLOSURE': {
       const f = observed(result.observations);
@@ -450,17 +807,22 @@ function assertReportShape(value: unknown): asserts value is RuntimeReport {
 // F014-T2-03: runtime children only (worker, CLI and root smoke), not compiler/
 // install commands. G5 may stop before runtime with zero children. CLI's aliased
 // G5 evidence is not another set of spawned children in either installation scope.
-function assertLaneProcesses(report: RuntimeReport, lane: LaneReport): void {
+function assertLaneProcesses(report: RuntimeReport, lane: LaneReport, partial = false): void {
   const commands = report.commands.filter(command => command.laneId === lane.id && ['WORKER', 'CLI', 'ROOT_SMOKE'].includes(command.id) && command.process.kind === 'started');
   const pids = new Set<number>();
+  let spawned = 0, closed = 0;
   for (const command of commands) {
     const process = command.process;
-    requireFact(process.kind === 'started' && process.nativeExit !== null);
-    successfulProcess(process, process.nativeExit);
+    requireFact(process.kind === 'started');
+    // Failed spawns have no native PID and never increment the producer's child
+    // counters. A partial report preserves those failures instead of approving
+    // their process as successful; each PASS case is still correlated below.
+    if (partial && process.pid.kind === 'not-observed') continue;
+    if (!partial) { requireFact(process.nativeExit !== null); successfulProcess(process, process.nativeExit); }
     const pid = observed(process.pid);
-    requireFact(!pids.has(pid)); pids.add(pid);
+    positive(pid); requireFact(!pids.has(pid)); pids.add(pid); spawned++; if (process.closed) closed++;
   }
-  requireFact(lane.children.spawned === commands.length && lane.children.closed === commands.length);
+  requireFact(lane.children.spawned === spawned && lane.children.closed === closed);
   const correlate = (id: 'CLI' | 'ROOT_SMOKE', caseId: CaseId, process: ProcessObservation): void => {
     const matching = commands.filter(command => command.id === id && command.caseId === caseId);
     requireFact(matching.length === 1 && matching[0] !== undefined && equalData(matching[0].process, process));
@@ -471,7 +833,11 @@ function assertLaneProcesses(report: RuntimeReport, lane: LaneReport): void {
     successfulProcess(workers[0].process);
   }
   for (const result of lane.caseResults) {
+    if (result.outcome !== 'PASS') continue;
+    if (isX01Result(result)) { correlate('CLI', result.caseId, observed(result.observations).process); continue; }
     if (result.caseId === 'C-ROOT-IMPORT') correlate('ROOT_SMOKE', result.caseId, observed(result.observations).process);
+    else if (result.caseId === 'C-CONTEXT-RUNTIME') correlate('ROOT_SMOKE', 'C-ROOT-IMPORT', observed(result.observations).process);
+    else if (result.caseId === 'C-EXPORT-BOUNDARY') correlate('ROOT_SMOKE', 'C-ROOT-IMPORT', observed(result.observations).process);
     else if (result.caseId.startsWith('K-')) {
       // Narrow the correlated closed union without a credibility cast.
       switch (result.caseId) {
@@ -489,9 +855,12 @@ function checkFour(value: CompilerCheck, emitter = false): void {
   requireFact(value.kind === 'checked');
   sameSet(value.diagnostics.map(canonical), activeUndefinedProjection.map(tuple => canonical(tuple.diagnostic)));
 }
-function negativeLocals(value: CompilerCheck, baseline: CompilerCheck): readonly import('./support/installed-consumer.js').Diagnostic[] {
+function negativeLocals(value: CompilerCheck, baseline: CompilerCheck, locality: 'contracts' | 'postgres-js024' = 'contracts'): readonly import('./support/installed-consumer.js').Diagnostic[] {
   cleanCompiler(value, 1); requireFact(value.kind === 'checked' && baseline.kind === 'checked');
-  const local = value.diagnostics.filter(d => d.location.kind === 'file' && d.location.fileLabel.startsWith('consumer/') && d.location.fileLabel.endsWith('/contracts.types.ts'));
+  // Closed normative labels, never a path supplied by the candidate/report.
+  // Keep the historical synthetic contracts label and the actual compiler label.
+  const labels = locality === 'postgres-js024' ? ['consumer/src/main.ts'] : ['consumer/contracts.types.ts', 'consumer/src/contracts.types.ts'];
+  const local = value.diagnostics.filter(d => d.location.kind === 'file' && labels.includes(d.location.fileLabel));
   sameSet(value.diagnostics.filter(d => !local.includes(d)).map(canonical), baseline.diagnostics.map(canonical));
   return local;
 }
@@ -511,10 +880,22 @@ function checkEmissionProjection(proof: InstalledEmissionProof, gate: RuntimeRep
   requireFact(command !== undefined && command.sanitizedArgv.includes('--listFiles') && command.sanitizedArgv.includes('--listEmittedFiles'));
   const override = command.sanitizedArgv.indexOf('--noEmitOnError');
   requireFact(gate.status === 'PASS' ? override === -1 : override >= 0 && command.sanitizedArgv[override + 1] === 'false');
+  if (proof.scope !== 'core-only' && proof.admission === 'CLEAN') {
+    const patch = proof.typesPatch; requireFact(patch !== undefined);
+    typesPatchRef(patch);
+    const cmd = report.commands.find(c => c.ordinal === patch.commandOrdinal);
+    requireFact(cmd !== undefined && cmd.id === 'TYPES_PATCH' && cmd.laneId === proof.scope && cmd.caseId === null && cmd.ordinal < proof.checkerOrdinal);
+    successfulProcess(cmd.process);
+    requireFact(equalData(cmd.sanitizedArgv, ['node', '<owned>/drizzle-rc5-exact-optional-types.mjs', '--apply', '--project-root', '<owned>/' + proof.scope]));
+    requireFact(gate.installCommandOrdinals.every(ordinal => ordinal < cmd.ordinal));
+    const artifact = observed(report.artifactIdentity), helper = artifact.files.find(file => file.path === 'package/compat/drizzle-rc5-exact-optional-types.mjs');
+    requireFact(helper !== undefined && helper.mode === 0o644 && helper.sha256 === patch.helperSha256);
+  } else requireFact(proof.typesPatch === undefined);
 }
 function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): void {
+  requireFact(report.packAuthoritySha256 === hash(canonical(expectedAuthority)) && report.inputFreezeSha256 === expectedAuthority.inputsSha256);
   const ready = report.outcome === 'LOCAL_CANDIDATE_READY_FOR_QA' || report.outcome === 'EXPERIMENTAL_READY_FOR_QA';
-  sameSet(report.lanes.map(item => item.id), report.mode === 'consumer' ? ['core-only', 'nest-esm', 'cli'] : ['example', 'cli']);
+  sameSet(report.lanes.map(item => item.id), report.mode === 'consumer' ? ['core-only', 'nest-esm', 'cli', 'postgres-js-esm'] : ['example', 'cli']);
   sameSet(report.gates.installedG5.map(item => item.laneId), report.lanes.map(item => item.id));
   const ordinals = report.commands.map(item => item.ordinal);
   requireFact(new Set(ordinals).size === ordinals.length);
@@ -524,6 +905,8 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
     if (cmd.signalDelivery.kind === 'observed') {
       requireFact(cmd.process.kind === 'started');
       requireFact(cmd.signalDelivery.value.targetPid === observed(cmd.process.pid));
+      if (cmd.signalDelivery.value.readinessKind === 'postgres-authenticated') requireFact(cmd.id === 'CLI' && cmd.laneId === 'cli' && cmd.caseId === 'K-X01-CANCEL'
+        && cmd.signalDelivery.value.delivered && cmd.signalDelivery.value.afterSpawn && cmd.signalDelivery.value.afterReadiness);
     }
     if (cmd.startedAt.kind === 'observed' && cmd.endedAt.kind === 'observed') requireFact(Date.parse(cmd.endedAt.value) >= Date.parse(cmd.startedAt.value));
   }
@@ -561,8 +944,14 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
     requireFact(artifact.artifact.sri === `sha512-${Buffer.from(artifact.artifact.sha512, 'hex').toString('base64')}`);
     requireFact(new Set(artifact.files.map(item => item.path)).size === artifact.files.length);
     for (const file of artifact.files) requireFact(file.path.startsWith('package/') && !file.path.split('/').includes('..') && !file.path.includes('\\') && [0o644, 0o755].includes(file.mode));
+    for (const name of ['compat/drizzle-rc5-exact-optional-types.mjs', 'compat/drizzle-rc5-postgres-js-types.mjs']) {
+      const helper = expectedAuthority.expectedMembers.find(member => member.path === 'package/' + name);
+      if (helper !== undefined) requireFact(artifact.files.some(file => file.path === helper.path && file.sha256 === helper.sha256 && file.bytes === helper.bytes && file.mode === 0o644));
+    }
   } else requireFact(!ready);
   const g3 = report.gates.libraryG3;
+  const patchRequired = expectedAuthority.expectedMembers.some(member => member.path === 'package/compat/drizzle-rc5-exact-optional-types.mjs');
+  if (patchRequired && ready) requireFact(g3.admission === 'CLEAN');
   if (g3.admission === 'CLEAN') { cleanCompiler(g3.check, 0, true); requireFact(g3.matchedTupleIds.length === 0); }
   else if (g3.admission === 'EXACT_FOUR_WAIVER') {
     cleanCompiler(g3.check, 1, true); sameSet(g3.matchedTupleIds, activeUndefinedProjection.map(tuple => tuple.id));
@@ -577,11 +966,58 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
   for (const lane of report.lanes) {
     const scope = lane.id === 'cli' ? report.mode === 'consumer' ? 'nest-esm' : 'example' : lane.id;
     requireFact(lane.installationScope === scope);
-    const required = lane.id === 'core-only' ? [...coreIds] : lane.id === 'cli' ? [...cliIds] : [...programIds, ...httpIds, ...oracleIds];
+    const required = lane.id === 'core-only' ? [...coreIds] : lane.id === 'cli' ? [...cliIds, ...x01Ids] : lane.id === 'postgres-js-esm' ? ['PJ04-INSTALLED'] : [...programIds, ...httpIds, ...oracleIds];
     sameSet(lane.caseIds, required); sameSet(lane.caseResults.map(item => item.caseId), required);
     requireFact(equalData(lane.caseIds, lane.caseResults.map(item => item.caseId)));
     const gate = report.gates.installedG5.find(item => item.laneId === lane.id);
     requireFact(gate !== undefined && gate.installationScope === scope);
+    if (lane.id === 'postgres-js-esm') for (const result of lane.caseResults) {
+      if (result.caseId !== 'PJ04-INSTALLED' || result.outcome !== 'PASS') continue;
+      const f = observed(result.observations);
+      requireFact(f.artifactSha256 === observed(report.artifactIdentity).artifact.sha256 && equalData(f.baseline, gate.typecheck));
+      requireFact(gate.typecheck.kind === 'checked' && gate.typecheck.source.kind === 'command');
+      let previous = gate.typecheck.source.ordinal;
+      for (const [id, check] of [['NEGATIVE_REMOVED', f.removed], ['NEGATIVE_REPAIRED', f.repaired]] as const) {
+        requireFact(check.kind === 'checked' && check.source.kind === 'command');
+        const cmd = report.commands.find(c => c.ordinal === (check.source.kind === 'command' ? check.source.ordinal : -1));
+        requireFact(cmd !== undefined && cmd.ordinal > previous && cmd.id === id && cmd.laneId === scope && cmd.caseId === 'PJ04-INSTALLED'
+          && equalData(cmd.process, check.process) && cmd.sanitizedArgv.includes('--noEmit')
+          && !cmd.sanitizedArgv.some(arg => /^(?:--noCheck|--skipLibCheck|--noEmitOnError|--transpile-only)(?:=|$)/u.test(arg)));
+        previous = cmd.ordinal;
+      }
+      const workers = report.commands.filter(c => c.id === 'WORKER' && c.laneId === scope && c.caseId === 'PJ04-INSTALLED');
+      requireFact(workers.length === 1 && workers[0] !== undefined && workers[0].ordinal > previous && equalData(workers[0].process, f.process));
+      const programRefs = report.retainedArtifacts.filter(a => a.pathLabel === 'retained/postgres-js-esm-protocol-program024.json');
+      requireFact(programRefs.length === 1 && programRefs[0] !== undefined && programRefs[0].kind === 'lane-result'
+        && programRefs[0].sha256.kind === 'observed' && programRefs[0].bytes.kind === 'observed' && programRefs[0].bytes.value > 0);
+    }
+    if (lane.id === 'core-only') {
+      const physical = lane.caseResults.find(result => result.caseId === 'C-OPTIONAL-CLOSURE');
+      const physicalHash = physical?.observations.kind === 'observed' ? physical.observations.value.physicalInventorySha256 : undefined;
+      for (const result of lane.caseResults) {
+        if (result.outcome !== 'PASS') continue;
+        if (result.caseId === 'C-CONTEXT-RUNTIME' || result.caseId === 'C-CONTEXT-TYPES' || result.caseId === 'C-CONTEXT-CLOSURE' || result.caseId === 'C-EXPORT-BOUNDARY') {
+          requireFact(result.observations.kind === 'observed');
+          requireFact(physicalHash !== undefined && result.observations.value.physicalInventorySha256 === physicalHash);
+        }
+        if (result.caseId !== 'C-CONTEXT-TYPES') continue;
+        const f = observed(result.observations); requireFact(equalData(f.baseline, gate.typecheck));
+        const checks = [f.restored, ...f.negatives.map(n => n.removed)];
+        const ordinals: number[] = [];
+        for (const [index, check] of checks.entries()) {
+          requireFact(check.kind === 'checked' && check.source.kind === 'command');
+          const ordinal = check.source.ordinal, command = report.commands.find(c => c.ordinal === ordinal);
+          requireFact(command !== undefined && command.laneId === 'core-only' && command.caseId === 'C-CONTEXT-TYPES'
+            && command.id === (index === 0 ? 'CONTEXT_NEGATIVE_REPAIRED' : 'CONTEXT_NEGATIVE_REMOVED')
+            && equalData(command.process, check.process) && command.sanitizedArgv.includes('--noEmit')
+            && !command.sanitizedArgv.some(arg => /^(?:--noCheck|--skipLibCheck|--noEmitOnError)(?:=|$)/u.test(arg)));
+          ordinals.push(ordinal);
+        }
+        requireFact(new Set(ordinals).size === 11 && f.restored.kind === 'checked' && f.restored.source.kind === 'command');
+        const restoredOrdinal = f.restored.source.ordinal;
+        requireFact(f.negatives.every(n => n.removed.kind === 'checked' && n.removed.source.kind === 'command' && n.removed.source.ordinal < restoredOrdinal));
+      }
+    }
     if (gate.typecheck.kind === 'checked') {
       requireFact(gate.typecheck.process.kind === 'started' && observed(lane.compilerExit) === gate.typecheck.process.nativeExit && equalData(lane.diagnostics, gate.typecheck.diagnostics));
     } else requireFact(lane.compilerExit.kind === 'not-observed' && lane.diagnostics.length === 0);
@@ -589,6 +1025,8 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
       const waived = gate.status === 'EXACT_FOUR_WAIVER';
       if (waived) { requireFact(scope !== 'core-only' && gate.emission !== undefined); checkFour(gate.typecheck); checkFour(gate.build, true); }
       else { cleanCompiler(gate.typecheck); cleanCompiler(gate.build); }
+      if (patchRequired) requireFact(!waived && gate.emission !== undefined);
+      if (patchRequired && scope !== 'core-only') requireFact(gate.emission !== undefined && gate.emission.typesPatch !== undefined);
       if (gate.emission !== undefined) checkEmissionProjection(gate.emission, gate, report);
       for (const [expectedCommand, check] of [['TYPES', gate.typecheck], ['BUILD', gate.build]] as const) {
         requireFact(check.kind === 'checked');
@@ -677,6 +1115,9 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
       requireFact(lane.caseResults.every(item => item.outcome === 'PASS'));
       assertLaneProcesses(report, lane);
     }
+    // Partial failures or historical gaps cannot disable process correlation
+    // for cases reported PASS. Never fabricate a process for absent evidence.
+    if (lane.id === 'cli' && !ready && lane.status !== 'PASS' && lane.caseResults.some(result => result.outcome === 'PASS')) assertLaneProcesses(report, lane, true);
     for (const result of lane.caseResults) {
       checkPassedCase(result);
       if (result.outcome === 'NOT_RUN') requireFact(result.observations.kind === 'not-observed');
@@ -689,6 +1130,14 @@ function checkReport(report: RuntimeReport, expectedAuthority: PackAuthority): v
         requireFact(commands.length === 1 && commands[0] !== undefined && f.process.kind === 'started');
         const cmd = commands[0]; const delivery = observed(cmd.signalDelivery);
         requireFact(delivery.signal === 'SIGINT' && delivery.delivered && delivery.afterSpawn && delivery.afterReadiness && delivery.readinessKind === 'postgres-startup'
+          && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));
+      }
+      if (result.caseId === 'K-X01-CANCEL' && result.outcome === 'PASS') {
+        const f = observed(result.observations);
+        const commands = report.commands.filter(cmd => cmd.id === 'CLI' && cmd.caseId === 'K-X01-CANCEL' && cmd.laneId === 'cli');
+        requireFact(commands.length === 1 && commands[0] !== undefined && f.process.kind === 'started');
+        const cmd = commands[0], delivery = observed(cmd.signalDelivery);
+        requireFact(delivery.signal === 'SIGINT' && delivery.delivered && delivery.afterSpawn && delivery.afterReadiness && delivery.readinessKind === 'postgres-authenticated'
           && delivery.targetPid === observed(f.process.pid) && equalData(cmd.process, f.process));
       }
     }
@@ -814,6 +1263,171 @@ function checkNativeEmissionText(stdout: string, proof: InstalledEmissionProof, 
   sameSet(projected.map(canonical), gate.build.diagnostics.map(canonical));
   sameSet(emitted, proof.emitted); requireFact(nativeGraph.every(name => typeof name === 'string')); sameSet(graph, nativeGraph.map(String));
 }
+// Independent normative oracle: design020 §1. Never imported from the producer or
+// learned from a helper receipt, TAR member, or mutable installation.
+const patchOracle = [
+  ['pg-core/policies.d.ts', 1163, 1223, 'adbdec0762f170c76bd0e9576f71efae58a32082906a318e98e55e03959868e1', '7ef72c8dea30a944d4d61cf7890feb428f373fc7044d91ce50e81fd73de3cd93'],
+  ['pg-core/policies.d.cts', 1168, 1228, 'bbede913c042479b1fde32f3aba21293241d86b2cc1f1ed05b918702dc9f9546', '0ee827b9716e234bcb3141e4e58490c94d840b2b2de3742c1c7fc4a1b6ebf71b'],
+  ['pg-core/roles.d.ts', 714, 750, 'be087003112f00fe86879f7692c3d6b3aa84b9ed4436c981d4b8413f8d382967', '4a530d44ecbe7fc7f530f3a65dc81447de03320856cab932bcbf5291904a5831'],
+  ['pg-core/roles.d.cts', 716, 752, 'e5f0a99a56d9b7086498fb392716f69582bfff6d85053106d27f27af856e8c46', '9e786c0b96a544828fd55e36b0ca51ecf7ae2309a7c152fc34b1186c5dfdc0c4'],
+  ['cockroach-core/policies.d.ts', 1314, 1374, '6ba1f687798b873da1275f44f7a1ee6f040a0cab3a68b1984eb3cffec56ab004', 'b87fb922a2de9238457d0ebcd40e69a1dbe0cb08853edbd5a9626d3db60d8edb'],
+  ['cockroach-core/policies.d.cts', 1319, 1379, '5ac56fdcdd9b5eb87b8bcc5f2126e50dec0e7e976caf1b1b6a07a49b83587e3b', 'f484fd1b3dc3d8d55370f21644fcb10c9e4c63e8c816bed9b5fece5a1a4f2ad1'],
+  ['cockroach-core/roles.d.ts', 739, 763, '59d610e7c49bb527008cba3a4f00d654949557f349c3904e240e6c1707b657cf', 'a0b7169e58e9bd91c9156fd6264f9213465c1b590d3aa7dcf73557734ee97bec'],
+  ['cockroach-core/roles.d.cts', 741, 765, 'e599ca07603f43c4aec71462b67d7c3e7de033563f51737ef5fe450a3007109f', '44ec740193419a8688ef9f73f839b2fee0e3b578b91adeac8ae78a655d4273ed'],
+] as const;
+const patchWitnessOracle = [
+  ['pg-core/policies.js', 'd5e32b4c7437789a3cdbc166e3f532dd367060f22a94c9bd3ca69d246d9b297b'],
+  ['pg-core/policies.cjs', '230f68e271639226006604ef825c064d02b08318d84dd42762cf5a99a8b0dae1'],
+  ['pg-core/roles.js', 'e0a035f558110ffb46df8558f036927dec1c02f19b81137e651b08da79302e4f'],
+  ['pg-core/roles.cjs', '71a2196d7db63f168f4052e498af3dab9aa7e8aa286897a324d68781d1cccd44'],
+  ['cockroach-core/policies.js', '4ac7ff50b489a42d6abb0b7ec990f9d0f44615a449141764cfbdf072d5ef5eaf'],
+  ['cockroach-core/policies.cjs', 'fb76486bfc0e678b75a800bea2175ebfe4788c6b493a1f6ab970ef97259d77c5'],
+  ['cockroach-core/roles.js', 'bf768d93a37e83b52b25f539cf432f539910a1ca35e1e1d22d56fc5313c44cdf'],
+  ['cockroach-core/roles.cjs', '21b34ef85de41bb222c5f4a2082ba3488100a037e716cce98cc5061bbe79726e'],
+] as const;
+const patchHelperInput = 'node_modules/@rls-drizzle/tenancy-internal/compat/drizzle-rc5-exact-optional-types.mjs';
+/** Private independent seam for retained/resealed offline counterproofs. */
+export function checkRetainedTypesPatch(value: unknown, proof: InstalledEmissionProof, report: RuntimeReport, compilerInputs: unknown): void {
+  emissionProofShape(proof); record(report);
+  observation(identity)(field(report, 'artifactIdentity')); list(command)(field(report, 'commands'));
+  const ref = proof.typesPatch; requireFact(ref !== undefined && proof.admission === 'CLEAN' && proof.scope !== 'core-only');
+  typesPatchRef(ref);
+  const helperMember = observed(report.artifactIdentity).files.find(file => file.path === 'package/compat/drizzle-rc5-exact-optional-types.mjs');
+  requireFact(helperMember !== undefined && helperMember.sha256 === ref.helperSha256 && helperMember.mode === 0o644);
+  shape({ format: literal(1), runId, invocationBindingSha256: hex256, artifactSha256: hex256, scope: scopeId, commandOrdinal: positive,
+    helperUtf8: value => requireFact(typeof value === 'string' && Buffer.byteLength(value) <= 1048576), helperSha256: hex256, recipeSha256: hex256,
+    stdout: value => requireFact(typeof value === 'string' && Buffer.byteLength(value) <= 1048576), stderr: literal(''), nativeExit: literal(0),
+    before: record, after: record })(value);
+  requireFact(hash(canonical(value)) === ref.proofSha256 && field(value, 'runId') === report.runId
+    && field(value, 'invocationBindingSha256') === report.invocationBindingSha256 && field(value, 'artifactSha256') === observed(report.artifactIdentity).artifact.sha256
+    && field(value, 'scope') === proof.scope && field(value, 'commandOrdinal') === ref.commandOrdinal);
+  const source = field(value, 'helperUtf8'); requireFact(typeof source === 'string' && hash(source) === ref.helperSha256 && field(value, 'helperSha256') === ref.helperSha256);
+  const recipeMatch = /\/\* RECIPE-BEGIN \*\/ ([\s\S]*?) \/\* RECIPE-END \*\//u.exec(source);
+  requireFact(recipeMatch?.[1] !== undefined);
+  const recipe = parseJson(recipeMatch[1]);
+  requireFact(hash(canonical(recipe)) === '4e79ce32ccb5de4afe2de028276fb0b07a060848c98c3810fc35422be5a05649' && field(value, 'recipeSha256') === ref.recipeSha256);
+  const inputs = ownFields(compilerInputs);
+  requireFact(ownField(inputs, patchHelperInput) === ref.helperSha256);
+  const snapshots = [field(value, 'before'), field(value, 'after')];
+  const fulls: ReadonlyMap<string, unknown>[] = [], controls: ReadonlyMap<string, unknown>[] = [];
+  for (const [index, snapshot] of snapshots.entries()) {
+    shape({ files: list(record, 8), runtimeWitnesses: list(record, 8), full: record, control: record, controlUtf8: record })(snapshot);
+    const files = field(snapshot, 'files'), witnesses = field(snapshot, 'runtimeWitnesses');
+    requireFact(Array.isArray(files) && files.length === 8 && Array.isArray(witnesses) && witnesses.length === 8);
+    const full = ownFields(field(snapshot, 'full')), control = ownFields(field(snapshot, 'control'));
+    fulls.push(full); controls.push(control);
+    requireFact(full.size > 8 && full.size <= 20000);
+    for (const [i, [name, beforeBytes, afterBytes, pre, post]] of patchOracle.entries()) {
+      const file = files[i]; shape({ path: literal(name), utf8: value => requireFact(typeof value === 'string' && Buffer.byteLength(value) <= 1048576), sha256: literal(index === 0 ? pre : post), bytes: literal(index === 0 ? beforeBytes : afterBytes) })(file);
+      const raw = field(file, 'utf8'); requireFact(typeof raw === 'string' && hash(raw) === (index === 0 ? pre : post) && Buffer.byteLength(raw) === (index === 0 ? beforeBytes : afterBytes));
+      requireFact(ownField(full, name) === (index === 0 ? pre : post) && ownField(inputs, 'node_modules/drizzle-orm/' + name) === post);
+    }
+    for (const [i, [name, digest]] of patchWitnessOracle.entries()) {
+      const witness = witnesses[i]; shape({ path: literal(name), utf8: value => requireFact(typeof value === 'string' && Buffer.byteLength(value) <= 1048576), sha256: literal(digest) })(witness);
+      const raw = field(witness, 'utf8'); requireFact(typeof raw === 'string' && hash(raw) === digest && ownField(full, name) === digest
+        && ownField(inputs, 'node_modules/drizzle-orm/' + name) === digest);
+    }
+    sameSet([...control.keys()], ['package.json', 'package-lock.json', 'node_modules/drizzle-orm/package.json']);
+    const rawControl = ownFields(field(snapshot, 'controlUtf8')); sameSet([...rawControl.keys()], [...control.keys()]);
+    for (const [name, digest] of control) {
+      const raw = ownField(rawControl, name); requireFact(typeof raw === 'string' && Buffer.byteLength(raw) <= 1048576 && hash(raw) === digest);
+      hex256(digest); requireFact(ownField(inputs, name) === digest);
+    }
+    const orm = parseJson(String(ownField(rawControl, 'node_modules/drizzle-orm/package.json')));
+    requireFact(field(orm, 'name') === 'drizzle-orm' && field(orm, 'version') === '1.0.0-rc.5');
+    const lock = parseJson(String(ownField(rawControl, 'package-lock.json'))), packages = ownFields(field(lock, 'packages'));
+    requireFact(field(lock, 'lockfileVersion') === 3 && [...packages.keys()].filter(name => /(^|\/)node_modules\/drizzle-orm$/u.test(name)).length === 1);
+    const upstream = ownField(packages, 'node_modules/drizzle-orm'); record(upstream);
+    requireFact(field(upstream, 'version') === '1.0.0-rc.5' && upstream.link !== true
+      && field(upstream, 'resolved') === 'https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz'
+      && field(upstream, 'integrity') === 'sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw==');
+  }
+  const before = fulls[0], after = fulls[1]; requireFact(before !== undefined && after !== undefined);
+  for (const [name, digest] of [
+    ['singlestore/driver.d.ts', 'dea36fda5419b27976bb16f3517ee287d7bbc2d6cf0506c702651507b9bd62b0'],
+    ['singlestore/session.d.ts', 'c1a3ddb0ae534c79bc237da49938977217676beb27e66580d57045f184ea1699'],
+  ] as const) requireFact(ownField(before, name) === digest && ownField(after, name) === digest);
+  requireFact(before.size === after.size && [...before.keys()].every(name => after.has(name)));
+  const allowed = new Set<string>(patchOracle.map(([name]) => name));
+  for (const [name, digest] of before) {
+    requireFact(!isAbsolute(name) && !name.includes('\\') && !name.split('/').some(p => !p || p === '.' || p === '..'));
+    hex256(digest); hex256(ownField(after, name));
+    if (!allowed.has(name)) requireFact(digest === ownField(after, name));
+    requireFact(ownField(inputs, 'node_modules/drizzle-orm/' + name) === ownField(after, name));
+  }
+  requireFact(equalData(Object.fromEntries(controls[0] ?? []), Object.fromEntries(controls[1] ?? [])));
+  // Complete dependency snapshot, not just the sixteen convenient witnesses.
+  const physicalNames = new Set([...inputs.keys()].filter(name => name.startsWith('node_modules/drizzle-orm/')).map(name => name.slice('node_modules/drizzle-orm/'.length)));
+  requireFact(physicalNames.size === after.size && [...after.keys()].every(name => physicalNames.has(name)));
+  const stdout = field(value, 'stdout'); requireFact(typeof stdout === 'string' && stdout.endsWith('\n') && stdout.split('\n').length === 2 && !stdout.includes('\u001b'));
+  const receipt = parseJson(stdout);
+  shape({ format: literal(1), recipeId: literal('drizzle-rc5-eopt-v1'), recipeSha256: literal(ref.recipeSha256), helperSha256: literal(ref.helperSha256),
+    packageIdentity: shape({ name: literal('drizzle-orm'), version: literal('1.0.0-rc.5'), resolved: literal('https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz'), integrity: literal('sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw==') }),
+    stateBefore: literal('PRISTINE'), stateAfter: literal('PATCHED'), action: literal('applied'), files: list(record, 8), runtimeWitnesses: list(record, 8), cleanupComplete: literal(true) })(receipt);
+  requireFact(equalData(field(receipt, 'files'), patchOracle.map(([name, beforeBytes, afterBytes, beforeSha256, afterSha256]) => ({ path: name, beforeBytes, afterBytes, beforeSha256, afterSha256 })))
+    && equalData(field(receipt, 'runtimeWitnesses'), patchWitnessOracle.map(([path, sha256]) => ({ path, sha256 }))));
+  const patchCommand = report.commands.find(c => c.ordinal === ref.commandOrdinal);
+  requireFact(patchCommand !== undefined && patchCommand.id === 'TYPES_PATCH' && patchCommand.laneId === proof.scope && patchCommand.ordinal < proof.checkerOrdinal);
+  successfulProcess(patchCommand.process);
+  requireFact(observed(patchCommand.sanitizedOutputSha256) === hash(stdout + '\n'));
+}
+/** Independent022 oracle and complete snapshots, including composition order with020. */
+export function checkRetainedPostgresJsPatch024(value: unknown, proof: InstalledEmissionProof, report: RuntimeReport, compilerInputs: unknown, patch020: unknown): void {
+  requireFact(proof.scope === 'postgres-js-esm' && proof.typesPatch !== undefined);
+  const receiptStdout: Check = raw => {
+    // Same8MiB ceiling as the installed command collector (stdout+stderr).
+    // Validate transport bytes, not JSON escape spellings; schema checks below
+    // still validate decoded keys/values against the closed receipt contract.
+    requireFact(typeof raw === 'string' && Buffer.byteLength(raw) <= 8 * 1024 * 1024
+      && raw.startsWith('{') && raw.endsWith('}\n'));
+    for (let index = 0; index < raw.length - 1; index += 1) {
+      const code = raw.charCodeAt(index);
+      requireFact(code > 0x1f && (code < 0x7f || code > 0x9f));
+    }
+  };
+  shape({ format: literal(1), lane: literal('postgres-js-esm'), artifactSha256: hex256, commandOrdinal: positive,
+    helperSha256: hex256, recipeSha256: literal(postgresJsTypesRecipeSha256), stdout: receiptStdout, before: record, after: record })(value);
+  const helper = observed(report.artifactIdentity).files.find(file => file.path === 'package/compat/drizzle-rc5-postgres-js-types.mjs');
+  requireFact(helper !== undefined && helper.mode === 0o644 && helper.sha256 === field(value, 'helperSha256')
+    && field(value, 'artifactSha256') === observed(report.artifactIdentity).artifact.sha256);
+  const inputs = ownFields(compilerInputs), before = ownFields(field(value, 'before')), after = ownFields(field(value, 'after'));
+  requireFact(before.size === after.size && before.size > 2 && [...before.keys()].every(name => after.has(name)));
+  const changes = new Map(postgresJsTypesRecipe.files.map(file => ['node_modules/drizzle-orm/' + file.path, file]));
+  const composed = ownFields(field(field(patch020, 'before'), 'full'));
+  for (const [name, digest] of before) {
+    hex256(digest); const file = changes.get(name);
+    if (file !== undefined) requireFact(digest === file.beforeSha256 && ownField(after, name) === file.afterSha256);
+    else requireFact(digest === ownField(after, name));
+    if (name.startsWith('node_modules/drizzle-orm/')) requireFact(ownField(after, name) === ownField(composed, name.slice('node_modules/drizzle-orm/'.length)));
+    else requireFact(ownField(after, name) === ownField(inputs, name));
+  }
+  for (const file of postgresJsTypesRecipe.files) requireFact(ownField(before, 'node_modules/drizzle-orm/' + file.path) === file.beforeSha256
+    && ownField(inputs, 'node_modules/drizzle-orm/' + file.path) === file.afterSha256);
+  for (const file of postgresJsTypesRecipe.runtimeWitnesses) requireFact(ownField(before, 'node_modules/drizzle-orm/' + file.path) === file.sha256);
+  requireFact(ownField(inputs, 'node_modules/@rls-drizzle/tenancy-internal/compat/drizzle-rc5-postgres-js-types.mjs') === helper.sha256);
+  const stdout = field(value, 'stdout'); requireFact(typeof stdout === 'string' && stdout.endsWith('\n') && stdout.split('\n').length === 2);
+  const receipt = parseJson(stdout), driver = { name: 'postgres', version: '4.1.0', resolved: 'https://registry.npmjs.org/postgres/-/postgres-4.1.0.tgz',
+    integrity: 'sha512-s+0WH67YAyLdBQUb6XczbziBhY+C9uiQsg9S8R5RHdZhk6sdyK6202E+T2tXpiInSEEjDLRSJ3OpYBe3PN6MsQ==' };
+  shape({ format: literal(1), recipeId: literal(postgresJsTypesRecipe.id), recipeSha256: literal(postgresJsTypesRecipeSha256), helperSha256: literal(helper.sha256),
+    packageIdentity: record, driverPresence: literal('EXACT'), driverIdentity: record, stateBefore: literal('PRISTINE'), stateAfter: literal('PATCHED'),
+    action: literal('applied'), files: list(record, 2), runtimeWitnesses: list(record, 8), cleanupComplete: literal(true) })(receipt);
+  requireFact(equalData(field(receipt, 'driverIdentity'), driver)
+    && equalData(field(receipt, 'packageIdentity'), { name: postgresJsTypesRecipe.packageName, version: postgresJsTypesRecipe.version, resolved: postgresJsTypesRecipe.resolved, integrity: postgresJsTypesRecipe.integrity })
+    && equalData(field(receipt, 'files'), postgresJsTypesRecipe.files.map(({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 }) => ({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 })))
+    && equalData(field(receipt, 'runtimeWitnesses'), postgresJsTypesRecipe.runtimeWitnesses));
+  const controls = field(field(patch020, 'before'), 'controlUtf8');
+  const lockText = field(controls, 'package-lock.json'); requireFact(typeof lockText === 'string');
+  const packages = ownFields(field(parseJson(lockText), 'packages'));
+  requireFact([...packages.keys()].filter(name => /(^|\/)node_modules\/postgres$/u.test(name)).length === 1);
+  const lockedDriver = ownField(packages, 'node_modules/postgres'); record(lockedDriver);
+  requireFact(lockedDriver.link !== true && field(lockedDriver, 'version') === driver.version
+    && field(lockedDriver, 'resolved') === driver.resolved && field(lockedDriver, 'integrity') === driver.integrity);
+  const patch = report.commands.find(c => c.ordinal === field(value, 'commandOrdinal'));
+  requireFact(patch !== undefined && patch.id === 'TYPES_PATCH' && patch.laneId === proof.scope && patch.caseId === null
+    && patch.ordinal < proof.typesPatch.commandOrdinal && patch.sanitizedArgv.some(arg => arg.endsWith('/drizzle-rc5-postgres-js-types.mjs'))
+    && patch.sanitizedArgv.includes('--apply') && patch.sanitizedArgv.includes('--project-root'));
+  successfulProcess(patch.process); requireFact(observed(patch.sanitizedOutputSha256) === hash(stdout + '\n'));
+}
 export function checkRetainedEmissions(report: RuntimeReport, retainedDirectory: string, expectedNativeSha256: string): void {
   const seen = new Set<string>();
   for (const gate of report.gates.installedG5) {
@@ -826,11 +1440,33 @@ export function checkRetainedEmissions(report: RuntimeReport, retainedDirectory:
     void _retained;
     requireFact(equalData(field(body, 'projection'), projection) && field(body, 'format') === 1 && field(body, 'runId') === report.runId
       && field(body, 'invocationBindingSha256') === report.invocationBindingSha256 && field(body, 'artifactSha256') === observed(report.artifactIdentity).artifact.sha256);
-    const before = field(body, 'inputsBefore'), after = field(body, 'inputsAfter'); record(before); record(after);
-    requireFact(equalData(before, after) && hash(canonical(before)) === proof.inputsBeforeSha256 && hash(canonical(after)) === proof.inputsAfterSha256);
-    const copied = field(body, 'copiedInputs'); record(copied);
-    requireFact(equalData(Object.fromEntries(Object.entries(copied).filter(([name]) => name.startsWith('src/'))), Object.fromEntries(Object.entries(before).filter(([name]) => name.startsWith('src/')))));
-    requireFact(field(before, 'node_modules/@typescript/typescript-' + process.platform + '-' + process.arch + '/lib/tsc') === expectedNativeSha256);
+    const before = field(body, 'inputsBefore'), after = field(body, 'inputsAfter');
+    const beforeFields = ownFields(before), afterFields = ownFields(after);
+    requireFact(equalData(Object.fromEntries(beforeFields), Object.fromEntries(afterFields))
+      && hash(canonical(before)) === proof.inputsBeforeSha256 && hash(canonical(after)) === proof.inputsAfterSha256);
+    if (proof.scope !== 'core-only' && proof.admission === 'CLEAN') checkRetainedTypesPatch(field(body, 'typesPatchProof'), proof, report, before);
+    else requireFact(!Object.hasOwn(body, 'typesPatchProof') && proof.typesPatch === undefined);
+    if (proof.scope === 'postgres-js-esm') {
+      const label = 'retained/postgres-js-esm-types022-apply.json';
+      const refs = report.retainedArtifacts.filter(item => item.pathLabel === label);
+      requireFact(refs.length === 1 && refs[0] !== undefined);
+      const patch = readBoundFile(join(retainedDirectory, label.slice('retained/'.length)), 32 * 1024 * 1024);
+      requireFact(observed(refs[0].sha256) === patch.identity.sha256 && observed(refs[0].bytes) === patch.bytes.length);
+      checkRetainedPostgresJsPatch024(parseJson(utf8(patch.bytes)), proof, report, before, field(body, 'typesPatchProof'));
+      const programLabel = 'retained/postgres-js-esm-protocol-program024.json';
+      const programRef = report.retainedArtifacts.find(item => item.pathLabel === programLabel);
+      requireFact(programRef !== undefined);
+      const programRead = readBoundFile(join(retainedDirectory, programLabel.slice('retained/'.length)), 16384);
+      requireFact(observed(programRef.sha256) === programRead.identity.sha256 && observed(programRef.bytes) === programRead.bytes.length);
+      const program = parseJson(utf8(programRead.bytes));
+      shape({ format: literal(1), artifactSha256: literal(observed(report.artifactIdentity).artifact.sha256), workerCommandOrdinal: positive,
+        helperSha256: hex256, programSha256: hex256 })(program);
+      const worker = report.commands.find(c => c.ordinal === field(program, 'workerCommandOrdinal'));
+      requireFact(worker !== undefined && worker.id === 'WORKER' && worker.laneId === 'postgres-js-esm' && worker.caseId === 'PJ04-INSTALLED');
+    }
+    const copiedFields = ownFields(field(body, 'copiedInputs'));
+    requireFact(equalData(Object.fromEntries([...copiedFields].filter(([name]) => name.startsWith('src/'))), Object.fromEntries([...beforeFields].filter(([name]) => name.startsWith('src/')))));
+    requireFact(ownField(beforeFields, 'node_modules/@typescript/typescript-' + process.platform + '-' + process.arch + '/lib/tsc') === expectedNativeSha256);
     const effective = field(body, 'effective'); record(effective);
     requireFact(hash(canonical(effective)) === proof.configSha256);
     const config = field(effective, 'compilerOptions'); record(config);
@@ -842,7 +1478,7 @@ export function checkRetainedEmissions(report: RuntimeReport, retainedDirectory:
       && field(emittedOptions, 'noEmitOnError') === (proof.admission === 'CLEAN') && (emittedOptions.noEmit === undefined || emittedOptions.noEmit === false));
     const roots = field(effective, 'files'), graph = field(body, 'nativeGraph');
     requireFact(Array.isArray(roots) && Array.isArray(graph) && graph.length > 0 && new Set(graph).size === graph.length);
-    if (proof.scope === 'nest-esm') requireFact(field(before, 'src/contracts.types.ts') === contractsTypesFinalSha256 && graph.includes('src/contracts.types.ts'));
+    if (proof.scope === 'nest-esm') requireFact(ownField(beforeFields, 'src/contracts.types.ts') === contractsTypesFinalSha256 && graph.includes('src/contracts.types.ts'));
     if (gate.build.kind === 'checked') for (const diagnostic of gate.build.diagnostics) {
       requireFact(diagnostic.location.kind === 'file');
       const name = diagnostic.location.fileLabel.startsWith('dependency/') ? 'node_modules/' + diagnostic.location.fileLabel.slice('dependency/'.length) : diagnostic.location.fileLabel.slice('consumer/'.length);
@@ -853,10 +1489,10 @@ export function checkRetainedEmissions(report: RuntimeReport, retainedDirectory:
       ['cockroach-core/roles.d.ts', '59d610e7c49bb527008cba3a4f00d654949557f349c3904e240e6c1707b657cf'],
       ['pg-core/policies.d.ts', 'adbdec0762f170c76bd0e9576f71efae58a32082906a318e98e55e03959868e1'],
       ['pg-core/roles.d.ts', 'be087003112f00fe86879f7692c3d6b3aa84b9ed4436c981d4b8413f8d382967'],
-    ] as const) requireFact(field(before, 'node_modules/drizzle-orm/' + name) === digest);
+    ] as const) requireFact(ownField(beforeFields, 'node_modules/drizzle-orm/' + name) === digest);
     const graphPairs: [string, string][] = graph.map((name: unknown): [string, string] => {
       text(name); requireFact(typeof name === 'string' && !isAbsolute(name) && !name.split('/').includes('..'));
-      const digest = field(before, name); hex256(digest); requireFact(typeof digest === 'string'); return [name, digest];
+      const digest = ownField(beforeFields, name); hex256(digest); requireFact(typeof digest === 'string'); return [name, digest];
     });
     requireFact(hash(canonical(graphPairs.sort())) === proof.graphSha256);
     const root = field(config, 'rootDir'); requireFact(typeof root === 'string');
@@ -871,7 +1507,7 @@ export function checkRetainedEmissions(report: RuntimeReport, retainedDirectory:
       if (config.sourceMap === true) expected.push(base + '.js.map');
       if (config.declaration === true) { expected.push(base + '.d.ts'); if (config.declarationMap === true) expected.push(base + '.d.ts.map'); }
     }
-    sameSet(sourceRoots, Object.keys(before).filter(name => name.startsWith('src/') && name.endsWith('.ts')));
+    sameSet(sourceRoots, [...beforeFields.keys()].filter(name => name.startsWith('src/') && name.endsWith('.ts')));
     requireFact(sourceRoots.every(name => graph.includes(name)));
     sameSet(proof.emitted, expected);
     requireFact(gate.typecheck.kind === 'checked' && gate.typecheck.process.kind === 'started' && gate.build.kind === 'checked' && gate.build.process.kind === 'started'

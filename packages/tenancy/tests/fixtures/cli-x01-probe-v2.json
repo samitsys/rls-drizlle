@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "tableIndex": 0,
+      "contextA": {
+        "organization": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "subject": "synthetic-user-A",
+        "accounts": ["11111111-1111-4111-8111-111111111111"]
+      },
+      "contextB": {
+        "organization": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "subject": "synthetic-user-B",
+        "accounts": ["22222222-2222-4222-8222-222222222222"]
+      },
+      "expectedA": [["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "synthetic-user-A", "11111111-1111-4111-8111-111111111111"]],
+      "expectedB": [["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "synthetic-user-B", "22222222-2222-4222-8222-222222222222"]]
+    }
+  ]
+}

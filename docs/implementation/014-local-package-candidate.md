@@ -3,7 +3,12 @@
 Validado em **06/11/2026**, sem commit, push, PR ou publicação.
 [QA independente final](../qa/014-cli-final-validation.md), JSON SHA256
 `c44870e1fc3be483d4bb6ce9b7cdd3bbcb44fd27a91333ebc1f2faa2077fa788`.
-Este é o status vigente; os relatórios anteriores continuam snapshots históricos.
+Este é o status deste candidato014; os relatórios anteriores continuam snapshots históricos.
+
+**Evoluções posteriores:** [X01/019](019-cli-expansion-delivery.md) tem artefato e
+QA próprios. A [correção020 de typings](020-types-patch-delivery.md), autorizada
+pelo ADR0013, recebeu QA R2 PASS local PATCHED/CLEAN e exige opt-in explícito após
+install/ci. O novo artefato020 não reclassifica os exits/digests históricos deste guia.
 
 **Complemento posterior:** a [QA externa017r2](../qa/017-external-postgres-validation-r2.md)
 validou16/16 casos,18 oracles e quatro faults instalados de segundo/último setter

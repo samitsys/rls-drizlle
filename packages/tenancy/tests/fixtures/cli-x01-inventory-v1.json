@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "settingKey": "app.tenant_id",
+  "tenantIdType": "text",
+  "runtimeRole": "cli_x01_runtime",
+  "schemas": ["cli_x01"],
+  "emptyIntent": false,
+  "tables": [
+    {
+      "schema": "cli_x01",
+      "name": "records",
+      "scope": "tenant",
+      "tenantColumn": "tenant_id",
+      "tenantColumnType": "text",
+      "requireNotNull": true,
+      "forceRls": true,
+      "policyProfile": "pg18-rls-v1"
+    },
+    {
+      "schema": "cli_x01",
+      "name": "shared_reference",
+      "scope": "shared",
+      "justification": "Synthetic non-tenant lookup; intentionally no generated grants."
+    }
+  ]
+}

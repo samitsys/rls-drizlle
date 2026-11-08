@@ -99,6 +99,7 @@ const queries = {
   contextSession: `SELECT d.datlocprovider::text AS locale_provider, d.datlocale::text AS locale,
     d.daticurules::text AS icu_rules, d.datcollversion::text AS collation_version
     FROM pg_catalog.pg_database d WHERE d.datname=pg_catalog.current_database()`,
+  activeSession: `SELECT pg_catalog.current_setting('search_path') AS search_path`,
   contextTypes: `SELECT t.oid::text AS oid, n.nspname::text AS namespace, t.typname::text AS name,
     t.typtype::text AS kind, t.typelem::text AS element_type, t.typarray::text AS array_type,
     t.typbasetype::text AS base_type, t.typinput::oid::text AS input_function,
@@ -129,6 +130,46 @@ const queries = {
     c.collversion::text AS version FROM pg_catalog.pg_collation c
     JOIN pg_catalog.pg_namespace n ON n.oid=c.collnamespace
     WHERE n.nspname='pg_catalog' AND c.collname='default' ORDER BY c.oid`,
+  readEligibility: `SELECT c.oid::text AS oid, n.nspname::text AS schema, c.relname::text AS name,
+    c.relkind::text AS kind, c.relpersistence::text AS persistence, c.relispartition AS partition,
+    c.relam::text AS am_oid, am.amname::text AS method, am.amhandler::oid::text AS handler,
+    EXISTS(SELECT 1 FROM pg_catalog.pg_inherits x WHERE x.inhrelid=c.oid OR x.inhparent=c.oid) AS inheritance,
+    EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_type t ON t.oid=a.atttypid
+      JOIN pg_catalog.pg_namespace tn ON tn.oid=t.typnamespace
+      LEFT JOIN pg_catalog.pg_collation co ON co.oid=a.attcollation
+      WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND
+        (a.attgenerated<>'' OR tn.nspname<>'pg_catalog' OR t.typtype<>'b' OR a.atttypid>=16384
+         OR (a.attcollation<>0 AND (a.attcollation<>100 OR co.collname<>'default' OR NOT co.collisdeterministic)))) AS unsafe_columns,
+    hp.pronamespace::oid::text AS handler_namespace, hp.prolang::text AS handler_language,
+    hp.prosrc::text AS handler_source, hp.prosecdef AS handler_definer
+    FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    LEFT JOIN pg_catalog.pg_am am ON am.oid=c.relam LEFT JOIN pg_catalog.pg_proc hp ON hp.oid=am.amhandler
+    WHERE n.nspname=ANY($1::text[]) AND c.relkind IN ('r','p','v','m','f') ORDER BY c.oid`,
+  indexes: `SELECT i.indrelid::text AS relation_oid, i.indexrelid::text AS index_oid,
+    i.indisvalid AS valid, i.indisready AS ready, i.indislive AS live, i.indnkeyatts::int AS key_count,
+    i.indkey::smallint[]::int[] AS columns, i.indpred IS NOT NULL AS partial, i.indexprs IS NOT NULL AS expression,
+    am.oid::text AS am_oid, am.amname::text AS method,
+    (am.oid=403 AND am.amhandler=330::oid AND hp.pronamespace='pg_catalog'::pg_catalog.regnamespace
+      AND hp.prolang=12::oid AND hp.prosrc='bthandler' AND NOT hp.prosecdef
+      AND NOT EXISTS(SELECT 1 FROM pg_catalog.unnest(i.indclass::oid[]) AS cl(oid)
+        LEFT JOIN pg_catalog.pg_opclass oc ON oc.oid=cl.oid
+        LEFT JOIN pg_catalog.pg_namespace ns ON ns.oid=oc.opcnamespace
+        LEFT JOIN pg_catalog.pg_opfamily fam ON fam.oid=oc.opcfamily
+        LEFT JOIN pg_catalog.pg_namespace fn ON fn.oid=fam.opfnamespace
+        WHERE oc.oid IS NULL OR oc.oid>=16384 OR ns.nspname<>'pg_catalog' OR oc.opcmethod<>403
+          OR fam.oid IS NULL OR fam.oid>=16384 OR fn.nspname<>'pg_catalog' OR fam.opfmethod<>403
+          OR EXISTS(SELECT 1 FROM pg_catalog.pg_amproc ap LEFT JOIN pg_catalog.pg_proc p ON p.oid=ap.amproc
+            WHERE ap.amprocfamily=fam.oid AND (p.oid IS NULL OR p.oid>=16384
+              OR p.pronamespace<>'pg_catalog'::pg_catalog.regnamespace OR p.prolang<>12::oid OR p.prosecdef))
+          OR EXISTS(SELECT 1 FROM pg_catalog.pg_amop ao LEFT JOIN pg_catalog.pg_operator op ON op.oid=ao.amopopr
+            LEFT JOIN pg_catalog.pg_proc p ON p.oid=op.oprcode WHERE ao.amopfamily=fam.oid
+              AND (op.oid IS NULL OR op.oid>=16384 OR op.oprnamespace<>'pg_catalog'::pg_catalog.regnamespace
+                OR p.oid IS NULL OR p.oid>=16384 OR p.pronamespace<>'pg_catalog'::pg_catalog.regnamespace OR p.prolang<>12::oid OR p.prosecdef)))
+      AND NOT EXISTS(SELECT 1 FROM pg_catalog.unnest(i.indcollation::oid[]) AS col(oid)
+        WHERE col.oid NOT IN (0,100))) AS builtin_safe
+    FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid=i.indexrelid
+    JOIN pg_catalog.pg_am am ON am.oid=ic.relam LEFT JOIN pg_catalog.pg_proc hp ON hp.oid=am.amhandler
+    WHERE i.indrelid=ANY($1::oid[]) ORDER BY i.indexrelid LIMIT 4097`,
 } as const;
 
 // Deliberately NOT a CatalogQuery: only catalogPolicies can reach this after its

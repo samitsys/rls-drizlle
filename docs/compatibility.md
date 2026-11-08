@@ -1,6 +1,6 @@
 # Compatibilidade — alvos e evidências
 
-Atualizado em 06/11/2026. **Nenhuma release distribuída possui suporte geral comprovado.**
+Atualizado em 07/11/2026. **Nenhuma release distribuída possui suporte geral comprovado.**
 Executor Drizzle/pg, integração Nest e CLI mínimo estão implementados e receberam
 QA delimitado no repositório. A014 validou o candidato local experimental instalado,
 incluindo a evolução contextual015–017, pelo mesmo tgz no consumidor e no exemplo.
@@ -9,11 +9,61 @@ históricos upstream; não se deve confundir seus alcances.
 
 ## Evidência vigente do produto
 
+**Candidato024, sem gates executados por esta autoria:** manifest agora inclui
+`postgres@4.1.0` peer opcional e pg/@typespg8.23.1 opcionais; DrizzleRC.5 obrigatório.
+Alvos Node26.13.0/TS7.0.2 permanecem, não suporte comprovado. Template novo
+`postgres-js-esm` fixa postgres4.1.0, DrizzleRC.5 e mysql2@3.24.6 **dev-only** pelo
+G024-DEP-01, sem pg/@typespg/Nest. mysql2 não é runtime/peer do pacote nem adapter.
+O consumer foi ampliado para recipe022→020 e PJ04-INSTALLED; pg/Nest/exemplo
+mantêm ausência de postgres, core-only ausência de ambos drivers/pg types/Nest.
+Esses contratos estão autorados, não medidos. QA deve produzir artifact novo;
+receipts022/023 não aprovam024. [Entrega](implementation/024-postgres-js-adapter-delivery.md).
+
+**Core022 concluído no recorte local experimental:** Node26.13.0/TS7.0.2/Nest12.3.3 e pins existentes
+preservados. **Na evidência022**, `postgres@4.1.0` era dev/probe, não peer/adapter público.
+DrizzleRC.5 recebeu opt-in separado de duas declarations `postgres-js/session`
+(`Sql | TransactionSql`), sem JS/CJS/maps ou flags alterados;020 segue intacto.
+Provas focais ESM/CJS native0 e18 negativos; PostgreSQL18.6 real nos modos prepare
+true/false com cleanup. CJS aqui é só grafo de tipos, não `require` da biblioteca.
+`execute()` usa statement sem nome; prepare global false impediu nomes no wire.
+ACK transacional opaco/lost-ACK não medido.
+[QA R6](qa/022-shared-core-review-r6.md): composto PASS delimitado, cinco gates0,
+29 tooling/2187 units, consumer81/81 +example75/75 pelo mesmo tgz físico novo,
+SQL/HTTP R5 retidos por impacto. Runtime root2/context3/Drizzle2/Nest3/CLI1,
+closures JS/d.ts e opcionais fisicamente ausentes na core-only; Drizzle/pg
+então obrigatórios continuavam fisicamente presentes. Consumidores sem postgres mediram
+022 PRISTINE/NOT_REQUIRED; workspace dev/probe possui020+022 PATCHED. Não é suporte
+geral, X02 completo ou publicação. [Entrega/freeze](implementation/022-shared-core-delivery.md).
+
+**Correção de tipos020 concluída:** o
+[ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md) autoriza o patch
+explícito dos oito typings RC.5, sem alterar runtime ou relaxar flags.
+[QA020 R2](qa/020-drizzle-rc5-types-patch-review-r2.md) comprovou G3/G5 e
+checker/emitter **PATCHED/CLEAN/native0**,21/21 tooling,1049 units e152 instalados,
+64 X01/quatro faults, negativos16+23+11 intactos. Mesmo novo tgz
+`8af16728e05e94d9fadfec56bf61e3b3fa900c4c47dafdaf429779d59ae33620` nos dois modos.
+Sem fallback ao waiver. Receita explícita após install/ci; resultado restrito ao
+ambiente medido, não upstream original, CJS da biblioteca ou suporte geral.
+Contagens/exits R8/014 abaixo não reclassificados.
+[Aplicação e limites](implementation/020-types-patch-delivery.md).
+
+**CLI X01/story021 (antes019):** [QA R8](qa/019-cli-expansion-x01-review-r8.md), **PASS local experimental**.
+Mesmos pins;1047 units R8 e doctor162/162/PG X0153/53 reutilizados da R4. Mesmo fresh
+tgz `9bb79db53155b8befdde6af56760fd05e4a8ec7977848ac7a327c37b11379291`,
+71 membros/70 outputs/bin0755, instalado em consumidor e exemplo externos:
+152/152 PASS agregados, incluindo64 X01 e quatro faults de protocolo, zero
+FAIL/BLOCKED/NOT_RUN. Entries/wrappers EXPERIMENTAL_READY_FOR_QA/native0 e
+checagem independente de emissões concluída. Native typecheck1/exatos quatro
+TS2420 e emissão condicionada1/2 preservados; sem TSC strict PASS, novo waiver,
+suporte geral ou release. [Entrega019](implementation/019-cli-expansion-delivery.md).
+As linhas014 abaixo permanecem evidências históricas próprias, não resultados X01.
+
 | Recorte | Versões/resultado observado | Limite |
 | --- | --- | --- |
 | Executor011 | Drizzle `1.0.0-rc.5`, pg/types8.23.1, PostgreSQL18.6; SQL21, handoff2, dez cenários nativos e quatro perfis de disponibilidade/sinais | QA-B delimitado; não pacote instalado, cancelamento SQL ou sandbox hostil |
 | Nest012 | Nest12.3.3; DI29, HTTP26; última suíte integrada530/530 e lint0 | Freeze012 aceito, não código014 novo nem suporte a outros majors |
-| Tipos atuais | Node26.13.0, TS7.0.2, DrizzleRC.5; native1 com quatro TS2420 exatos, emissão condicionada native2; mysql2 dev3.24.6 | ADR0010 experimental, não TSC/G3/G5 strict PASS; strict/EOPT/skipLibCheck:false |
+| Tipos020 PATCHED | Node26.13.0, TS7.0.2, DrizzleRC.5 com receita ADR0013; workspace/G5 checker/emitter0, zero diagnósticos; mysql2 dev3.24.6 | Compilação estrita limpa somente no recorte corrigido medido; strict/EOPTtrue, skipLibCheck:false, noEmitOnError:true |
+| Tipos baseline014/R8 sem patch | Mesmos pins; native1 com quatro TS2420 exatos, emissão condicionada native2 | Histórico ADR0010 experimental preservado, não reclassificado PASS |
 | CLI instalado |12 casos por lane, inventoryV1/V2, doctor, drift e SIGINT após startup/native5 | Não implica cancelamento SQL, auditoria SQL universal ou compatibilidade fora do subset |
 | Distribuição014 |988/988,lint/build0,58 outputs/bin0755; consumer45+exemplo43=88/88 PASS; core-onlytypes/build/smoke0; negativos23+11 | QA-D experimental com notas; publicação e revisão jurídica não aprovadas |
 | Complemento017 externo | PostgreSQL18.6/Node26.13.0,16/16 casos/18 oracles, quatro faults nativos/ACK second-last, cleanup completo | Mesmo tgz08d0; role restrita; não suporte universal |
@@ -45,7 +95,12 @@ Isso não estabelece suporte a outras imagens/builds/arquiteturas ou PgBouncer.
 
 ## Política obrigatória
 
-**Política ativa:** [ADR0010](decisions/0010-mysql2-and-undefined-type-admission.md)
+**Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)
+substitui somente a proibição do patch autorizado. Instalação upstream sem receita
+aplicada continua distinta de instalação corrigida; install/ci requer reaplicação
+explícita. Não alegar suporte global a partir de uma compilação local limpa.
+
+**Admissão anterior preservada:** [ADR0010](decisions/0010-mysql2-and-undefined-type-admission.md)
 substitui o conjunto de sete após instalar mysql2, admitindo somente quatro TS2420
 exatos. Instalação e runtime PostgreSQL foram validados, não compilação estrita limpa.
 Não se autoriza MySQL runtime, outro pin ou relaxar EOPT/strict/skipLibCheck:false.
@@ -211,6 +266,7 @@ Não foi aberta issue upstream, PR, publicação ou alteração remota nesta eta
 - [Estratégia de verificação](planning/verification-strategy.md), gates G3–G6.
 - [Arquitetura](architecture.md), decisões e limites do contrato proposto.
 - [ADR 0004](decisions/0004-drizzle-rc5-target.md) e [006](implementation/006-drizzle-rc5-validation.md),
-  com [registry](implementation/evidence/006-rc5-registry.json),
-  [fixtures/documentação preservada](implementation/evidence/006-rc5-fixtures.json) e
-  [diagnósticos](implementation/evidence/006-rc5-diagnostics.json).
+  com índices de [registry](implementation/006-evidence-index.md#registry),
+  [fixtures/documentação preservada](implementation/006-evidence-index.md#fixtures) e
+  [diagnósticos](implementation/006-evidence-index.md#diagnosticos). Os JSONs integrais
+  são brutos locais não versionados; hashes e proveniência estão no índice.

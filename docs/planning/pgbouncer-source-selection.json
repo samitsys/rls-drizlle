@@ -1,0 +1,61 @@
+{
+  "observedAt": "2026-11-08",
+  "scope": "Read-only source selection for X02-02/X02-03;not runtime validation or image pull",
+  "documentationVia": "grounded-docs MCP",
+  "sources": [
+    "https://www.pgbouncer.org/changelog.html",
+    "https://www.pgbouncer.org/config.html",
+    "https://www.pgbouncer.org/features.html",
+    "https://raw.githubusercontent.com/pgbouncer/pgbouncer/pgbouncer_1_26_1/doc/config.md"
+  ],
+  "proposedVersion": "1.26.1",
+  "versionReason": "Latest numbered stable shown in fetched changelog;1.26.1 fixes security defects in earlier releases;not a compatibility claim",
+  "imageMetadataSource": "https://hub.docker.com/v2/repositories/edoburu/pgbouncer/tags?page_size=30",
+  "image": {
+    "repository": "edoburu/pgbouncer",
+    "tag": "v1.26.1-p0",
+    "indexDigest": "sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624",
+    "platform": "linux/arm64",
+    "platformManifestDigest": "sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed",
+    "lastUpdated": "2026-10-19T14:11:45.05763Z",
+    "registryObservation": {
+      "source": "https://registry-1.docker.io/v2/edoburu/pgbouncer/",
+      "registryManifestDigestMatched": true,
+      "configDigest": "sha256:372757af1b93f214b0f2a2af0e2fc081e19b41edaf652b932be6d927251c8b33",
+      "os": "linux",
+      "architecture": "arm64",
+      "user": "postgres",
+      "entrypoint": ["/entrypoint.sh"],
+      "cmd": ["/usr/bin/pgbouncer", "/etc/pgbouncer/pgbouncer.ini"],
+      "workingDir": "/",
+      "environmentKeys": ["PATH"],
+      "sourceLabelsProvided": false,
+      "limitations": "Registry metadata previously fetched in this session;not a local image inspect,UID/GID or file permission check,entrypoint content review,binary version test,or authenticated source provenance"
+    },
+    "maintainer": "Third-party edoburu image;not an official PgBouncer image",
+    "runtimeVersionVerified": false,
+    "imagePulledHere": false
+  },
+  "documentedDistinctions": {
+    "session": "Server assigned until frontend disconnect;server_reset_query applies on release",
+    "transaction": "Server assigned per transaction;server_reset_query not normally run;LOCAL setup and protected queries must stay in same transaction",
+    "protocolPrepared": "Nonzero max_prepared_statements enables tracking/rewrite;LRU per server connection,internal PGBOUNCER names are not frontend names",
+    "sqlPrepare": "PREPARE/EXECUTE/nominal DEALLOCATE not rewritten;not supported as transaction-pooling contract",
+    "statementPooling": "Excluded:current contract uses multistatement transactions",
+    "searchPath": "1.26.x documents new parameter tracking and an outstanding search_path caveat;do not rely on session search_path for isolation"
+  },
+  "imageSourcePreflight": {
+    "observedAt": "2026-11-08",
+    "exactGitRefUrl": "https://api.github.com/repos/edoburu/docker-pgbouncer/git/ref/tags/v1.26.1-p0",
+    "exactGitRefHttpStatus": 404,
+    "status": "BLOCKED_SOURCE_CORRELATION",
+    "meaning": "Exact image tag could not be correlated with this repository tag;not proof of a defective or malicious image. Registry metadata alone does not establish source commit or entrypoint contents. No fallback to latest/main/older release,no pull or runtime performed. Continue source correlation before fixture implementation."
+  },
+  "executionPrerequisites": [
+    "Architect closes exact configs/matrix and physical ownership/lane integration",
+    "Versioned PgBouncer config docs read;image Dockerfile/entrypoint versioned URL attempts returned empty and remain unverified before config implementation",
+    "Verify binary version,platform,manifest/config digests and runtime identity after future authorized pull",
+    "Use only disposable owned PostgreSQL/pooler with restricted runtime role and verified cleanup",
+    "Do not touch the running Story024 candidate inputs while its QA owns that snapshot"
+  ]
+}

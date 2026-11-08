@@ -1,0 +1,557 @@
+{
+  "operation": "Exact working-copy transport,not merge or commit",
+  "source": "/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli",
+  "destination": "/Users/satanare/.local/share/opencode/worktree/a98b0a/x02",
+  "baseCommit": "cf8d84852bbb6355b2049d9a3b0c37747d123809",
+  "branch": "opencode/x02",
+  "trackedChangesTransferred": 27,
+  "untrackedFilesTransferred": 55,
+  "selectedHistoricalMetadataAndArtifactCopies": [
+    "docs/implementation/evidence/019-cli-expansion-closure-r8.json",
+    "docs/implementation/evidence/020-types-patch-closure-r2.json",
+    "docs/qa/evidence/019-cli-expansion-x01-r8.json",
+    "docs/qa/evidence/020-drizzle-rc5-types-patch-r2.json",
+    "docs/qa/evidence/020-drizzle-rc5-types-patch/r2/freeze-before.json",
+    "docs/qa/evidence/020-drizzle-rc5-types-patch/r2/consumer-retained/rls-drizzle-tenancy-internal-0.0.0.tgz"
+  ],
+  "copiedFiles": 88,
+  "files": [
+    {
+      "path": ".aiox/integrated-execution.json",
+      "sha256": "60d6fce9846c8df34337d1e4036c975b1faa98657305022a0b441b3c04e56a6b",
+      "bytes": 455507,
+      "mode": "0644"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "fe1415e57c115c069a0b7e4dcfbbd2ac4626440e85b50c4774514b5955c0bb93",
+      "bytes": 24870,
+      "mode": "0644"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c3b9449347899944ed33683c4607d9bd91e6380e04c8f2546750e9c36b28ae2a",
+      "bytes": 17674,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "bf3fb7b825c54a9af9625afcbefd3d52fe505a619a82b4bf1d03a9160774c969",
+      "bytes": 46625,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/compatibility.md",
+      "sha256": "ecdb78695ea8422037dd9cb63bc84896f8d1f41e7b6d4dc9d5aa9fef693e017d",
+      "bytes": 18889,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/decisions/0012-cli-expansion-x01.md",
+      "sha256": "88180f0ddf128b5d1bed88caa33f261da0fc281eb7d33561412b143996b28ac5",
+      "bytes": 5951,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/decisions/0013-drizzle-rc5-exact-optional-types-patch.md",
+      "sha256": "450e5d48009af867228825e2b7ca37366768a3f2eddad1564082bd7d542e668e",
+      "bytes": 10211,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/006-evidence-index.md",
+      "sha256": "f8f2be950937715808e70ff1bd2802c7261d71ea3a2949390a037d6aabff820e",
+      "bytes": 3091,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/014-local-package-candidate.md",
+      "sha256": "b07fb1403822115b82e0671bcd2dbed17fe1f288edaa61b2a4b8034440e9ed34",
+      "bytes": 7013,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-delivery.md",
+      "sha256": "45c31161b70c5868eecfb99e52894a989b75136a073194fdce3a44ce4ec46fa6",
+      "bytes": 12834,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-design.md",
+      "sha256": "d06853063fa4a110e5a3869756e9a26c34c276a382ad559771e0ed96a9749333",
+      "bytes": 26437,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-x01-installed-fixture-fix.md",
+      "sha256": "e4391aa28fc812d90ffa454809bba3f7b01b74d37a0e7b54e6509a17109fd537",
+      "bytes": 1304,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-x01-legacy-test-fix.md",
+      "sha256": "854bc01a959931cca946d1d688dc658ae0fe53898a58878972e7fe2f500a2528",
+      "bytes": 1146,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-x01-r1-fixes.md",
+      "sha256": "fa647d3bc70bae5473bb43edade89ecd368723322b1062174110e372e813bcba",
+      "bytes": 5770,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-x01-r2-fix.md",
+      "sha256": "086c007f15b5469e27c7e6ca268dffba99c86cd6ad2c863114e55e4c89e052fc",
+      "bytes": 1163,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-cli-expansion-x01.md",
+      "sha256": "29859fd97b8e7abac66852493a68ee19bc10a64b775d858bf0cfa377301116be",
+      "bytes": 13815,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-installed-fault-completion-plan.md",
+      "sha256": "c08d252906b0e02cae4df8c3cd48768602840f22e3464cd9825b1065e9c5dc57",
+      "bytes": 4645,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-installed-fault-expectation-fix.md",
+      "sha256": "09a8a9c5612cbc743be5cd6614d433f727448c6cacb6fb203154224acfd03aff",
+      "bytes": 1107,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-retained-validator-remediation-plan.md",
+      "sha256": "8282d468466b1059a1972cb2cb5d512648f90a1353cdee35b325d9c3ad6f2f6d",
+      "bytes": 2371,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/019-worktree-bootstrap.json",
+      "sha256": "0fb094760989837a80e8f06bcdaaa241a897e300448657a02fc3e3333e47b25a",
+      "bytes": 1762,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/020-types-patch-delivery.md",
+      "sha256": "83c9ae20d73ec0cc9754850780adbe45fbb2110b3f9e96decaf20b338be655e8",
+      "bytes": 7545,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/020-types-patch-design.md",
+      "sha256": "f004f32beb437ca0a556e2f2db1dc9f200d4bc6ce62ecd6421f1592358fa4e9b",
+      "bytes": 27784,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/2026-11-07-documentation-reconciliation.md",
+      "sha256": "4b8228f1004ea805d2eff71c10448bcfce1c5b783b5869f9a69110ae76c225d3",
+      "bytes": 5727,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/evidence/019-cli-expansion-closure-r8.json",
+      "sha256": "27d634c9c4e1f41cbd6d6c1b2ad898a47f5d11d178a0a55562693f05792f60b4",
+      "bytes": 6665,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/evidence/020-types-patch-closure-r2.json",
+      "sha256": "e5d426317c61c409f7e37ba51aa168f9ebd3a2b46152a582ae1f4e3cd51444ea",
+      "bytes": 6228,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/implementation/history/019-cli-expansion-x01.story.md.snapshot",
+      "sha256": "9bd054992ecb7d13caf64f888b4fd02228d5968c597888cf090ce07d208509b7",
+      "bytes": 46030,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/planning/cli-contract.md",
+      "sha256": "914cf96e902bfc3e8940a5eec7f9418fe9781670eff41f10eba34407477cf061",
+      "bytes": 12532,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/planning/scope-and-sequencing.md",
+      "sha256": "ecac2a46daabbc626f368a677914485c4baef480b2deb96458223ac446931ded",
+      "bytes": 37313,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r2.md",
+      "sha256": "b71003948be848b9f025558fcc4c635d952f7e94e6b5d6702d6782ac06117ec0",
+      "bytes": 12258,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r3-recovery1.md",
+      "sha256": "f26d8b4666b3c39bcab67f00ddffc8f186c0f1980889310d94ebdd58b6836743",
+      "bytes": 13433,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r3.md",
+      "sha256": "a6b026775531ff7d8a4ce9be48ef4092582612486e1a603dae5b1829a8e2eebf",
+      "bytes": 12902,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r4.md",
+      "sha256": "d4bf1b609f453360e38f8f4dc293e8d84e275cd6d54407353b16c76c0b930d09",
+      "bytes": 14155,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r5.md",
+      "sha256": "f050322821ae7474dba44fbc463b3a3880cc567a71a8051b5740bb9e2039415f",
+      "bytes": 16031,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r6.md",
+      "sha256": "24ca66933080d5ba2a74b9cbc0d1842d52de9c5e67e43f80e3bb337c361f3216",
+      "bytes": 15815,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r7.md",
+      "sha256": "5225024b4ed7ef84e35eae8963717542f6254d571ca4455fa956a2926b233570",
+      "bytes": 13128,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review-r8.md",
+      "sha256": "e2afa4eeee4604d901ea434a9753a3649018219366eb96a2849a403d63cb9755",
+      "bytes": 13714,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-review.md",
+      "sha256": "ed3e767486bfae9276b0bdaaf9a56c12b4993edcbad54927caca684ea9102336",
+      "bytes": 14200,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/019-cli-expansion-x01-security-review.md",
+      "sha256": "9c016bd2b2f2cd601a6c40b59a6427a9758690bf9adabad710c9a08b3c2a49d3",
+      "bytes": 13707,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/020-drizzle-rc5-types-patch-review-r1.md",
+      "sha256": "cb2fa1123ceb4452cd0e6cb6d22ea00d8832c34d4abc9771215338966e3f0423",
+      "bytes": 11568,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/020-drizzle-rc5-types-patch-review-r2.md",
+      "sha256": "cf41dba4ead03b07634cee89725c71e239dc582bab96a726e2e2229714e0c38d",
+      "bytes": 15000,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/2026-11-07-documentation-reconciliation-review.md",
+      "sha256": "af7363a7201dd9c38f474fc170e397dac60e9dc175ff250cce3fa272d3a0389d",
+      "bytes": 11885,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/evidence/019-cli-expansion-x01-r8.json",
+      "sha256": "564fab3b775a71886fd9a06b2d13c670fecfbd02449475a7e4cd698280d69429",
+      "bytes": 14778,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/evidence/020-drizzle-rc5-types-patch-r2.json",
+      "sha256": "7b9d1b1f227bc34eceb0a3102ad696f434fb6308d63c619e80f4a5f743f0fa97",
+      "bytes": 12618,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/evidence/020-drizzle-rc5-types-patch/r2/consumer-retained/rls-drizzle-tenancy-internal-0.0.0.tgz",
+      "sha256": "8af16728e05e94d9fadfec56bf61e3b3fa900c4c47dafdaf429779d59ae33620",
+      "bytes": 85406,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/qa/evidence/020-drizzle-rc5-types-patch/r2/freeze-before.json",
+      "sha256": "e6a31c4ba8ad0477e3a3e8a85d7663f9c079ae5bd6bc0b0c26d734e7dc160a9d",
+      "bytes": 1223104,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/security.md",
+      "sha256": "bafe9cfe29ff62785f6120c8a7879aad524240c05163af311c5d56a295a06127",
+      "bytes": 10613,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/stories/019-cli-expansion-x01.md",
+      "sha256": "28c48034cb5a5a8a141dd4746c5ad7c55a21b3d9276d514b4838185917e2b177",
+      "bytes": 608,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/stories/020-drizzle-rc5-types-patch.md",
+      "sha256": "b8a779c7c8e11eeef1c20a474fe46e15e4a6d2ef8747a168cb995d5ed8cbf748",
+      "bytes": 23310,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/stories/021-cli-expansion-x01.md",
+      "sha256": "7215efca11ca2572774713c99634c9af791a194a454a81c09acd58f71899abe1",
+      "bytes": 46579,
+      "mode": "0644"
+    },
+    {
+      "path": "docs/stories/README.md",
+      "sha256": "6fd928d31bb3d82fee0c30006c2ce39f0fea5abe1e2424dafca22861207271a2",
+      "bytes": 2109,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/compat/drizzle-rc5-exact-optional-types.mjs",
+      "sha256": "5b26a576c0cde0f237bb9dae9ac92abff5e9652ff975e847ed4300e48565dd51",
+      "bytes": 21186,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/package.json",
+      "sha256": "2e6e132e5c86caa12164e94ec4c8a09269e0eab77cc84177e7ce27e775df8048",
+      "bytes": 2501,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/checked-tooling.test.mjs",
+      "sha256": "a30d3c409414c97947d079d389a946d5ea116f64e49e16e5451c563163fc96b3",
+      "bytes": 36138,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/compile-checked.mjs",
+      "sha256": "273096b2d09e6385671bf0d7b3795ca9f60aa6862dabbe22e92fdf746eda04ae",
+      "bytes": 29449,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/drizzle-rc5-types-patch.test.mjs",
+      "sha256": "67e6da93c22b5ab754e8a9c34e7b69f116c6ccf9d2567107c8492745ae548c4d",
+      "bytes": 27352,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/run-consumer.mjs",
+      "sha256": "b1e5a2599fff6fb7b894949508b39c542cf90db724ff83b592bc2529f1d2b3e3",
+      "bytes": 29269,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/run-tests.mjs",
+      "sha256": "beececdede0d44e19f46848bf2eed0645a4565819d9798f697d1d7338036a885",
+      "bytes": 10931,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/scripts/type-diagnostics.mjs",
+      "sha256": "ec81db0bf1f84db48c0512c2255de5bd9bfdb8e65e7f151c0a79495d525cc7cf",
+      "bytes": 16328,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/argv.ts",
+      "sha256": "20a1558ee629243dddbf63c34d05d91d7f1197b9663f32167449b15e8d3d8a72",
+      "bytes": 8886,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/artifact-files.ts",
+      "sha256": "298ed0aa0eedf895ebfc78d6a77ec4a60c6b9ad81cd5915b2c44c353b28293ed",
+      "bytes": 11658,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/artifacts.ts",
+      "sha256": "9444a480ba2138e1882c4ff04a5e6221db1811deb1d7ceb4098e95e9ef34dde8",
+      "bytes": 14462,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/batch.ts",
+      "sha256": "bb3f9f315ab9b6d506159753447f973fd4ba425dd0c38d89cb0bad1b6f6c9565",
+      "bytes": 10397,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/catalog.ts",
+      "sha256": "3d79ff306fd8143938f07a11da95ac8f306329670c0abd1bb4c554424ecac552",
+      "bytes": 18577,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/doctor.ts",
+      "sha256": "12ee89de49acd817ad9920979b2a299cfd81cdcd82790972517f6a4a89390a1c",
+      "bytes": 24462,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/index.ts",
+      "sha256": "62f58744be4857d4eab2efff5403efccd8b3187c74b1473ce1279821c03e4ce5",
+      "bytes": 8932,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/indexes.ts",
+      "sha256": "5d1d3893149e853012d9527cae299b5244ae97f14e81755fed73339a07590428",
+      "bytes": 5764,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/output.ts",
+      "sha256": "2e79a8b62f29c8e1afe338d7db4637c89f77d709aba9d0077328bf8d197c0c9d",
+      "bytes": 20084,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/probe.ts",
+      "sha256": "d9899fcce2cf818aeea946e87b176b95fa219c60cc3cf016c4cd7751db2acbc2",
+      "bytes": 15110,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/src/cli/session.ts",
+      "sha256": "874fbaa0293729ba15850e886de8f474593ad271deef85ec897bb00e8dc2a58d",
+      "bytes": 8481,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/cli-contract.test.ts",
+      "sha256": "7da8598c41aaf50c749cae18a9a69ff6beebd229d45c10868aa8ff718b1328e1",
+      "bytes": 14070,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/cli-x01.integration.ts",
+      "sha256": "bb491add12fb01ee6befcf162ec82e87caca1d9b9ba2253f7a5dc61811b7d93d",
+      "bytes": 44025,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/cli-x01.test.ts",
+      "sha256": "afc7c4e22c84be20961c65ccdcff9038b3454a12decc0c4b3f6f4456f71aebb2",
+      "bytes": 70669,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/doctor.integration.ts",
+      "sha256": "ce642ef9e13d72f445bf1da85b09a6965213174a2dd5d35df81dfa76f4e4cad3",
+      "bytes": 67840,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-batch.json",
+      "sha256": "30459b4cd227566a114ff47a44fb9c47d7f84991bf02352c95c995b227cf01f6",
+      "bytes": 298,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-fixture.sql",
+      "sha256": "3001f6ea248989837363fb472742a39d32ec632c670a90b253b441f45ea617d3",
+      "bytes": 2004,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-inventory-v1.json",
+      "sha256": "a547b3ed87d827fb8fc06536697bc32091a6a279ed88a11d82a6e7fcf86105c7",
+      "bytes": 620,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-inventory-v2.json",
+      "sha256": "427f16664cb535c1a4c22358ab72282f958afd60a7800605b8a80a8b15b44f62",
+      "bytes": 1371,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-probe-v1.json",
+      "sha256": "cf727c5d4ed0ff1197dcbca209cd9dea0f4e55f0f033f2377638a6d1f2a293b8",
+      "bytes": 311,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-probe-v2.json",
+      "sha256": "6b280689d13c508bc15eaedbb0f72a9cee2074382ae3c0060138633ea5c032d4",
+      "bytes": 703,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-v1.sql",
+      "sha256": "9c4e1df8dc24a094463525be37682e002f8656072788692a4a9b54315de92803",
+      "bytes": 886,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/fixtures/cli-x01-v2.sql",
+      "sha256": "f417eaae6f5c0b84ea172bbd907c633ed8f330a2aca09b5a49b314763c98b2a6",
+      "bytes": 1633,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/installed-consumer.integration.ts",
+      "sha256": "d283a4daf3c88c9a8b663fd4e5e723262aa28cc87834007e51b359d3fece6b90",
+      "bytes": 122972,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/package-content.test.ts",
+      "sha256": "d0e0ad2a992844c29f26e199293bbc1d4f3859899f5c2b7aca028de315ff15e7",
+      "bytes": 221883,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/support/cli-x01-fixture-cases.ts",
+      "sha256": "24d2d8f3ca46f5ce82972aed6dc7b9bbae82fa340f8e2ac509fbd220d5c372f1",
+      "bytes": 25550,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/support/cli-x01-installed.ts",
+      "sha256": "8b812d7b9ec9e548f3dfe9ad3165196952557dcdb2237502fb9ed311157ca498",
+      "bytes": 40166,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/support/installed-consumer.ts",
+      "sha256": "1aede4cbc7d4ebc72aa226699f34c811e72b0227538ed0fa207f55a123030f29",
+      "bytes": 295252,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/support/postgres-harness.ts",
+      "sha256": "4c62bab1b78d8928275a2ab2f4522ee700c2443c1f44b77d31f9345534f193eb",
+      "bytes": 63891,
+      "mode": "0644"
+    },
+    {
+      "path": "packages/tenancy/tests/support/rls-fixture.ts",
+      "sha256": "06d50b4521108604c08bf8f3013831a1b2575c3ea57e269ec484750a5a47497c",
+      "bytes": 22333,
+      "mode": "0644"
+    }
+  ],
+  "sourceContentsAndStatusPreserved": true,
+  "indexesUnchanged": true,
+  "commitsOrMergesPerformed": false,
+  "nodeModulesCopied": false,
+  "compilerOutputsOrReceiptsCopied": false,
+  "allHistoricalRawLogsCopied": false,
+  "historicalRawRetainer": "/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli",
+  "dependenciesPresent": false,
+  "gatesExecuted": false
+}

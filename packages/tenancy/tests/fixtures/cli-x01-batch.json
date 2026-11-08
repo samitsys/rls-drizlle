@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "concurrency": 2,
+  "deadlineMs": 30000,
+  "targets": [
+    { "command": "doctor", "inventoryPath": "cli-x01-inventory-v1.json", "connectionEnv": "X01_TARGET_A" },
+    { "command": "indexes", "inventoryPath": "cli-x01-inventory-v2.json", "connectionEnv": "X01_TARGET_B" }
+  ]
+}

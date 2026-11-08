@@ -6,10 +6,20 @@ import { inflateRawSync } from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
-import { createRequire } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
 import { createServer } from 'node:net';
 import { PostgresFixture, localDocker, signalScope, rlsBaseline } from './postgres-harness.js';
 import type { PrivateEndpoint, RlsRow } from './postgres-harness.js';
+import { installedX01Offline, installedX01Connected, installedX01Negative, installedX01Scenarios, x01CaseIds, isX01CaseId } from './cli-x01-installed.js';
+import { createCliX01ScenarioHost } from './rls-fixture.js';
+import type { X01CaseId, X01Facts, X01Ports, X01Result } from './cli-x01-installed.js';
+import { supportedSubpaths, privateSubpaths } from './supported-subpaths.js';
+import { inspectPostgresJsTypesRecipe, postgresJsTypesMember, postgresJsTypesRecipeSha256 } from './postgres-js-types-recipe.js';
+import { contextCoreCaseIds, context022Negatives, decodeInstalledContext022, installedContextNegatives022, inspectInstalledClosures022 } from './context-runtime-installed.js';
+import type { ContextCoreCaseId, ContextCoreFacts022 } from './context-runtime-installed.js';
+import { assertPostgresJsResult024, inspectDriverAbsence024, postgresJsTemplates024, postgresJsNegativeCodes024, postgresJsInstalledProgram024 } from './postgres-js-adapter-installed.js';
+import type { PostgresJsInstalledFacts024 } from './postgres-js-adapter-installed.js';
+import { PostgresJsAdapterDocker } from './postgres-js-adapter-cases.js';
 
 export type FileIdentity = Readonly<{ dev: string; ino: string }>;
 export type CreatedDirectory = FileIdentity & Readonly<{ path: string }>;
@@ -33,15 +43,15 @@ export type ValidatedLaneRequest = Readonly<{ authorized: true; mode: 'consumer'
   authority: LaunchAuthority; launchProof: LaunchProof }>;
 export type InspectContext = Readonly<{ authority: PackAuthority; npmPackRecord: unknown }>;
 
-export type LaneId = 'core-only' | 'nest-esm' | 'example' | 'cli';
+export type LaneId = 'core-only' | 'nest-esm' | 'example' | 'cli' | 'postgres-js-esm';
 export type InstallScope = Exclude<LaneId, 'cli'>;
 export type NotObservedReason = 'NOT_STARTED' | 'G5_BLOCKED' | 'UPSTREAM_BLOCKED' | 'CANCELLED' | 'DEADLINE' | 'SPAWN_FAILED' | 'PROCESS_FAILED' | 'OUTPUT_LIMIT' | 'PARSE_FAILED' | 'NOT_APPLICABLE' | 'OUTER_RUNTIME_ACTIVE' | 'ORACLE_REJECTED' | 'NO_RESPONSE' | 'NATIVE_PID_UNEXPOSED';
 export type Observation<T> = Readonly<{ kind: 'observed'; value: T }> | Readonly<{ kind: 'not-observed'; reason: NotObservedReason }>;
 export type CaseOutcome = 'PASS' | 'FAIL' | 'BLOCKED' | 'INCONCLUSIVE' | 'NOT_RUN' | 'NOT_APPLICABLE';
 export type Signal = 'SIGINT' | 'SIGTERM' | 'SIGKILL' | 'SIGHUP' | 'SIGABRT' | 'SIGBUS' | 'SIGFPE' | 'SIGILL' | 'SIGPIPE' | 'SIGSEGV' | 'OTHER';
 export type ProcessObservation = Readonly<{ kind: 'not-run'; reason: NotObservedReason }> | Readonly<{ kind: 'started'; pid: Observation<number>; nativeExit: number | null; signal: Signal | null; closed: boolean; spawnFailed: boolean; deadlineHit: boolean; outputLimitHit: boolean }>;
-export type CommandId = 'PACK' | 'LIBRARY_TYPES' | 'LIBRARY_BUILD' | 'INSTALL' | 'CI' | 'CONFIG' | 'TYPES' | 'BUILD' | 'NEGATIVE_REMOVED' | 'NEGATIVE_REPAIRED' | 'CONTEXT_NEGATIVE_REMOVED' | 'CONTEXT_NEGATIVE_REPAIRED' | 'ROOT_SMOKE' | 'WORKER' | 'CLI' | 'AUDIT';
-export interface CommandEvidence { readonly ordinal: number; readonly id: CommandId; readonly laneId: LaneId | 'library'; readonly caseId: CaseId | null; readonly sanitizedArgv: readonly string[]; readonly cwdLabel: LaneId | 'root'; readonly startedAt: Observation<string>; readonly endedAt: Observation<string>; readonly process: ProcessObservation; readonly signalDelivery: Observation<Readonly<{ signal: 'SIGINT' | 'SIGTERM'; delivered: boolean; targetPid: number; afterSpawn: boolean; afterReadiness: boolean; readinessKind: 'postgres-startup' }>>; readonly sanitizedOutputSha256: Observation<string>; }
+export type CommandId = 'PACK' | 'LIBRARY_TYPES' | 'LIBRARY_BUILD' | 'INSTALL' | 'CI' | 'TYPES_PATCH' | 'CONFIG' | 'TYPES' | 'BUILD' | 'NEGATIVE_REMOVED' | 'NEGATIVE_REPAIRED' | 'CONTEXT_NEGATIVE_REMOVED' | 'CONTEXT_NEGATIVE_REPAIRED' | 'ROOT_SMOKE' | 'WORKER' | 'CLI' | 'AUDIT';
+export interface CommandEvidence { readonly ordinal: number; readonly id: CommandId; readonly laneId: LaneId | 'library'; readonly caseId: CaseId | null; readonly sanitizedArgv: readonly string[]; readonly cwdLabel: LaneId | 'root'; readonly startedAt: Observation<string>; readonly endedAt: Observation<string>; readonly process: ProcessObservation; readonly signalDelivery: Observation<Readonly<{ signal: 'SIGINT' | 'SIGTERM'; delivered: boolean; targetPid: number; afterSpawn: boolean; afterReadiness: boolean; readinessKind: 'postgres-startup' | 'postgres-authenticated' }>>; readonly sanitizedOutputSha256: Observation<string>; }
 export type Diagnostic = Readonly<{ code: `TS${number}`; location: Readonly<{ kind: 'file'; fileLabel: string; line: number; column: number }> | Readonly<{ kind: 'global' }>; messageSha256: string }>;
 export interface StrictOptions { readonly strict: boolean; readonly skipLibCheck: boolean; readonly exactOptionalPropertyTypes: boolean; readonly noUncheckedIndexedAccess: boolean; readonly noEmitOnError: boolean; readonly module: 'NodeNext' | 'OTHER'; readonly moduleResolution: 'NodeNext' | 'OTHER'; }
 export type CompilerCheck = Readonly<{ kind: 'not-run'; reason: NotObservedReason }> | Readonly<{ kind: 'checked'; source: Readonly<{ kind: 'command'; ordinal: number }> | Readonly<{ kind: 'verified-receipt'; sha256: string }>; process: ProcessObservation; diagnostics: readonly Diagnostic[]; diagnosticsComplete: boolean; options: StrictOptions; inputGraphSha256: string }>;
@@ -56,30 +66,33 @@ export interface InstalledEmissionProof {
   readonly configSha256: string; readonly versions: Readonly<{ typescript: string; drizzle: string; mysql2: string }>;
   readonly emitted: readonly string[]; readonly files: readonly Readonly<{ path: string; sha256: string; bytes: number }>[];
   readonly retained: Readonly<{ pathLabel: string; sha256: string; bytes: number }>;
+  readonly typesPatch?: Readonly<{ format: 1; commandOrdinal: number; helperSha256: string; recipeSha256: string; proofSha256: string }>;
 }
 export interface G5LaneGate { readonly laneId: LaneId; readonly installationScope: InstallScope; readonly installCommandOrdinals: readonly number[]; readonly typecheck: CompilerCheck; readonly build: CompilerCheck; readonly negatives: NegativeChecks; readonly emission?: InstalledEmissionProof; readonly status: 'PASS' | 'EXACT_FOUR_WAIVER' | 'FAIL' | 'BLOCKED' | 'NOT_RUN'; }
 export interface Gates { readonly libraryG3: Readonly<{ check: CompilerCheck; admission: 'CLEAN' | 'EXACT_FOUR_WAIVER' | 'BLOCKED' | 'NOT_RUN'; matchedTupleIds: readonly G3TupleId[] }>; readonly installedG5: readonly G5LaneGate[]; }
 export type ProgramCaseId = 'I-AUTH/CANON' | 'I-SQL' | 'I-TX' | 'I-REUSE' | 'I-CONCURRENT' | 'I-TIMEOUT/LIMIT' | 'I-CONTEXT';
-export type ContextScenario = 'subject-only' | 'organization-A' | 'organization-B' | 'organization-text' | 'accounts-subject' | 'raw' | 'prepared' | 'crud' | 'spoof' | 'cross-organization' | 'optional-empty' | 'optional-omitted' | 'residual-all-keys' | 'nested-snapshot' | 'di-sync' | 'di-mixed-denied' | 'concurrent';
+export type ContextScenario = 'subject-only' | 'organization-A' | 'organization-B' | 'organization-text' | 'accounts-subject' | 'raw' | 'prepared' | 'crud' | 'spoof' | 'cross-organization' | 'optional-empty' | 'optional-omitted' | 'residual-all-keys' | 'nested-snapshot' | 'di-sync' | 'di-mixed-denied' | 'concurrent' | 'resource-sql-equality';
 export interface ContextFacts {
   readonly scenarios: readonly Readonly<{ id: ContextScenario; matched: boolean }>[];
   readonly reusePids: readonly number[];
   readonly localRollbackPids: readonly number[];
   readonly discardPids: readonly number[];
   readonly empty: Readonly<{ acquireBefore: number; acquireAfter: number; workCalls: number; code: 'CONTEXT_EMPTY_DENIED' }>;
+  readonly resourceSql: Readonly<{ resourceAuthorizations: number; databaseAuthorizations: number; matchedQueries: number;
+    mismatchQueries: number; revokedQueries: number; mismatches: number; revocations: number }>;
   readonly http: readonly Readonly<{ id: 'identity-A' | 'identity-B' | 'accounts-A' | 'accounts-B' | 'spoof' | 'downgrade' | 'empty-dependent' | 'empty-independent' | 'unauthenticated'; status: number; matched: boolean }>[];
   readonly oracleBefore: boolean;
   readonly oracleAfter: boolean;
 }
-export type CoreCaseId = 'C-ROOT-IMPORT' | 'C-OPTIONAL-CLOSURE';
+export type CoreCaseId = 'C-ROOT-IMPORT' | 'C-OPTIONAL-CLOSURE' | ContextCoreCaseId;
 export type HttpSingleCaseId = 'H-GET-A' | 'H-GET-B' | 'H-NO-BEARER' | 'H-FAKE-BEARER' | 'H-NO-CLAIM' | 'H-BAD-CLAIM' | 'H-SPOOF-A-B' | 'H-DUPLICATE-HEADER' | 'H-BODY-TENANT' | 'H-BODY-EXTRA' | 'H-BODY-TYPE' | 'H-BODY-ID' | 'H-BODY-LARGE' | 'H-POST-A101' | 'H-POST-B102' | 'H-DUPLICATE-PK' | 'H-DUPLICATE-VALUE' | 'H-AFTER-ERROR';
 export type HttpCaseId = HttpSingleCaseId | 'H-PARALLEL' | 'H-ABORT';
 export type OracleCaseId = 'O-BASELINE18' | 'O-AFTER-PROBES18' | 'O-FINAL20' | 'O-COUNTERPROOFS';
 export type CliCaseId = 'K-BIN' | 'K-HELP' | 'K-INVENTORY' | 'K-BASELINE' | 'K-DRIFT' | 'K-USAGE' | 'K-WRONG-PASSWORD' | 'K-UNSUPPORTED' | 'K-CANCEL' | 'K-INVENTORY-V2' | 'K-CONTEXT-V2' | 'K-CONTEXT-V2-UNKNOWN';
-export type CaseId = CoreCaseId | ProgramCaseId | HttpCaseId | OracleCaseId | CliCaseId;
+export type CaseId = CoreCaseId | ProgramCaseId | HttpCaseId | OracleCaseId | CliCaseId | X01CaseId | 'PJ04-INSTALLED';
 export type SqlState = '22012' | '23505' | '42501' | '57014' | '25P02' | 'OTHER';
 export interface AuthFacts { readonly missingWorkCalls: number; readonly deniedWorkCalls: number; readonly canonicalWorkCalls: number; readonly canonicalIdentityMatched: boolean; readonly canonicalSettingMatched: boolean; readonly canonicalDatasetMatched: boolean; }
-export type SqlScenario = 'SELECT_A' | 'SELECT_B' | 'RELATION_A' | 'RELATION_B' | 'RAW_A' | 'RAW_B' | 'MISSING_SETTING';
+export type SqlScenario = 'SELECT_A' | 'SELECT_B' | 'RELATION_A' | 'RELATION_B' | 'RAW_A' | 'RAW_B' | 'PREPARED_A' | 'PREPARED_B' | 'MISSING_SETTING';
 export interface SqlFacts { readonly scenarios: readonly Readonly<{ id: SqlScenario; rowCount: number; childCount: number | null; datasetMatched: boolean; settingMatched: boolean | null }>[]; readonly role: Readonly<{ sessionEqualsCurrent: boolean; appRoleMatched: boolean; superuser: boolean; bypassRls: boolean; memberships: number; ownsObjects: boolean }>; }
 export interface TxFacts { readonly rootThrowRejected: boolean; readonly rootRollbackRejected: boolean; readonly primaryIdentityMatched: boolean; readonly childRollbackRejected: boolean; readonly parentContinued: boolean; readonly parentIdentityMatched: boolean; readonly sqlFailureRejected: boolean; readonly sqlState: Observation<SqlState>; }
 export type ReuseFrame = 'reuse-1-A' | 'reuse-2-B' | 'reuse-3-A';
@@ -105,9 +118,9 @@ export type CliFinding = 'ARGV_INVALID' | 'INVENTORY_INVALID' | 'CATALOG_DRIFT' 
 export type CliCheck = 'inventory-v1' | 'inventory-v2' | 'catalog-roles' | 'catalog-tables' | 'catalog-policies' | 'catalog-grants';
 export interface CliFacts { readonly command: 'help' | 'inventory' | 'doctor'; readonly process: ProcessObservation; readonly jsonParsed: boolean; readonly jsonSchemaVersion: Observation<number>; readonly reportCommand: Observation<'inventory' | 'doctor' | null>; readonly reportStatus: Observation<CliStatus>; readonly findings: readonly CliFinding[]; readonly findingCount: Observation<number>; readonly checksExecuted: readonly CliCheck[]; readonly scope: Observation<Readonly<{ schemas: number; tables: number }>>; readonly helpTextMatched: Observation<boolean>; readonly redaction: RedactionFacts; }
 export interface BinFacts { readonly process: ProcessObservation; readonly target: Observation<'dist/cli/main.js' | 'OTHER'>; readonly containedLink: boolean; readonly shebangMatched: boolean; readonly executable: boolean; readonly packageName: string; readonly packageVersion: string; readonly redaction: RedactionFacts; }
-export type FactsFor<K extends CaseId> = K extends ProgramCaseId ? ProgramFacts[K] : K extends 'C-ROOT-IMPORT' ? RootFacts : K extends 'C-OPTIONAL-CLOSURE' ? OptionalFacts : K extends HttpSingleCaseId ? HttpFacts : K extends 'H-PARALLEL' ? ParallelFacts : K extends 'H-ABORT' ? AbortFacts : K extends 'O-COUNTERPROOFS' ? CounterproofFacts : K extends OracleCaseId ? OracleFacts : K extends 'K-BIN' ? BinFacts : CliFacts;
+export type FactsFor<K extends CaseId> = K extends 'PJ04-INSTALLED' ? PostgresJsInstalledFacts024 : K extends ContextCoreCaseId ? ContextCoreFacts022[K] : K extends X01CaseId ? X01Facts : K extends ProgramCaseId ? ProgramFacts[K] : K extends 'C-ROOT-IMPORT' ? RootFacts : K extends 'C-OPTIONAL-CLOSURE' ? OptionalFacts : K extends HttpSingleCaseId ? HttpFacts : K extends 'H-PARALLEL' ? ParallelFacts : K extends 'H-ABORT' ? AbortFacts : K extends 'O-COUNTERPROOFS' ? CounterproofFacts : K extends OracleCaseId ? OracleFacts : K extends 'K-BIN' ? BinFacts : CliFacts;
 export type CaseResultFor<K extends CaseId> = Readonly<{ caseId: K; outcome: CaseOutcome; observations: Observation<FactsFor<K>> }>;
-export type CaseResult = { readonly [K in CaseId]: CaseResultFor<K> }[CaseId];
+export type CaseResult = { readonly [K in Exclude<CaseId, X01CaseId>]: CaseResultFor<K> }[Exclude<CaseId, X01CaseId>] | X01Result;
 export type ProgramCaseResult = { readonly [K in ProgramCaseId]: CaseResultFor<K> }[ProgramCaseId];
 export interface ProbesDoneMessage { readonly protocolVersion: 1; readonly runId: string; readonly sequence: number; readonly kind: 'PROBES_DONE'; readonly cases: readonly ProgramCaseResult[]; }
 export interface ChildCounts { readonly spawned: number; readonly closed: number; readonly activeAtEnd: number; readonly streamsOpenAtEnd: number; readonly forcedTermination: boolean; }
@@ -240,8 +253,22 @@ export function decodePackAuthority(value: unknown): PackAuthority {
   if (!metadata || !metadata.required || metadata.origin.kind !== 'package-input' || metadata.mode !== 420
     || metadata.sha256 !== sha(packageJsonUtf8) || metadata.bytes !== Buffer.byteLength(packageJsonUtf8)) return failure();
   const docs = ['README.md', 'LICENSE', 'LICENCE', 'LICENSE.md', 'LICENCE.md', 'NOTICE', 'NOTICE.md'];
+  const compat = 'compat/drizzle-rc5-exact-optional-types.mjs';
+  const metadataValue = object(parsed(packageJsonUtf8));
+  // Explicit manifest discriminant preserves historical R7/R8 authorities.
+  const helpers = [compat, postgresJsTypesMember];
+  const current = Array.isArray(metadataValue.files) && metadataValue.files.includes(postgresJsTypesMember);
+  const patched = Array.isArray(metadataValue.files) && metadataValue.files.includes(compat);
+  if (patched) {
+    same(metadataValue.files, current ? ['dist', ...helpers] : ['dist', compat]);
+    for (const name of current ? helpers : [compat]) {
+      const helper = expectedMembers.find(m => m.path === 'package/' + name);
+      if (!helper || !helper.required || helper.mode !== 420 || helper.origin.kind !== 'package-input' || helper.origin.source !== name) return failure();
+    }
+  } else same(metadataValue.files, ['dist']); // explicit historical discriminator
   for (const member of expectedMembers) {
     if (member.origin.kind === 'build' || member === metadata) continue;
+    if (patched && (current ? helpers : [compat]).some(name => member.path === 'package/' + name)) continue;
     if (!docs.includes(member.path.slice('package/'.length)) || member.mode !== 420
       || member.required !== (member.origin.kind === 'package-input')) return failure();
   }
@@ -396,23 +423,43 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   const metadata = exact(parsed(authority.packageJsonUtf8), Object.keys(object(parsed(authority.packageJsonUtf8))));
   if (metadata.private !== true || metadata.license !== 'UNLICENSED' || metadata.version !== '0.0.0') return failure();
   const pkgName = text(metadata.name), version = text(metadata.version), exports = object(metadata.exports), bin = object(metadata.bin);
-  if (Object.keys(bin).length !== 1 || Object.keys(exports).some(k => !['.', './drizzle', './nest', './cli'].includes(k))) return failure();
-  for (const required of ['.', './drizzle', './nest', './cli']) {
-    const entry = exact(exports[required], ['types', 'import']);
-    for (const [kind, target] of Object.entries(entry)) {
-      const name = text(target); if (!name.startsWith('./dist/') || !name.endsWith(kind === 'types' ? '.d.ts' : '.js')
-        || !contents.has('package/' + safeRelative(name.slice(2)))) return failure();
+  if (Object.keys(bin).length !== 1) return failure();
+  same(Object.keys(exports).sort(), supportedSubpaths.map(entry => entry.key).sort());
+  for (const descriptor of supportedSubpaths) {
+    const entry = exact(exports[descriptor.key], ['types', 'import']);
+    for (const kind of ['types', 'import'] as const) {
+      if (entry[kind] !== descriptor[kind] || !contents.has('package/' + descriptor[kind].slice(2))) return failure();
     }
   }
   const binTarget = text(Object.values(bin)[0]).replace(/^\.\//, '');
   const binFile = files.find(f => f.path === 'package/' + binTarget);
   if (binTarget !== 'dist/cli/main.js' || !binFile || !(binFile.mode & 0o111)
     || !contents.get(binFile.path)?.toString('utf8').startsWith('#!/usr/bin/env node\n')) return failure();
-  const optionalDependencies = object(metadata.optionalDependencies ?? {}), peerMeta = object(metadata.peerDependenciesMeta ?? {});
+  const optionalDependencies = object(metadata.optionalDependencies ?? {});
+  const peers024 = object(metadata.peerDependencies), meta024 = object(metadata.peerDependenciesMeta);
+  for (const [name, version] of [['pg', '8.23.1'], ['@types/pg', '8.23.1'], ['postgres', '4.1.0']] as const) {
+    if (peers024[name] !== version) return failure();
+    same(meta024[name], { optional: true });
+  }
+  if (peers024['drizzle-orm'] !== '1.0.0-rc.5' || object(meta024['drizzle-orm'] ?? {}).optional === true
+    || Object.hasOwn(object(metadata.dependencies ?? {}), 'postgres') || Object.hasOwn(optionalDependencies, 'postgres')) return failure();
   const dependencies = { ...optionalDependencies, ...object(metadata.dependencies ?? {}), ...object(metadata.peerDependencies ?? {}) };
   if (Object.keys(dependencies).some(k => /prisma|mysql2|mssql|sqlite/i.test(k))) return failure();
   const localEdges = new Map<string, string[]>(), bareEdges = new Map<string, string[]>();
   for (const [name, body] of contents) {
+    if (name === 'package/' + postgresJsTypesMember) {
+      inspectPostgresJsTypesRecipe(decoder.decode(body)); continue;
+    }
+    if (name === 'package/compat/drizzle-rc5-exact-optional-types.mjs') {
+      const source = decoder.decode(body);
+      if (/\bimport\s*\(|\brequire\s*\(|\bcreateRequire\b|\beval\s*\(|\bFunction\s*\(/.test(source)) return failure();
+      const allowed = ['node:fs', 'node:path', 'node:crypto', 'node:url'];
+      const imports = [...source.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
+      if (imports.length !== 4 || imports.some(specifier => !specifier || !allowed.includes(specifier))) return failure();
+      if ([...source.matchAll(/\bimport\s*['"]([^'"]+)['"]/g)].length) return failure();
+      patchRecipe(source); // frozen canonical recipe, not a JSON assertion of success
+      continue;
+    }
     if (!name.endsWith('.js') && !name.endsWith('.d.ts')) continue;
     const source = decoder.decode(body);
     const local: string[] = [], bare: string[] = []; localEdges.set(name, local); bareEdges.set(name, bare);
@@ -423,25 +470,23 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
       if (specifier.startsWith('.')) {
         const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(name), specifier));
         if (!resolved.startsWith('package/dist/') || !specifier.endsWith('.js') || !contents.has(resolved)) return failure();
-        if (name.endsWith('.d.ts') && !contents.has(resolved.slice(0, -3) + '.d.ts')) return failure();
+        if (!contents.has(resolved.slice(0, -3) + '.d.ts')) return failure();
         local.push(name.endsWith('.d.ts') ? resolved.slice(0, -3) + '.d.ts' : resolved);
-      } else if (!specifier.startsWith('node:')) {
+      } else if (!isBuiltin(specifier)) {
         const dependency = specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
         if (!dependency || !Object.hasOwn(dependencies, dependency)) return failure();
         bare.push(dependency);
       }
     }
   }
-  const rootEntry = object(exports['.']), pending = [text(rootEntry.import), text(rootEntry.types)].map(target => 'package/' + target.slice(2));
-  const visited = new Set<string>();
-  while (pending.length) {
-    const name = pending.pop(); if (name === undefined || visited.has(name)) continue; visited.add(name);
-    for (const dependency of bareEdges.get(name) ?? []) {
-      const optionalPeer = Object.hasOwn(peerMeta, dependency) && object(peerMeta[dependency]).optional === true;
-      const optionalCategory = /^(?:@nestjs\/|reflect-metadata$|rxjs$|@opentelemetry\/|cache-manager$|keyv$|bull(?:mq)?$|kafkajs$|amqplib$|postgres$|@libsql\/)/.test(dependency);
-      if (optionalPeer || Object.hasOwn(optionalDependencies, dependency) || optionalCategory) return failure();
+  for (const descriptor of supportedSubpaths) {
+    const pending = [descriptor.import, descriptor.types].map(target => 'package/' + target.slice(2));
+    const visited = new Set<string>(), allowed: readonly string[] = descriptor.bare;
+    while (pending.length) {
+      const name = pending.pop(); if (name === undefined || visited.has(name)) continue; visited.add(name);
+      for (const dependency of bareEdges.get(name) ?? []) if (!allowed.includes(dependency)) return failure();
+      pending.push(...(localEdges.get(name) ?? []));
     }
-    pending.push(...(localEdges.get(name) ?? []));
   }
   const record = object(context.npmPackRecord);
   if (!Array.isArray(record.files) || record.files.length !== files.length || record.name !== pkgName || record.version !== version
@@ -532,16 +577,17 @@ export function createExecutionControl(identity: GuardIdentity): ExecutionContro
     const frame = 'e:concurrent-A|concurrent-B';
     const descriptors: Record<string, unknown> = {
       'I-AUTH/CANON': { missingWorkCalls: 'n', deniedWorkCalls: 'n', canonicalWorkCalls: 'n', canonicalIdentityMatched: 'b', canonicalSettingMatched: 'b', canonicalDatasetMatched: 'b' },
-      'I-SQL': { scenarios: { '@array': { id: 'e:SELECT_A|SELECT_B|RELATION_A|RELATION_B|RAW_A|RAW_B|MISSING_SETTING', rowCount: 'n', childCount: 'nullable:n', datasetMatched: 'b', settingMatched: 'nullable:b' }, '@max': 7 },
+      'I-SQL': { scenarios: { '@array': { id: 'e:SELECT_A|SELECT_B|RELATION_A|RELATION_B|RAW_A|RAW_B|PREPARED_A|PREPARED_B|MISSING_SETTING', rowCount: 'n', childCount: 'nullable:n', datasetMatched: 'b', settingMatched: 'nullable:b' }, '@max': 9 },
         role: { sessionEqualsCurrent: 'b', appRoleMatched: 'b', superuser: 'b', bypassRls: 'b', memberships: 'n', ownsObjects: 'b' } },
       'I-TX': { rootThrowRejected: 'b', rootRollbackRejected: 'b', primaryIdentityMatched: 'b', childRollbackRejected: 'b', parentContinued: 'b', parentIdentityMatched: 'b', sqlFailureRejected: 'b', sqlState },
       'I-REUSE': { trace: { '@array': { frameId: 'e:reuse-1-A|reuse-2-B|reuse-3-A', ordinal: 'p', pid: 'p', rowCount: 'n', settingMatched: 'b', datasetMatched: 'b' }, '@max': 3 }, outsideTransactionRows: 'n' },
       'I-CONCURRENT': { events: { '@array': 'event', '@max': 7 }, results: { '@array': { frameId: frame, pid: 'p', rowCount: 'n', settingMatched: 'b', datasetMatched: 'b' }, '@max': 2 } },
       'I-TIMEOUT/LIMIT': { timeoutRejected: 'b', timeoutSqlState: sqlState, closedGetterRejected: 'b', suspendedParentRejected: 'b', nestingSerialMatched: 'b', sqlCancellationPromised: 'false' },
       'I-CONTEXT': {
-        scenarios: { '@array': { id: 'e:subject-only|organization-A|organization-B|organization-text|accounts-subject|raw|prepared|crud|spoof|cross-organization|optional-empty|optional-omitted|residual-all-keys|nested-snapshot|di-sync|di-mixed-denied|concurrent', matched: 'b' }, '@max': 17 },
+        scenarios: { '@array': { id: 'e:subject-only|organization-A|organization-B|organization-text|accounts-subject|raw|prepared|crud|spoof|cross-organization|optional-empty|optional-omitted|residual-all-keys|nested-snapshot|di-sync|di-mixed-denied|concurrent|resource-sql-equality', matched: 'b' }, '@max': 18 },
         reusePids: { '@array': 'p', '@max': 6 }, localRollbackPids: { '@array': 'p', '@max': 3 }, discardPids: { '@array': 'p', '@max': 2 },
         empty: { acquireBefore: 'n', acquireAfter: 'n', workCalls: 'n', code: 'e:CONTEXT_EMPTY_DENIED' },
+        resourceSql: { resourceAuthorizations: 'n', databaseAuthorizations: 'n', matchedQueries: 'n', mismatchQueries: 'n', revokedQueries: 'n', mismatches: 'n', revocations: 'n' },
         http: { '@array': { id: 'e:identity-A|identity-B|accounts-A|accounts-B|spoof|downgrade|empty-dependent|empty-independent|unauthenticated', status: 'p', matched: 'b' }, '@max': 9 },
         oracleBefore: 'b', oracleAfter: 'b',
       },
@@ -838,7 +884,7 @@ export function createCliStartupParser(): (chunk: Uint8Array) => boolean {
     complete = true; bytes = Buffer.alloc(0); return true;
   };
 }
-interface CliCancelReadiness { readonly kind: 'postgres-startup'; readonly ready: Promise<void>; }
+interface CliCancelReadiness { readonly kind: 'postgres-startup' | 'postgres-authenticated'; readonly ready: Promise<void>; }
 /** Single owned inert endpoint: never authenticates, responds, proxies or executes SQL. */
 export async function createCliCancelWitness(): Promise<CliCancelReadiness & { readonly port: number; close(): Promise<void> }> {
   let resolveReady: () => void = () => {}, rejectReady: (reason: unknown) => void = () => {};
@@ -914,11 +960,11 @@ export function createCliInterruptGate(readiness: CliCancelReadiness, deliver: (
     if (!active || !ready || pid === undefined) return;
     try {
       const delivered = deliver(pid);
-      delivery = { kind: 'observed', value: { signal: 'SIGINT', delivered, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: 'postgres-startup' } };
+      delivery = { kind: 'observed', value: { signal: 'SIGINT', delivered, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: readiness.kind } };
       settle(delivered ? 'delivered' : 'failed');
     } catch { settle('failed'); }
   };
-  if (readiness.kind !== 'postgres-startup') settle('failed');
+  if (readiness.kind !== 'postgres-startup' && readiness.kind !== 'postgres-authenticated') settle('failed');
   void readiness.ready.then(() => { ready = true; attempt(); }, () => { settle('failed'); });
   return { done, delivery: () => delivery, spawn(value: number) {
     if (!active) return;
@@ -1025,13 +1071,21 @@ const TEMPLATE_PARENT_SHA256 = 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd
 const TEMPLATE_AMENDMENT_SHA256 = '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1';
 const MYSQL2_AMENDMENT_SHA256 = 'b30e644d0dafd9f4f197e872434e76fafaf98dbbccf2d6b1e6320ea5b1df7400';
 const templateFreeze017: Readonly<Record<string, string>> = Object.freeze({
-  'fixtures/consumers/core-only/src/main.ts': 'b8800d6a469ab478db201fb0572dd5e83106002623b6861d930703f5b84f010d',
   'fixtures/consumers/nest-esm/package.json': '2b93f684e3209c4ccc33b5143aed51f95e6eb8e260493f96d50a7151be425123',
   'fixtures/consumers/nest-esm/src/main.ts': '41a26898c45f44183828d931e2b93bf0efe8771ebd32e636683ff05191461fa0',
   'fixtures/consumers/nest-esm/src/contracts.types.ts': '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef',
   'examples/nest-http/src/main.ts': '8a5ea1d708057bd19b9f04284a2d2974f2adcae99929b2d551fe3156402d5372',
   'examples/nest-http/README.md': 'c5456ddc961df89cb1c64b847d8ea846ba328506e77caf203391f4608b5f5d3a',
   'examples/nest-http/package.json': 'd71f9af2a9ff81c2dc2f2db51db650a4ec88cfd16107c8c20ca798d16da1121d',
+});
+// Only022's core template changes (017 was b8800d6a469ab478db201fb0572dd5e83106002623b6861d930703f5b84f010d).
+// All017 Nest/example identities remain byte-for-byte above; original archives are unchanged.
+const templateFreeze022 = Object.freeze({
+  'fixtures/consumers/core-only/src/main.ts': '58599161798d74b3f04948f6fc1c1f46eb49eff87b666f8bd0723b43af75a08f',
+});
+const templateFreeze024 = Object.freeze({
+  ...templateFreeze022,
+  'fixtures/consumers/core-only/src/main.ts': 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0',
 });
 const templateTargets = [
   'fixtures/consumers/nest-esm/package.json', 'fixtures/consumers/nest-esm/tsconfig.json',
@@ -1121,7 +1175,7 @@ function templateBytes(filename: string, maximum: number): Buffer {
 /** Actual runtime copier; only the explicit closed017 overrides may differ. */
 export function copyConsumerTemplate(workspace: string, lane: InstallScope, target: string, artifact: string): void {
   absolute(workspace); absolute(target); absolute(artifact);
-  if (!['core-only', 'nest-esm', 'example'].includes(lane) || !artifact.endsWith('.tgz')) return failure();
+  if (!['core-only', 'nest-esm', 'example', 'postgres-js-esm'].includes(lane) || !artifact.endsWith('.tgz')) return failure();
   const archive = templateBytes(path.join(workspace, 'docs/implementation/evidence/014-pg-owned-consumer-templates.json'), 16 * 1024 * 1024);
   const amendment = templateBytes(path.join(workspace, 'docs/implementation/evidence/014-template-manifest-amendments.json'), 65536);
   if (sha(archive) !== TEMPLATE_PARENT_SHA256 || sha(amendment) !== TEMPLATE_AMENDMENT_SHA256) return failure();
@@ -1132,14 +1186,23 @@ export function copyConsumerTemplate(workspace: string, lane: InstallScope, targ
   const currentBytes = new Map<string, string>();
   for (const candidate of candidates) {
     const bytes = templateBytes(path.join(workspace, candidate.targetPath), 16 * 1024 * 1024);
-    const expected = candidate.targetPath.endsWith('/package.json') ? candidate.producedSha256 : templateFreeze017[candidate.targetPath] ?? candidate.producedSha256;
+    const expected = candidate.targetPath.endsWith('/package.json') ? candidate.producedSha256
+      : candidate.targetPath === 'fixtures/consumers/core-only/src/main.ts' ? templateFreeze024[candidate.targetPath]
+      : templateFreeze017[candidate.targetPath] ?? candidate.producedSha256;
     const body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     if (sha(bytes) !== expected || sha(body) !== expected) return failure();
     currentBytes.set(candidate.targetPath, body);
   }
+  // New024 templates have their own literal preimages, never learned from the checkout.
+  for (const [targetPath, producedSha256] of Object.entries(postgresJsTemplates024)) {
+    const bytes = templateBytes(path.join(workspace, targetPath), 16 * 1024 * 1024);
+    const sourceUtf8 = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    if (sha(bytes) !== producedSha256 || sha(sourceUtf8) !== producedSha256) return failure();
+    currentBytes.set(targetPath, sourceUtf8);
+  }
   const template = lane === 'example' ? 'examples/nest-http' : 'fixtures/consumers/' + lane;
   templateParents(target); fs.mkdirSync(target, { mode: 0o700 });
-  for (const candidate of candidates) {
+  for (const candidate of [...candidates, ...Object.entries(postgresJsTemplates024).map(([targetPath, producedSha256]) => ({ targetPath, producedSha256, sourceUtf8: currentBytes.get(targetPath)! }))]) {
     if (!candidate.targetPath.startsWith(template + '/')) continue;
     const body = currentBytes.get(candidate.targetPath); if (body === undefined) return failure();
     const relative = candidate.targetPath.slice(template.length + 1), destination = path.join(target, relative);
@@ -1168,6 +1231,71 @@ const installedUndefinedDeclarationHashes: Readonly<Record<string, string>> = {
   'pg-core/policies.d.ts': 'adbdec0762f170c76bd0e9576f71efae58a32082906a318e98e55e03959868e1',
   'pg-core/roles.d.ts': 'be087003112f00fe86879f7692c3d6b3aa84b9ed4436c981d4b8413f8d382967',
 };
+const typesPatchMember = 'compat/drizzle-rc5-exact-optional-types.mjs';
+const typesPatchRecipeHash = '4e79ce32ccb5de4afe2de028276fb0b07a060848c98c3810fc35422be5a05649';
+interface PatchFile { readonly path: string; readonly beforeBytes: number; readonly afterBytes: number; readonly beforeSha256: string; readonly afterSha256: string; }
+interface PatchRecipe { readonly files: readonly PatchFile[]; readonly runtimeWitnesses: readonly Readonly<{ path: string; sha256: string }>[]; }
+function patchRecipe(source: string): PatchRecipe {
+  const match = /\/\* RECIPE-BEGIN \*\/ ([\s\S]*?) \/\* RECIPE-END \*\//.exec(source);
+  if (!match?.[1]) return failure();
+  const raw = parsed(match[1]); if (sha(canonical(raw)) !== typesPatchRecipeHash) return failure();
+  const value = object(raw);
+  if (!Array.isArray(value.files) || !Array.isArray(value.runtimeWitnesses)) return failure();
+  return { files: value.files.map((item: unknown) => {
+    const file = object(item); return { path: safeRelative(file.path), beforeBytes: integer(file.beforeBytes), afterBytes: integer(file.afterBytes),
+      beforeSha256: hash(file.beforeSha256), afterSha256: hash(file.afterSha256) };
+  }), runtimeWitnesses: value.runtimeWitnesses.map((item: unknown) => {
+    const file = object(item); return { path: safeRelative(file.path), sha256: hash(file.sha256) };
+  }) };
+}
+function drizzleFiles(directory: string): Record<string, string> {
+  const root = path.join(directory, 'node_modules/drizzle-orm'), entries: [string, string][] = [];
+  const visit = (folder: string) => {
+    templateParents(path.join(folder, '_'));
+    for (const name of fs.readdirSync(folder).sort()) {
+      const filename = path.join(folder, name), stat = fs.lstatSync(filename);
+      if (stat.isSymbolicLink()) return failure();
+      if (stat.isDirectory()) visit(filename);
+      else entries.push([path.relative(root, filename), regular(filename, 16 * 1024 * 1024).identity.sha256]);
+    }
+  };
+  visit(root); return Object.fromEntries(entries);
+}
+/** Physical all-or-none admission. The receipt alone is deliberately insufficient. */
+export function inspectInstalledTypesPatch(directory: string, expected: 'PRISTINE' | 'PATCHED', helperSource: string): Readonly<{
+  files: readonly Readonly<{ path: string; utf8: string; sha256: string; bytes: number }>[];
+  runtimeWitnesses: readonly Readonly<{ path: string; utf8: string; sha256: string }>[];
+  full: Readonly<Record<string, string>>; control: Readonly<Record<string, string>>; controlUtf8: Readonly<Record<string, string>>;
+}> {
+  const recipe = patchRecipe(helperSource);
+  for (const [name, expectedHash] of [
+    ['singlestore/driver.d.ts', 'dea36fda5419b27976bb16f3517ee287d7bbc2d6cf0506c702651507b9bd62b0'],
+    ['singlestore/session.d.ts', 'c1a3ddb0ae534c79bc237da49938977217676beb27e66580d57045f184ea1699'],
+  ] as const) if (regular(path.join(directory, 'node_modules/drizzle-orm', name), 1024 * 1024).identity.sha256 !== expectedHash) return failure();
+  const lock = object(object(parsed(regular(path.join(directory, 'package-lock.json')).bytes.toString('utf8'))).packages);
+  const orm = object(parsed(regular(path.join(directory, 'node_modules/drizzle-orm/package.json')).bytes.toString('utf8')));
+  const entry = object(lock['node_modules/drizzle-orm']);
+  if (Object.keys(lock).filter(name => /(^|\/)node_modules\/drizzle-orm$/.test(name)).length !== 1 || orm.name !== 'drizzle-orm'
+    || orm.version !== '1.0.0-rc.5' || entry.version !== orm.version || entry.link === true
+    || entry.resolved !== 'https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz'
+    || entry.integrity !== 'sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw==') return failure();
+  const files = recipe.files.map(file => {
+    const read = regular(path.join(directory, 'node_modules/drizzle-orm', file.path), 1024 * 1024);
+    const digest = expected === 'PATCHED' ? file.afterSha256 : file.beforeSha256, bytes = expected === 'PATCHED' ? file.afterBytes : file.beforeBytes;
+    if (read.identity.sha256 !== digest || read.bytes.length !== bytes) return failure();
+    return { path: file.path, utf8: read.bytes.toString('utf8'), sha256: digest, bytes };
+  });
+  const runtimeWitnesses = recipe.runtimeWitnesses.map(file => {
+    const read = regular(path.join(directory, 'node_modules/drizzle-orm', file.path), 1024 * 1024);
+    if (read.identity.sha256 !== file.sha256) return failure();
+    return { ...file, utf8: read.bytes.toString('utf8') };
+  });
+  const controlUtf8 = Object.fromEntries(['package.json', 'package-lock.json', 'node_modules/drizzle-orm/package.json'].map(name => [name, regular(path.join(directory, name), 1024 * 1024).bytes.toString('utf8')]));
+  const control = Object.fromEntries(Object.entries(controlUtf8).map(([name, value]) => [name, sha(value)]));
+  try { fs.lstatSync(path.join(directory, 'node_modules/drizzle-orm/.drizzle-rc5-eopt-lease')); return failure(); }
+  catch (reason) { if (!(reason instanceof Error && 'code' in reason && reason.code === 'ENOENT')) throw reason; }
+  return { files, runtimeWitnesses, full: drizzleFiles(directory), control, controlUtf8 };
+}
 function exactUndefined(diagnostics: readonly Diagnostic[]): boolean {
   const expected: Diagnostic[] = undefinedProjection.map(([, name, line, column, messageSha256]) => ({ code: 'TS2420',
     location: { kind: 'file', fileLabel: 'dependency/drizzle-orm/' + name, line, column }, messageSha256 }));
@@ -1219,7 +1347,7 @@ function installedInputSnapshot(directory: string, dependencies = true): Record<
   for (const name of dependencies ? ['package.json', 'package-lock.json', 'tsconfig.json'] : ['package.json', 'tsconfig.json']) files.push([name, regular(path.join(directory, name)).identity.sha256]);
   return Object.fromEntries(files.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 }
-export function verifyInstalledCompilerPins(directory: string, scope: InstallScope, expectedNativeSha256: string): InstalledEmissionProof['versions'] {
+export function verifyInstalledCompilerPins(directory: string, scope: InstallScope, expectedNativeSha256: string, expectedPatch: 'PRISTINE' | 'PATCHED' = 'PATCHED'): InstalledEmissionProof['versions'] {
   const lock = object(object(parsed(regular(path.join(directory, 'package-lock.json')).bytes.toString('utf8'))).packages);
   const version = (name: string, expected: string): string => {
     const file = path.join(directory, 'node_modules', name, 'package.json');
@@ -1233,9 +1361,12 @@ export function verifyInstalledCompilerPins(directory: string, scope: InstallSco
   const native = path.join(directory, 'node_modules/@typescript/typescript-' + process.platform + '-' + process.arch, 'lib/tsc');
   if (regular(native, 256 * 1024 * 1024).identity.sha256 !== hash(expectedNativeSha256)) return failure();
   if (scope === 'core-only') return { typescript, drizzle: 'NOT_USED', mysql2: 'NOT_INSTALLED' };
-  for (const [name, expected] of Object.entries(installedUndefinedDeclarationHashes)) {
-    if (regular(path.join(directory, 'node_modules/drizzle-orm', name)).identity.sha256 !== expected) return failure();
-  }
+  if (expectedPatch === 'PRISTINE') {
+    // Historical fixture branch; never selected by the current runner.
+    for (const [name, expected] of Object.entries(installedUndefinedDeclarationHashes)) {
+      if (regular(path.join(directory, 'node_modules/drizzle-orm', name)).identity.sha256 !== expected) return failure();
+    }
+  } else inspectInstalledTypesPatch(directory, 'PATCHED', regular(path.join(directory, 'node_modules/@rls-drizzle/tenancy-internal', typesPatchMember), 1024 * 1024).bytes.toString('utf8'));
   return { typescript, drizzle: version('drizzle-orm', '1.0.0-rc.5'), mysql2: version('mysql2', '3.24.6') };
 }
 function installedGraph(output: string, directory: string): readonly string[] {
@@ -1294,7 +1425,7 @@ export function verifyInstalledEmission(directory: string, staging: CreatedDirec
 }
 
 /** ADR0010: installed native errors stay errors; only exact four may emit experimentally. */
-async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'core-only' | 'nest-esm' | 'example',
+async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'core-only' | 'nest-esm' | 'example' | 'postgres-js-esm',
   artifact: string, identity: CandidateIdentity, signal: AbortSignal, state: RuntimeState): Promise<PreparedInstallation> {
   const observed = observeLaunch(request.launchProof, signal.aborted);
   validateLaneRequest({ authorized: true, mode: request.mode, runDir: request.runDir,
@@ -1319,7 +1450,7 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
       ...(request.artifactPath === null ? {} : { artifactPath: request.artifactPath }) }, request.launchProof, observeLaunch(request.launchProof, signal.aborted));
     if (sha(fs.readFileSync(artifact)) !== identity.artifact.sha256) return failure();
     const commandId: CommandId = command === PINNED_NPM ? args[0] === 'ci' ? 'CI' : 'INSTALL'
-      : args.includes('--showConfig') ? 'CONFIG' : args.includes('--listEmittedFiles') ? 'BUILD' : 'TYPES';
+      : args.includes('--apply') ? 'TYPES_PATCH' : args.includes('--showConfig') ? 'CONFIG' : args.includes('--listEmittedFiles') ? 'BUILD' : 'TYPES';
     const result = await runtimeCommand(state, commandId, lane, null, command, args, target, environment, signal, milliseconds);
     commands.push(result); return result;
   };
@@ -1336,7 +1467,106 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
     || fs.realpathSync(path.resolve(target, resolved.slice(5))) !== artifact) return failure();
   const verifyInstallation = () => verifyInstalledContent(installedDirectory, identity);
   verifyInstallation();
+  const physical024 = inspectDriverAbsence024(target, lane);
+  retainRuntimeEvidence(state, lane + '-physical024.json', { format: 1, lane, physicalInventorySha256: physical024,
+    artifactSha256: identity.artifact.sha256, invocationBindingSha256: request.invocationBindingSha256 });
   retainInstallationEvidence(state, identity, lane, target, lockBytes, graphSha256);
+  if (lane === 'postgres-js-esm') {
+    const helperPath = path.join(installedDirectory, postgresJsTypesMember), helper = regular(helperPath, 1024 * 1024);
+    const declared = request.authority.packAuthority.expectedMembers.find(member => member.path === 'package/' + postgresJsTypesMember);
+    if (!declared || declared.sha256 !== helper.identity.sha256) return failure();
+    const recipe = inspectPostgresJsTypesRecipe(helper.bytes.toString('utf8'));
+    const before = installedInputSnapshot(target);
+    for (const file of recipe.files) if (before['node_modules/drizzle-orm/' + file.path] !== file.beforeSha256) return failure();
+    const result = await execute(PINNED_NODE, [helperPath, '--apply', '--project-root', target], 120000);
+    if (!commandSettled(result, signal) || result.exit !== 0 || result.stderr !== '') return failure();
+    const receipt = object(parsed(result.stdout));
+    if (receipt.stateBefore !== 'PRISTINE' || receipt.stateAfter !== 'PATCHED' || receipt.cleanupComplete !== true
+      || receipt.recipeSha256 !== postgresJsTypesRecipeSha256 || receipt.helperSha256 !== helper.identity.sha256) return failure();
+    const after = installedInputSnapshot(target), changed = new Map(recipe.files.map(file => ['node_modules/drizzle-orm/' + file.path, file]));
+    same(Object.keys(before).sort(), Object.keys(after).sort());
+    for (const [name, digest] of Object.entries(before)) {
+      const file = changed.get(name);
+      if (after[name] !== (file === undefined ? digest : file.afterSha256)) return failure();
+    }
+    retainRuntimeEvidence(state, lane + '-types022-apply.json', { format: 1, lane, artifactSha256: identity.artifact.sha256,
+      commandOrdinal: state.commands.length, helperSha256: helper.identity.sha256, recipeSha256: postgresJsTypesRecipeSha256,
+      stdout: result.stdout, before, after });
+    verifyInstallation();
+  }
+  let typesPatch: InstalledEmissionProof['typesPatch'];
+  let patchProof: unknown;
+  if (lane !== 'core-only') {
+    const helperPath = path.join(installedDirectory, typesPatchMember), helper = regular(helperPath, 1024 * 1024);
+    const expected = request.authority.packAuthority.expectedMembers.find(member => member.path === 'package/' + typesPatchMember);
+    if (!expected || expected.sha256 !== helper.identity.sha256 || expected.bytes !== helper.bytes.length) return failure();
+    const helperUtf8 = helper.bytes.toString('utf8'), before = inspectInstalledTypesPatch(target, 'PRISTINE', helperUtf8);
+    const result = await execute(PINNED_NODE, [helperPath, '--apply', '--project-root', target], 120000);
+    if (!commandSettled(result, signal) || result.exit !== 0 || result.stderr !== '') return failure();
+    const receipt = object(parsed(result.stdout));
+    if (receipt.stateBefore !== 'PRISTINE' || receipt.stateAfter !== 'PATCHED' || receipt.action !== 'applied'
+      || receipt.helperSha256 !== helper.identity.sha256 || receipt.recipeSha256 !== typesPatchRecipeHash || receipt.cleanupComplete !== true) return failure();
+    const after = inspectInstalledTypesPatch(target, 'PATCHED', helperUtf8), recipe = patchRecipe(helperUtf8);
+    same(before.control, after.control); same(before.runtimeWitnesses, after.runtimeWitnesses);
+    const paths = new Set(recipe.files.map(file => file.path));
+    same(Object.keys(before.full), Object.keys(after.full));
+    for (const [name, digest] of Object.entries(before.full)) if (!paths.has(name) && after.full[name] !== digest) return failure();
+    if (regular(helperPath, 1024 * 1024).identity.sha256 !== helper.identity.sha256) return failure();
+    verifyInstallation();
+    patchProof = { format: 1, runId: request.runId, invocationBindingSha256: request.invocationBindingSha256,
+      artifactSha256: identity.artifact.sha256, scope: lane, commandOrdinal: state.commands.length,
+      helperUtf8, helperSha256: helper.identity.sha256, recipeSha256: typesPatchRecipeHash,
+      stdout: result.stdout, stderr: result.stderr, nativeExit: result.exit, before, after };
+    typesPatch = { format: 1, commandOrdinal: state.commands.length, helperSha256: helper.identity.sha256,
+      recipeSha256: typesPatchRecipeHash, proofSha256: sha(canonical(patchProof)) };
+  }
+  // Independent022 read-only physical evidence. No driver => NOT_REQUIRED, never autoapply.
+  const helper022 = regular(path.join(installedDirectory, postgresJsTypesMember), 1024 * 1024);
+  const recipe022 = inspectPostgresJsTypesRecipe(helper022.bytes.toString('utf8'));
+  const declared022 = request.authority.packAuthority.expectedMembers.find(member => member.path === 'package/' + postgresJsTypesMember);
+  if (!declared022 || declared022.sha256 !== helper022.identity.sha256 || declared022.mode !== 0o644 || !declared022.required) return failure();
+  const lockedPackages022 = object(lock.packages), orm022 = object(parsed(regular(path.join(target, 'node_modules/drizzle-orm/package.json')).bytes.toString('utf8')));
+  const lockedOrm022 = object(lockedPackages022['node_modules/drizzle-orm']);
+  if (orm022.name !== recipe022.packageName || orm022.version !== recipe022.version || lockedOrm022.version !== recipe022.version
+    || lockedOrm022.resolved !== recipe022.resolved || lockedOrm022.integrity !== recipe022.integrity || lockedOrm022.link === true
+    || Object.keys(lockedPackages022).filter(name => /(^|\/)node_modules\/drizzle-orm$/.test(name)).length !== 1) return failure();
+  const driverEntries022 = Object.keys(object(lock.packages)).filter(name => /(^|\/)node_modules\/postgres$/.test(name));
+  if (driverEntries022.length !== (lane === 'postgres-js-esm' ? 1 : 0)) return failure();
+  const driverPackages022: string[] = [];
+  const scanDriver022 = (folder: string): void => {
+    for (const item of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (item.name === '.bin') continue;
+      const filename = path.join(folder, item.name);
+      if (item.isSymbolicLink()) return failure();
+      if (item.isDirectory()) scanDriver022(filename);
+      else if (item.name === 'package.json') {
+        const metadata = object(parsed(regular(filename).bytes.toString('utf8')));
+        if (metadata.name === 'postgres') driverPackages022.push(filename);
+        if (metadata.name === 'drizzle-orm' && filename !== path.join(target, 'node_modules/drizzle-orm/package.json')) return failure();
+      }
+    }
+  };
+  scanDriver022(path.join(target, 'node_modules'));
+  if (driverPackages022.length !== (lane === 'postgres-js-esm' ? 1 : 0)) return failure();
+  if (lane !== 'postgres-js-esm') {
+    try { createRequire(path.join(target, 'package.json')).resolve('postgres'); return failure(); }
+    catch (reason) { if (!(reason instanceof Error && 'code' in reason && reason.code === 'MODULE_NOT_FOUND')) throw reason; }
+  }
+  const files022 = recipe022.files.map(entry => {
+    const read = regular(path.join(target, 'node_modules/drizzle-orm', entry.path));
+    if (read.identity.sha256 !== (lane === 'postgres-js-esm' ? entry.afterSha256 : entry.beforeSha256)
+      || read.bytes.length !== (lane === 'postgres-js-esm' ? entry.afterBytes : entry.beforeBytes)) return failure();
+    return { path: entry.path, sha256: read.identity.sha256, bytes: read.bytes.length };
+  });
+  const witnesses022 = recipe022.runtimeWitnesses.map(entry => {
+    const read = regular(path.join(target, 'node_modules/drizzle-orm', entry.path));
+    if (read.identity.sha256 !== entry.sha256 || read.bytes.length !== entry.bytes) return failure();
+    return { ...entry };
+  });
+  retainRuntimeEvidence(state, lane + '-types022-physical.json', { format: 1, recipeId: recipe022.id,
+    recipeSha256: postgresJsTypesRecipeSha256, helperSha256: helper022.identity.sha256,
+    packageIdentity: { name: recipe022.packageName, version: recipe022.version, resolved: recipe022.resolved, integrity: recipe022.integrity }, driverPresence: lane === 'postgres-js-esm' ? 'EXACT' : 'ABSENT', driverIdentity: lane === 'postgres-js-esm' ? { name: 'postgres', version: '4.1.0' } : null,
+    requirement: lane === 'postgres-js-esm' ? 'REQUIRED' : 'NOT_REQUIRED', stateBefore: lane === 'postgres-js-esm' ? 'PATCHED' : 'PRISTINE', stateAfter: lane === 'postgres-js-esm' ? 'PATCHED' : 'PRISTINE', action: 'inspect', files: files022, runtimeWitnesses: witnesses022 });
   if (lane === 'core-only') {
     const forbidden = /^(@nestjs\/|reflect-metadata$|rxjs$|@opentelemetry\/|cache-manager$|bull(?:mq)?$|kafkajs$|mysql2$|mssql$|sqlite3$|better-sqlite3$)/;
     for (const [location, raw] of Object.entries(object(lock.packages))) {
@@ -1387,7 +1617,7 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
   state.gates.set(lane, { laneId: lane, installationScope: lane, installCommandOrdinals: installOrdinals, typecheck: baselineCheck,
     build: absentCheck('NOT_STARTED'), negatives: negativesCheck, status: 'BLOCKED' });
   const admission = classifyInstalledCompiler(baselineCheck, lane);
-  if (!commandSettled(baseline, signal) || admission === 'BLOCKED' || baseline.stderr !== '') {
+  if (!commandSettled(baseline, signal) || admission !== 'CLEAN' || baseline.stderr !== '') {
     return { directory: target, identity, lockSha256, graphSha256, commands, compilerExit: baseline.exit, emitted: false, installedDirectory, environment,
       gate: { laneId: lane, installationScope: lane, installCommandOrdinals: installOrdinals, typecheck: baselineCheck,
         build: absentCheck('G5_BLOCKED'), negatives: absentCheck('G5_BLOCKED'), status: 'BLOCKED' } };
@@ -1514,8 +1744,7 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
   let emissionPrimary: Presence<unknown> = { present: false };
   try {
     if (fs.readdirSync(staging.path).length !== 0) return failure();
-    const emitArgs = [tsc, '-p', 'tsconfig.json', '--noEmit', 'false', '--outDir', staging.path, '--pretty', 'false', '--listFiles', '--listEmittedFiles',
-      ...(admission === 'EXACT_FOUR_WAIVER' ? ['--noEmitOnError', 'false'] : [])];
+    const emitArgs = [tsc, '-p', 'tsconfig.json', '--noEmit', 'false', '--outDir', staging.path, '--pretty', 'false', '--listFiles', '--listEmittedFiles'];
     const emitConfig = await execute(PINNED_NODE, [...emitArgs, '--showConfig'], 120000);
     if (!commandSettled(emitConfig, signal) || emitConfig.exit !== 0 || emitConfig.stderr !== '') return failure();
     const emittedEffective = object(parsed(emitConfig.stdout)), emittedOptions = object(emittedEffective.compilerOptions);
@@ -1551,10 +1780,12 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
     same(inputsBefore, inputsAfter); verifyInstallation(); same(verifyInstalledCompilerPins(target, lane, request.authority.packAuthority.compilerIdentity), versions);
     const projection = { scope: lane, admission, checkerOrdinal: baselineCheck.source.ordinal, emitterOrdinal: buildCheck.source.ordinal,
       inputsBeforeSha256: sha(canonical(inputsBefore)), inputsAfterSha256: sha(canonical(inputsAfter)), graphSha256: baselineCheck.inputGraphSha256,
-      configSha256: sha(canonical(effective)), versions, emitted: output.emitted.map(name => path.relative(staging.path, name)).sort(), files };
+      configSha256: sha(canonical(effective)), versions, emitted: output.emitted.map(name => path.relative(staging.path, name)).sort(), files,
+      ...(typesPatch === undefined ? {} : { typesPatch }) };
     const proofName = lane + '-emission-' + buildCheck.source.ordinal + '.json';
     const retained = retainRuntimeEvidence(state, proofName, { format: 1, runId: request.runId, invocationBindingSha256: request.invocationBindingSha256,
       artifactSha256: identity.artifact.sha256, projection, copiedInputs, inputsBefore, inputsAfter, effective,
+      ...(typesPatch === undefined ? {} : { typesPatchProof: patchProof }),
       emittedEffective: { ...emittedEffective, compilerOptions: { ...emittedOptions, outDir: path.relative(target, staging.path) } },
       nativeGraph: installedGraph(output.checkerOutput, target).map(name => path.relative(target, name)),
       nativeExit: build.exit, stdoutSha256: sha(build.stdout), checkerNativeExit: baseline.exit, outputIdentities,
@@ -1590,7 +1821,7 @@ const httpIds: readonly HttpCaseId[] = ['H-GET-A', 'H-GET-B', 'H-NO-BEARER', 'H-
   'H-DUPLICATE-HEADER', 'H-BODY-TENANT', 'H-BODY-EXTRA', 'H-BODY-TYPE', 'H-BODY-ID', 'H-BODY-LARGE', 'H-POST-A101', 'H-POST-B102',
   'H-DUPLICATE-PK', 'H-DUPLICATE-VALUE', 'H-AFTER-ERROR', 'H-PARALLEL', 'H-ABORT'];
 const oracleIds: readonly OracleCaseId[] = ['O-BASELINE18', 'O-AFTER-PROBES18', 'O-FINAL20', 'O-COUNTERPROOFS'];
-const cliIds: readonly CliCaseId[] = ['K-BIN', 'K-HELP', 'K-INVENTORY', 'K-BASELINE', 'K-DRIFT', 'K-USAGE', 'K-WRONG-PASSWORD', 'K-UNSUPPORTED', 'K-CANCEL', 'K-INVENTORY-V2', 'K-CONTEXT-V2', 'K-CONTEXT-V2-UNKNOWN'];
+const cliIds: readonly (CliCaseId | X01CaseId)[] = ['K-BIN', 'K-HELP', 'K-INVENTORY', 'K-BASELINE', 'K-DRIFT', 'K-USAGE', 'K-WRONG-PASSWORD', 'K-UNSUPPORTED', 'K-CANCEL', 'K-INVENTORY-V2', 'K-CONTEXT-V2', 'K-CONTEXT-V2-UNKNOWN', ...x01CaseIds];
 const negativeIds: readonly NegativeId[] = ['column', 'relation', 'value', 'selected-result', 'readonly-metadata', 'pg-owned-no-native-query-alias',
   'pg-owned-query-view-no-transaction', 'pg-owned-query-view-no-client', 'pg-owned-no-setTransaction', 'pg-owned-readonly-db', 'pg-owned-nested-options',
   'pg-owned-no-savepoint-alias', 'missing-access', 'access-shape', 'result', 'pool', 'bypass', 'snapshot', 'required-setting-key', 'async-inject-arity',
@@ -1654,7 +1885,7 @@ export function recordCapturedCommandChildren(state: Pick<RuntimeState, 'childre
 async function runtimeCommand(state: RuntimeState, id: CommandId, laneId: LaneId | 'library', caseId: CaseId | null,
   command: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal, milliseconds: number,
   readiness?: CliCancelReadiness): Promise<CapturedCommand> {
-  if (readiness !== undefined && (id !== 'CLI' || laneId !== 'cli' || caseId !== 'K-CANCEL'
+  if (readiness !== undefined && (id !== 'CLI' || laneId !== 'cli' || !(caseId === 'K-CANCEL' && readiness.kind === 'postgres-startup' || caseId === 'K-X01-CANCEL' && readiness.kind === 'postgres-authenticated')
     || command !== path.join(cwd, 'node_modules/.bin/tenancy-internal'))) return failure();
   const remaining = Math.floor(state.budgetEnd - performance.now()); if (remaining <= 0 || signal.aborted) return failure();
   const ordinal = state.commands.length + 1;
@@ -1811,16 +2042,22 @@ function verifyInstalledContent(directory: string, identity: CandidateIdentity):
 }
 function emptyChildren(): RuntimeState['children'] {
   const make = () => ({ spawned: 0, closed: 0, activeAtEnd: 0, streamsOpenAtEnd: 0, forcedTermination: false });
-  return { 'core-only': make(), 'nest-esm': make(), example: make(), cli: make() };
+  return { 'core-only': make(), 'nest-esm': make(), example: make(), cli: make(), 'postgres-js-esm': make() };
 }
 function pendingCases(ids: readonly CaseId[], reason: NotObservedReason): CaseResult[] {
   const observations: Readonly<{ kind: 'not-observed'; reason: NotObservedReason }> = { kind: 'not-observed', reason };
   return ids.map((caseId): CaseResult => {
+    if (isX01CaseId(caseId)) return { caseId, outcome: 'NOT_RUN', observations };
     // Narrow before constructing each variant; an unknown result never gains
     // facts or a broad assertion of CaseResult credibility.
     switch (caseId) {
+      case 'PJ04-INSTALLED': return { caseId, outcome: 'NOT_RUN', observations };
       case 'C-ROOT-IMPORT': return { caseId, outcome: 'NOT_RUN', observations };
       case 'C-OPTIONAL-CLOSURE': return { caseId, outcome: 'NOT_RUN', observations };
+      case 'C-CONTEXT-RUNTIME': return { caseId, outcome: 'NOT_RUN', observations };
+      case 'C-CONTEXT-TYPES': return { caseId, outcome: 'NOT_RUN', observations };
+      case 'C-CONTEXT-CLOSURE': return { caseId, outcome: 'NOT_RUN', observations };
+      case 'C-EXPORT-BOUNDARY': return { caseId, outcome: 'NOT_RUN', observations };
       case 'I-AUTH/CANON': return { caseId, outcome: 'NOT_RUN', observations };
       case 'I-SQL': return { caseId, outcome: 'NOT_RUN', observations };
       case 'I-TX': return { caseId, outcome: 'NOT_RUN', observations };
@@ -1914,12 +2151,16 @@ function workerSource(identity: CandidateIdentity, runId: string, binding: strin
   const prelude = [
     "import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';",
     "import {createHash} from 'node:crypto'; import {fileURLToPath} from 'node:url';",
-    "import {Pool,DatabaseError} from 'pg'; import {sql,DrizzleQueryError} from 'drizzle-orm';",
+    "import {Pool,DatabaseError} from 'pg'; import {eq,sql,DrizzleQueryError} from 'drizzle-orm';",
     "import {createTenantDatabase,createContextDatabase} from '@rls-drizzle/tenancy-internal/drizzle';",
     "import {TenancyError} from '@rls-drizzle/tenancy-internal';",
+    "import {createContextRuntime,assertContextScopeEqual} from '@rls-drizzle/tenancy-internal/context';",
     "import {TenancyModule,TENANT_DATABASE,CONTEXT_DATABASE} from '@rls-drizzle/tenancy-internal/nest';",
+    "import * as rootBarrel022 from '@rls-drizzle/tenancy-internal';import * as drizzleBarrel022 from '@rls-drizzle/tenancy-internal/drizzle';import * as nestBarrel022 from '@rls-drizzle/tenancy-internal/nest';",
     "import {Module} from '@nestjs/common'; import {NestFactory} from '@nestjs/core';",
     "import {parents,relations,startFixtureConsumer,startContextFixtureConsumer,contextDefinition,contextRelations,identities,organizations,accountRecords,accountChildren,demoContextIds,createDemoContextAuthority} from './dist/main.js';",
+    ...supportedSubpaths.filter(entry => entry.key === '.' || entry.key === './drizzle' || entry.key === './nest').map(entry =>
+      'assert.deepEqual(Object.keys(' + (entry.key === '.' ? 'rootBarrel022' : entry.key === './drizzle' ? 'drizzleBarrel022' : 'nestBarrel022') + ').sort(),' + JSON.stringify([...entry.runtime].sort()) + ');'),
     guard,
     Function.prototype.toString.call(canonicalWorkerReadyUrl),
     Function.prototype.toString.call(createWorkerPoolClose),
@@ -2089,7 +2330,14 @@ function libraryGate(request: ValidatedLaneRequest): Gates['libraryG3'] {
     { id: 'pg-policy-14', file: 'pg-core/policies.d.ts', line: 14, column: 15, code: 'TS2420', messageSha256: '70cf65fc3f3f463b6aa8d7168e782d2ff1f9507fb605e42e6410a3d83ba0eae0' },
     { id: 'pg-role-8', file: 'pg-core/roles.d.ts', line: 8, column: 15, code: 'TS2420', messageSha256: 'ddf89967e7c21098e8ed19b7cf09b7f253840ba0fd8ef06df15aa89732ac3631' },
   ];
-  if (value.admission === 'CLEAN' && nativeExit === 0 && diagnostics.length === 0) return { check, admission: 'CLEAN', matchedTupleIds: [] };
+  if (value.admission === 'CLEAN' && nativeExit === 0 && diagnostics.length === 0) {
+    const patch = object(value.patch), helper = regular(path.join(request.authority.packageRoot.path, typesPatchMember), 1024 * 1024);
+    const physical = inspectInstalledTypesPatch(path.resolve(request.authority.packageRoot.path, '../..'), 'PATCHED', helper.bytes.toString('utf8'));
+    if (patch.stateAfter !== 'PATCHED' || patch.helperSha256 !== helper.identity.sha256 || patch.recipeSha256 !== typesPatchRecipeHash
+      || compilerOptions.noEmitOnError !== true || value.emitterExitCode !== 0 || value.fullCompilerExitCode !== 0) return failure();
+    for (const file of physical.files) if (object(value.inputs)[path.join(path.resolve(request.authority.packageRoot.path, '../..'), 'node_modules/drizzle-orm', file.path)] !== file.sha256) return failure();
+    return { check, admission: 'CLEAN', matchedTupleIds: [] };
+  }
   if (value.admission !== 'WAIVER_APPLIED' || nativeExit !== 1 || !exactUndefined(diagnostics) || !Array.isArray(classification.accepted)
     || classification.accepted.length !== 4 || !Array.isArray(classification.unexpected) || classification.unexpected.length !== 0) return { check, admission: 'BLOCKED', matchedTupleIds: [] };
   const matched: G3TupleId[] = [];
@@ -2117,20 +2365,126 @@ function laneReport(id: LaneId, scope: InstallScope, identity: CandidateIdentity
     diagnostics: gate?.typecheck.kind === 'checked' ? gate.typecheck.diagnostics : [], caseIds: cases.map(c => c.caseId), caseResults: cases,
     children: { ...state.children[id] }, status };
 }
+async function postgresJsCases024(prepared: PreparedInstallation, artifact: ArchiveBinding, fixture: PostgresFixture,
+  docker: PostgresJsAdapterDocker, state: RuntimeState, signal: AbortSignal): Promise<CaseResult> {
+  const lane = 'postgres-js-esm', filename = path.join(prepared.directory, 'src/main.ts');
+  const source = regular(filename).bytes.toString('utf8'), sourceSha256 = sha(source);
+  if (sourceSha256 !== postgresJsTemplates024['fixtures/consumers/postgres-js-esm/src/main.ts']) return failure();
+  const lines = source.split('\n');
+  const cases = lines.flatMap((line, index) => {
+    const match = /^\s*\/\/ @ts-expect-error (pj024-[\w-]+)$/.exec(line);
+    return match?.[1] === undefined ? [] : [{ id: match[1], directive: index, statement: index + 1 }];
+  });
+  same(cases.map(item => item.id), postgresJsNegativeCodes024.map(([id]) => id));
+  const ts = object(parsed(regular(path.join(prepared.directory, 'node_modules/typescript/package.json')).bytes.toString('utf8')));
+  const tsc = path.resolve(prepared.directory, 'node_modules/typescript', text(object(ts.bin).tsc));
+  const baseline = prepared.gate.typecheck;
+  if (baseline.kind !== 'checked' || baseline.diagnostics.length || baseline.process.kind !== 'started' || baseline.process.nativeExit !== 0) return failure();
+  let removed: CompilerCheck = absentCheck('NOT_STARTED'), repaired: CompilerCheck = absentCheck('NOT_STARTED');
+  let negativePrimary: Presence<unknown> = { present: false };
+  const restorationFailures: unknown[] = [];
+  try {
+    for (const mode of ['removed', 'repaired']) {
+      const changed = [...lines];
+      for (const item of cases) {
+        if (mode === 'removed') changed[item.directive] = '';
+        else changed[item.statement] = item.id === 'pj024-result' ? "const wrong = '';"
+          : item.id === 'pj024-promise-result' ? 'const wrongPromise = result;' : 'void 0;';
+      }
+      fs.writeFileSync(filename, changed.join('\n'));
+      const result = await runtimeCommand(state, mode === 'removed' ? 'NEGATIVE_REMOVED' : 'NEGATIVE_REPAIRED', lane, 'PJ04-INSTALLED',
+        PINNED_NODE, [tsc, '-p', 'tsconfig.json', '--noEmit', '--pretty', 'false', '--listFiles'], prepared.directory, prepared.environment, signal, 120000);
+      const check = compilerEvidence(result, state.commands.at(-1)?.ordinal, prepared.directory,
+        { strict: true, skipLibCheck: false, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true, noEmitOnError: true, module: 'NodeNext', moduleResolution: 'NodeNext' }, prepared.graphSha256);
+      if (mode === 'removed') removed = check; else repaired = check;
+      retainRuntimeEvidence(state, lane + '-' + mode + '-native.json', { nativeExit: result.exit,
+        stdout: safeOutput(result.stdout, state, prepared.directory), stderr: safeOutput(result.stderr, state, prepared.directory), commandOrdinal: state.commands.length });
+      if (!commandSettled(result, signal) || result.exit !== 1 || result.stderr !== '') return failure();
+      const diagnostics = installedDiagnostics(result.stdout, prepared.directory);
+      if (diagnostics.length !== cases.length || diagnostics.some(diagnostic => diagnostic.file !== filename)) return failure();
+      for (let index = 0; index < cases.length; index++) {
+        const item = cases[index]!, diagnostic = diagnostics.find(d => d.line === (mode === 'removed' ? item.statement : item.directive) + 1);
+        if (!diagnostic || diagnostic.code !== (mode === 'removed' ? postgresJsNegativeCodes024[index]![1] : 'TS2578')) return failure();
+        if (mode === 'repaired' && (diagnostic.message !== "Unused '@ts-expect-error' directive."
+          || diagnostic.column !== lines[item.directive]!.indexOf('//') + 1)) return failure();
+      }
+    }
+  } catch (reason) { negativePrimary = { present: true, value: reason }; }
+  finally {
+    try {
+      // The legacy two-argument restorer is pinned to contracts.types.ts, not
+      // this fixture. Keep an independent024 preimage and post-write check.
+      if (sha(source) !== sourceSha256 || sourceSha256 !== postgresJsTemplates024['fixtures/consumers/postgres-js-esm/src/main.ts']) failure();
+      templateParents(filename); fs.writeFileSync(filename, source);
+      if (regular(filename).identity.sha256 !== sourceSha256) failure();
+    } catch (reason) { restorationFailures.push(reason); }
+  }
+  throwInstalledFailures(negativePrimary, restorationFailures);
+  artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
+  const physicalInventorySha256 = inspectDriverAbsence024(prepared.directory, lane);
+  await fixture.oracleContext('baseline');
+  await docker.oracleDeferred(fixture);
+  const endpoint = await fixture.endpoint(); state.secrets.add(endpoint.password);
+  const endpointFile = path.join(prepared.directory, 'postgres-js-endpoint.json');
+  writeExclusive(endpointFile, canonical(endpoint)); const endpointIdentity = regular(endpointFile).identity;
+  const script = path.join(prepared.directory, 'postgres-js-worker.mjs');
+  const program = postgresJsInstalledProgram024(); writeExclusive(script, program);
+  const programSha256 = regular(script).identity.sha256;
+  const protocolHelper = regular(path.join(state.request.authority.packageRoot.path, 'tests/support/postgres-js-wire-witness.ts'));
+  let result: CapturedCommand;
+  try {
+    result = await runtimeCommand(state, 'WORKER', lane, 'PJ04-INSTALLED', PINNED_NODE, [script], prepared.directory, prepared.environment, signal, 120000);
+  } finally {
+    same(regular(endpointFile).identity, endpointIdentity); fs.unlinkSync(endpointFile);
+  }
+  if (!commandSettled(result, signal) || result.exit !== 0 || result.stderr !== '') return failure();
+  const packet = exact(parsed(result.stdout), ['inspected', 'denied', 'result']);
+  same(packet.inspected, { exports: ['PostgresJsAdapterError', 'createPostgresJsContextDatabase', 'createPostgresJsTenantDatabase'], code: 'POSTGRES_JS_CLOSED' });
+  same(packet.denied, ['@rls-drizzle/tenancy-internal/postgres-js', '@rls-drizzle/tenancy-internal/unknown', '@rls-drizzle/tenancy-internal/postgres-js/executor']);
+  assertPostgresJsResult024(packet.result);
+  if (regular(script).identity.sha256 !== programSha256 || programSha256 !== sha(program)) return failure();
+  retainRuntimeEvidence(state, lane + '-protocol-program024.json', { format: 1, artifactSha256: artifact.identity.artifact.sha256,
+    workerCommandOrdinal: state.commands.length, helperSha256: protocolHelper.identity.sha256, programSha256 });
+  await fixture.oracleContext('baseline');
+  await docker.oracleDeferred(fixture);
+  artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
+  const facts: PostgresJsInstalledFacts024 = { artifactSha256: artifact.identity.artifact.sha256, physicalInventorySha256, sourceSha256,
+    restoredSourceSha256: sha(regular(filename).bytes), baseline, removed, repaired, process: processEvidence(result), result: packet.result,
+    oracleBefore: true, oracleAfter: true };
+  retainRuntimeEvidence(state, lane + '-result024.json', facts);
+  return { caseId: 'PJ04-INSTALLED', outcome: 'PASS', observations: observed(facts) };
+}
+
 async function coreCases(result: PreparedInstallation, artifact: ArchiveBinding, request: ValidatedLaneRequest, state: RuntimeState, signal: AbortSignal): Promise<CaseResult[]> {
   artifact.recheck(); verifyInstalledContent(result.installedDirectory, artifact.identity); const script = path.join(result.directory, 'root-smoke.mjs');
-  writeExclusive(script, "import{inspectInstalledRoot}from'./dist/main.js';process.stdout.write(JSON.stringify(inspectInstalledRoot()));\n");
+  writeExclusive(script, "import assert from 'node:assert/strict';import{inspectInstalledRoot,inspectInstalledContext}from'./dist/main.js';\n"
+    + 'const denied=[];for(const subpath of ' + JSON.stringify(privateSubpaths) + "){try{await import('@rls-drizzle/tenancy-internal'+subpath);assert.fail('PRIVATE_EXPORT_VISIBLE');}catch(e){assert.equal(e.code,'ERR_PACKAGE_PATH_NOT_EXPORTED');denied.push({subpath,code:e.code});}}\n"
+    + 'process.stdout.write(JSON.stringify({root:inspectInstalledRoot(),context:await inspectInstalledContext(),denied}));\n');
   const smoke = await runtimeCommand(state, 'ROOT_SMOKE', 'core-only', 'C-ROOT-IMPORT', PINNED_NODE, [script], result.directory, result.environment, signal, 10000);
   if (!commandSettled(smoke, signal) || smoke.exit !== 0 || smoke.stderr !== '') return failure();
-  const root = exact(parsed(smoke.stdout), ['exports', 'errorCode', 'optionalDependenciesPresent']);
+  const packet = exact(parsed(smoke.stdout), ['root', 'context', 'denied']);
+  const root = exact(packet.root, ['exports', 'errorCode', 'optionalDependenciesPresent']);
+  const context = decodeInstalledContext022(packet.context);
+  if (!Array.isArray(packet.denied)) return failure();
+  const denied = packet.denied.map((value: unknown) => {
+    const entry = exact(value, ['subpath', 'code']);
+    if (entry.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') return failure();
+    return { subpath: text(entry.subpath), code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' as const };
+  });
+  same(denied.map(entry => entry.subpath), privateSubpaths);
   same(root.exports, ['TenancyError', 'defineRlsContext']); if (root.errorCode !== 'TENANT_ACCESS_REQUIRED') return failure();
   const categories: OptionalFacts['categories'][number][] = [];
-  const names = ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express', 'reflect-metadata', 'rxjs', '@opentelemetry/api', 'cache-manager', 'bullmq', 'mysql2'];
+  const names = [['@nestjs/common', '@nestjs/testing', '@nestjs/microservices', '@nestjs/websockets'], ['@nestjs/core'], ['@nestjs/platform-express'], ['reflect-metadata'], ['rxjs'],
+    ['@opentelemetry/api', '@opentelemetry/sdk-node'], ['cache-manager', 'keyv', 'redis', 'ioredis'], ['bull', 'bullmq', 'kafkajs', 'amqplib', 'nats'],
+    ['pg', '@types/pg', 'mysql2', 'mssql', 'sqlite3', 'better-sqlite3', 'postgres', '@libsql/client']];
   const categoryNames: readonly OptionalCategory[] = ['NEST_COMMON', 'NEST_CORE', 'NEST_PLATFORM_EXPRESS', 'REFLECT_METADATA', 'RXJS', 'OTEL', 'CACHE', 'BROKER', 'EXTRA_DRIVER'];
   const inventory: [string, string][] = [];
   function scan(folder: string): void {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-      if (entry.isSymbolicLink()) continue;
+      if (entry.isSymbolicLink()) {
+        if (!path.relative(result.directory, folder).includes('/.bin')) return failure();
+        continue;
+      }
       const name = path.join(folder, entry.name);
       if (entry.isDirectory()) scan(name);
       else if (entry.name === 'package.json') inventory.push([path.relative(result.directory, name), sha(regular(name).bytes)]);
@@ -2139,20 +2493,55 @@ async function coreCases(result: PreparedInstallation, artifact: ArchiveBinding,
   scan(path.join(result.directory, 'node_modules'));
   const resolve = createRequire(path.join(result.directory, 'package.json')).resolve;
   for (let i = 0; i < categoryNames.length; i++) {
-    const category = categoryNames[i], name = names[i]; if (!category || !name) return failure();
+    const category = categoryNames[i], probes = names[i]; if (!category || !probes) return failure();
     const matches = inventory.filter(([filename]) => {
       const pkg = text(object(parsed(regular(path.join(result.directory, filename)).bytes.toString('utf8'))).name);
-      return i < 5 ? pkg === name : i === 5 ? pkg.startsWith('@opentelemetry/') : i === 6 ? /cache-manager|keyv/.test(pkg)
-        : i === 7 ? /^(bull|bullmq|kafkajs|amqplib)$/.test(pkg) : /^(mysql2|mssql|sqlite3|better-sqlite3|postgres|@libsql\/client)$/.test(pkg);
+      return i === 0 ? pkg.startsWith('@nestjs/') && pkg !== '@nestjs/core' && pkg !== '@nestjs/platform-express'
+        : i < 5 ? probes.includes(pkg) : i === 5 ? pkg.startsWith('@opentelemetry/') : i === 6 ? /^(cache-manager|keyv|redis|ioredis)$/.test(pkg)
+        : i === 7 ? /^(bull|bullmq|kafkajs|amqplib|nats)$/.test(pkg) : /^(pg|@types\/pg|mysql2|mssql|sqlite3|better-sqlite3|postgres|@libsql\/client)$/.test(pkg);
     });
     let resolvable = false;
-    try { resolve(name); resolvable = true; } catch (error) { if (!(error instanceof Error) || !('code' in error) || error.code !== 'MODULE_NOT_FOUND') throw error; }
+    for (const name of probes) {
+      try { resolve(name); resolvable = true; } catch (error) { if (!(error instanceof Error) || !('code' in error) || error.code !== 'MODULE_NOT_FOUND') throw error; }
+    }
     if (matches.length || resolvable) return failure();
     categories.push({ category, packageNames: [], installedCount: matches.length, resolvable });
   }
+  const physicalInventorySha256 = sha(canonical(inventory.sort()));
+  const closure = inspectInstalledClosures022(result.installedDirectory, physicalInventorySha256);
+  const filename = path.join(result.directory, 'src/main.ts'), source = regular(filename).bytes.toString('utf8');
+  const ts = object(parsed(regular(path.join(result.directory, 'node_modules/typescript/package.json')).bytes.toString('utf8')));
+  const tsc = path.resolve(result.directory, 'node_modules/typescript', text(object(ts.bin).tsc));
+  const baseline = result.gate.typecheck;
+  if (baseline.kind !== 'checked') return failure();
+  const types = await installedContextNegatives022({
+    read: () => regular(filename).bytes.toString('utf8'),
+    write: value => { templateParents(filename); fs.writeFileSync(filename, value); },
+    compile: async restored => {
+      const command = await runtimeCommand(state, restored ? 'CONTEXT_NEGATIVE_REPAIRED' : 'CONTEXT_NEGATIVE_REMOVED', 'core-only', 'C-CONTEXT-TYPES',
+        PINNED_NODE, [tsc, '-p', 'tsconfig.json', '--noEmit', '--pretty', 'false', '--listFiles'], result.directory, result.environment, signal, 120000);
+      retainRuntimeEvidence(state, 'core-only-context022-native-' + state.commands.length + '.json', { format: 1, commandOrdinal: state.commands.length,
+        nativeExit: command.exit, stdout: safeOutput(command.stdout, state, result.directory), stderr: safeOutput(command.stderr, state, result.directory) });
+      if (!commandSettled(command, signal) || command.stderr !== '') return failure();
+      const raw = installedDiagnostics(command.stdout, result.directory);
+      if (!restored && raw.length === 1) {
+        const directive = source.split('\n')[(raw[0]?.line ?? 0) - 2]?.trim();
+        const expected = context022Negatives.find(([id]) => directive === '// @ts-expect-error ' + id);
+        if (!expected || !raw[0]?.message.includes(expected[2])) return failure();
+      }
+      return compilerEvidence(command, state.commands.at(-1)?.ordinal, result.directory, baseline.options, result.graphSha256);
+    },
+  }, baseline, physicalInventorySha256);
+  if (sha(source) !== types.restoredSourceSha256) return failure();
+  inventory.length = 0; scan(path.join(result.directory, 'node_modules'));
+  if (sha(canonical(inventory.sort())) !== physicalInventorySha256) return failure();
   artifact.recheck(); verifyInstalledContent(result.installedDirectory, artifact.identity); validateCurrent(request, signal.aborted);
   return [{ caseId: 'C-ROOT-IMPORT', outcome: 'PASS', observations: observed({ exports: ['TenancyError', 'defineRlsContext'], errorCode: 'TENANT_ACCESS_REQUIRED', process: processEvidence(smoke) }) },
-    { caseId: 'C-OPTIONAL-CLOSURE', outcome: 'PASS', observations: observed({ physicalInventorySha256: sha(canonical(inventory.sort())), categories }) }];
+    { caseId: 'C-OPTIONAL-CLOSURE', outcome: 'PASS', observations: observed({ physicalInventorySha256, categories }) },
+    { caseId: 'C-CONTEXT-RUNTIME', outcome: 'PASS', observations: observed({ ...context, process: processEvidence(smoke), physicalInventorySha256 }) },
+    { caseId: 'C-CONTEXT-TYPES', outcome: 'PASS', observations: observed(types) },
+    { caseId: 'C-CONTEXT-CLOSURE', outcome: 'PASS', observations: observed(closure) },
+    { caseId: 'C-EXPORT-BOUNDARY', outcome: 'PASS', observations: observed({ denied, process: processEvidence(smoke), physicalInventorySha256 }) }];
 }
 
 function deferred<T>() {
@@ -2486,6 +2875,10 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
   const shebangMatched = regular(target).bytes.toString('utf8').startsWith('#!/usr/bin/env node\n'), executable = (targetStat.mode & 0o111) !== 0;
   if (!containedLink || !shebangMatched || !executable) return failure();
   artifact.recheck();
+  const barrelScript = path.join(prepared.directory, 'cli-barrel022.mjs');
+  writeExclusive(barrelScript, "import assert from 'node:assert/strict';import * as cli from '@rls-drizzle/tenancy-internal/cli';assert.deepEqual(Object.keys(cli).sort(),['runCli']);\n");
+  const barrel = await runtimeCommand(state, 'CLI', 'cli', null, PINNED_NODE, [barrelScript], prepared.directory, prepared.environment, signal, 10000);
+  if (!commandSettled(barrel, signal) || barrel.exit !== 0 || barrel.stdout !== '' || barrel.stderr !== '') return failure();
   const smoke = await runtimeCommand(state, 'CLI', 'cli', 'K-BIN', link, ['help'], prepared.directory, prepared.environment, signal, 10000);
   const smokeFacts = projectCli('help', smoke, state, prepared.directory);
   results.push({ caseId: 'K-BIN', outcome: cliPassed('K-HELP', smokeFacts, smoke.signalDelivery) ? 'PASS' : 'FAIL', observations: observed({
@@ -2497,6 +2890,28 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
   writeExclusive(inventory, regular(path.join(request.authority.packageRoot.path, 'tests/fixtures/doctor-inventory.json')).bytes.toString('utf8'));
   writeExclusive(inventoryV2, regular(path.join(request.authority.packageRoot.path, 'tests/fixtures/doctor-context-inventory.json')).bytes.toString('utf8'));
   writeExclusive(invalid, '{');
+  const x01Results: X01Result[] = [];
+  const legacyEndpoint = await fixture.endpoint(), contextEndpoint = await contextFixture.endpoint();
+  const x01: X01Ports = {
+    directory: dataDirectory, fixtureDirectory: path.join(request.authority.packageRoot.path, 'tests/fixtures'),
+    environment: prepared.environment,
+    legacyUri: connectionUri(legacyEndpoint, legacyEndpoint.password),
+    contextUri: connectionUri(contextEndpoint, contextEndpoint.password),
+    badPasswordUri: connectionUri(legacyEndpoint, legacyEndpoint.password + '-deliberately-wrong'),
+    registerSecret: value => { state.secrets.add(value); },
+    checkOutput: value => {
+      if (safeOutput(value, state, prepared.directory) !== value || /\b(?:SELECT|CREATE|ALTER|INSERT|DELETE|UPDATE|ROLLBACK|COMMIT)\s/u.test(value)) failure();
+      for (const name of ['Fixture Text', 'context_fixture', 'fixture_app', 'parents', 'children']) if (value.includes(name)) failure();
+    },
+    invoke: async (id, argv, environment, authenticatedReady) => {
+      validateCurrent(request, signal.aborted); artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
+      const readiness: CliCancelReadiness | undefined = authenticatedReady === undefined ? undefined : { kind: 'postgres-authenticated', ready: authenticatedReady };
+      const output = await runtimeCommand(state, 'CLI', 'cli', id, link, argv, prepared.directory, environment, signal, 45000, readiness);
+      artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
+      const delivery = output.signalDelivery;
+      return { stdout: output.stdout, stderr: output.stderr, process: processEvidence(output), authenticatedSignalDelivered: delivery.kind === 'observed' && delivery.value.readinessKind === 'postgres-authenticated' && delivery.value.delivered };
+    },
+  };
   async function invoke(id: Exclude<CliCaseId, 'K-BIN'>, f: PostgresFixture, badPassword = false): Promise<void> {
     validateCurrent(request, signal.aborted); artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
     let witness: Awaited<ReturnType<typeof createCliCancelWitness>> | undefined, primary: Presence<unknown> = { present: false };
@@ -2528,6 +2943,12 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
   await invoke('K-HELP', fixture); await invoke('K-INVENTORY', fixture); await invoke('K-BASELINE', fixture);
   await invoke('K-INVENTORY-V2', contextFixture); await invoke('K-CONTEXT-V2', contextFixture);
   await invoke('K-USAGE', fixture); await invoke('K-WRONG-PASSWORD', fixture, true);
+  // The same installed bin/digest, never runCli(source) or npx. Offline golden
+  // files are independent inputs; no changes to consumer template hash pins.
+  try {
+    await installedX01Offline(x01, x01Results);
+    await installedX01Connected(x01, x01Results);
+  } finally { results.push(...x01Results); x01Results.length = 0; }
   for (const [id, profile] of [['K-DRIFT', 'force-off'], ['K-UNSUPPORTED', 'view'], ['K-CONTEXT-V2-UNKNOWN', 'shadow-function']] as const) {
     validateCurrent(request, signal.aborted);
     const directory = ownDirectory(path.join(request.authority.transient.path, id));
@@ -2549,6 +2970,11 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
       if (id === 'K-CONTEXT-V2-UNKNOWN') { await extra.setupContext(); await extra.oracleContext('baseline'); await extra.configureContextDoctorCase(profile); }
       else { await extra.setupRls(); await extra.oracleRls(); await extra.configureDoctorCase(profile); }
       configured = true; await invoke(id, extra);
+      if (id === 'K-DRIFT' || id === 'K-CONTEXT-V2-UNKNOWN') {
+        const endpoint = await extra.endpoint(); state.secrets.add(endpoint.password);
+        try { await installedX01Negative(x01, x01Results, id === 'K-DRIFT' ? 'drift' : 'unknown', connectionUri(endpoint, endpoint.password)); }
+        finally { results.push(...x01Results); x01Results.length = 0; }
+      }
     } catch (reason) { ownFailure = { present: true, value: reason }; control.accept({ kind: 'FAILURE', stage: 'primary', reason }); }
     try {
       if (fixtureOwned) {
@@ -2580,6 +3006,10 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
   // Only the real installed bin's bounded PostgreSQL startup authorizes SIGINT;
   // the inert endpoint never supplies authentication, SQL or fixture credentials.
   await invoke('K-CANCEL', fixture);
+  // Closed final host owns its wire/fixture/files and verifies their absence.
+  // The installed child capture remains the original one; no second supervisor.
+  try { await installedX01Scenarios(x01, x01Results, createCliX01ScenarioHost()); }
+  finally { results.push(...x01Results); x01Results.length = 0; }
   artifact.recheck(); verifyInstalledContent(prepared.installedDirectory, artifact.identity);
 }
 async function auditGraph(request: ValidatedLaneRequest, state: RuntimeState, artifact: ArchiveBinding,
@@ -2687,7 +3117,7 @@ function passProgram(result: ProgramCaseResult): boolean {
   switch (result.caseId) {
     case 'I-CONTEXT': {
       const f = result.observations.value;
-      const scenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent'];
+      const scenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent', 'resource-sql-equality'];
       const http = ['identity-A', 'identity-B', 'accounts-A', 'accounts-B', 'spoof', 'downgrade', 'empty-dependent', 'empty-independent', 'unauthenticated'];
       return f.scenarios.length === scenarios.length && new Set(f.scenarios.map(s => s.id)).size === scenarios.length
         && f.scenarios.every(s => scenarios.includes(s.id) && s.matched)
@@ -2695,12 +3125,14 @@ function passProgram(result: ProgramCaseResult): boolean {
         && f.localRollbackPids.length === 3 && f.localRollbackPids.every(p => Number.isSafeInteger(p) && p > 0 && p === f.localRollbackPids[0])
         && f.discardPids.length === 2 && f.discardPids.every(p => Number.isSafeInteger(p) && p > 0) && f.discardPids[0] !== f.discardPids[1]
         && f.empty.acquireBefore === f.empty.acquireAfter && f.empty.workCalls === 0 && f.empty.code === 'CONTEXT_EMPTY_DENIED'
+        && f.resourceSql.resourceAuthorizations === 4 && f.resourceSql.databaseAuthorizations === 4 && f.resourceSql.matchedQueries === 2
+        && f.resourceSql.mismatchQueries === 0 && f.resourceSql.revokedQueries === 0 && f.resourceSql.mismatches === 1 && f.resourceSql.revocations === 1
         && f.http.length === http.length && new Set(f.http.map(h => h.id)).size === http.length
         && f.http.every(h => http.includes(h.id) && h.matched && h.status === (h.id === 'spoof' || h.id === 'empty-dependent' ? 403 : h.id === 'downgrade' ? 400 : h.id === 'unauthenticated' ? 401 : 200))
         && f.oracleBefore && f.oracleAfter;
     }
     case 'I-AUTH/CANON': { const f = result.observations.value; return f.missingWorkCalls === 0 && f.deniedWorkCalls === 0 && f.canonicalWorkCalls === 1 && f.canonicalIdentityMatched && f.canonicalSettingMatched && f.canonicalDatasetMatched; }
-    case 'I-SQL': { const f = result.observations.value; return f.scenarios.length === 7 && new Set(f.scenarios.map(s => s.id)).size === 7
+    case 'I-SQL': { const f = result.observations.value; return f.scenarios.length === 9 && new Set(f.scenarios.map(s => s.id)).size === 9
       && f.scenarios.every(s => s.rowCount === (s.id === 'MISSING_SETTING' ? 0 : 1) && s.datasetMatched && s.childCount === (s.id.startsWith('RELATION_') ? 1 : null)
         && s.settingMatched === (s.id === 'MISSING_SETTING' ? null : true))
       && f.role.sessionEqualsCurrent && f.role.appRoleMatched && !f.role.superuser && !f.role.bypassRls && !f.role.ownsObjects && f.role.memberships === 0; }
@@ -2753,10 +3185,11 @@ export async function runInstalledCandidate(input: ValidatedLaneRequest): Promis
   let artifact: ArchiveBinding | undefined, fixture: PostgresFixture | undefined, contextFixture: PostgresFixture | undefined,
     local: Awaited<ReturnType<typeof localDocker>> | undefined;
   let contextBaselineObserved = false;
+  let contextDocker024: PostgresJsAdapterDocker | undefined;
   let worker: WorkerSession | undefined, workerClosed = false, workerCloseAttempted = false,
-    scopeReady: PreparedInstallation | undefined, core: PreparedInstallation | undefined;
+    scopeReady: PreparedInstallation | undefined, core: PreparedInstallation | undefined, postgresJsReady: PreparedInstallation | undefined;
   let library: Gates['libraryG3'] = { check: absentCheck('NOT_STARTED'), admission: 'NOT_RUN', matchedTupleIds: [] };
-  const results: Record<LaneId, CaseResult[]> = { 'core-only': [], 'nest-esm': [], example: [], cli: [] };
+  const results: Record<LaneId, CaseResult[]> = { 'core-only': [], 'nest-esm': [], example: [], cli: [], 'postgres-js-esm': [] };
   const written = new Set<string>();
   const installScope: InstallScope = request.mode === 'consumer' ? 'nest-esm' : 'example';
   let probesStarted = false, probesReceived = false;
@@ -2786,17 +3219,27 @@ export async function runInstalledCandidate(input: ValidatedLaneRequest): Promis
     scopeReady = await prepareInstalledSandbox(request, installScope, artifact.path, artifact.identity, abort.signal, state);
     state.gates.set(installScope, scopeReady.gate);
     blocked = !await auditGraph(request, state, artifact, installScope, scopeReady.directory, scopeReady.environment, scopeReady.graphSha256, abort.signal) || blocked;
+    if (request.mode === 'consumer') {
+      postgresJsReady = await prepareInstalledSandbox(request, 'postgres-js-esm', artifact.path, artifact.identity, abort.signal, state);
+      state.gates.set('postgres-js-esm', postgresJsReady.gate);
+      blocked = !await auditGraph(request, state, artifact, 'postgres-js-esm', postgresJsReady.directory, postgresJsReady.environment, postgresJsReady.graphSha256, abort.signal) || blocked;
+      if (!postgresJsReady.emitted) blocked = true;
+    }
     if (scopeReady.emitted) {
       operation = 'PROCESS_FAILED'; validateCurrent(request, abort.signal.aborted); local = await localDocker(); fixture = new PostgresFixture(local.docker, abort.signal);
       recordFixtureResource(state, request, 'legacy', fixture);
       await fixture.preflight(); validateCurrent(request, abort.signal.aborted);
       control.accept({ kind: 'FIXTURE_OWNED' });
       await fixture.acquire(); await fixture.ready(); await fixture.setupRls();
-      contextFixture = new PostgresFixture(local.docker, abort.signal);
+      if (postgresJsReady !== undefined) contextDocker024 = new PostgresJsAdapterDocker(local.docker);
+      contextFixture = new PostgresFixture(contextDocker024 ?? local.docker, abort.signal, contextDocker024 === undefined ? {} : { environment: 'alpine186' });
       recordFixtureResource(state, request, 'context', contextFixture);
       await contextFixture.preflight(); validateCurrent(request, abort.signal.aborted);
       await contextFixture.acquire(); await contextFixture.ready(); await contextFixture.setupContext();
       await contextFixture.oracleContext('baseline'); contextBaselineObserved = true;
+      if (postgresJsReady?.emitted && contextDocker024 !== undefined) {
+        results['postgres-js-esm'].push(await postgresJsCases024(postgresJsReady, artifact, contextFixture, contextDocker024, state, abort.signal));
+      }
       operation = 'ORACLE_FAILED';
       const baseline = await oracleCase(fixture, 'baseline', rlsBaseline(fixture.evidence.run)); results[installScope].push(baseline);
       if (baseline.outcome !== 'PASS') throw new Error('ORACLE_FAILED');
@@ -2912,18 +3355,18 @@ export async function runInstalledCandidate(input: ValidatedLaneRequest): Promis
   const view = control.view(), uncertain = view.uncertain || !view.transientRemoved || state.unsafeChildren;
   const reason: NotObservedReason = abort.signal.aborted ? deadlineHit ? 'DEADLINE' : 'CANCELLED'
     : state.gates.has(installScope) && !['PASS', 'EXACT_FOUR_WAIVER'].includes(state.gates.get(installScope)?.status ?? '') ? 'G5_BLOCKED' : 'UPSTREAM_BLOCKED';
-  const expected: Record<LaneId, readonly CaseId[]> = { 'core-only': ['C-ROOT-IMPORT', 'C-OPTIONAL-CLOSURE'],
-    'nest-esm': [...programIds, ...httpIds, ...oracleIds], example: [...programIds, ...httpIds, ...oracleIds], cli: cliIds };
-  const scopes: readonly LaneId[] = request.mode === 'consumer' ? ['core-only', 'nest-esm', 'cli'] : ['example', 'cli'];
+  const expected: Record<LaneId, readonly CaseId[]> = { 'core-only': ['C-ROOT-IMPORT', 'C-OPTIONAL-CLOSURE', ...contextCoreCaseIds],
+    'nest-esm': [...programIds, ...httpIds, ...oracleIds], example: [...programIds, ...httpIds, ...oracleIds], cli: cliIds, 'postgres-js-esm': ['PJ04-INSTALLED'] };
+  const scopes: readonly LaneId[] = request.mode === 'consumer' ? ['core-only', 'nest-esm', 'cli', 'postgres-js-esm'] : ['example', 'cli'];
   const lanes = scopes.map(id => {
-    const installation = id === 'core-only' ? core : scopeReady;
+    const installation = id === 'core-only' ? core : id === 'postgres-js-esm' ? postgresJsReady : scopeReady;
     const cases = fillCases(expected[id], results[id], id === 'core-only' && core?.emitted === false ? 'G5_BLOCKED' : reason);
     const status: CaseOutcome = !installation?.emitted ? 'BLOCKED' : cases.every(c => c.outcome === 'PASS') ? 'PASS'
       : cases.some(c => c.outcome === 'FAIL') ? 'FAIL' : 'INCONCLUSIVE';
-    return laneReport(id, id === 'core-only' ? 'core-only' : installScope, artifact?.identity, state, installation, cases, status);
+    return laneReport(id, id === 'core-only' ? 'core-only' : id === 'postgres-js-esm' ? 'postgres-js-esm' : installScope, artifact?.identity, state, installation, cases, status);
   });
   const g5 = scopes.map((laneId): G5LaneGate => {
-    const installationScope = laneId === 'core-only' ? 'core-only' : installScope;
+    const installationScope = laneId === 'core-only' ? 'core-only' : laneId === 'postgres-js-esm' ? 'postgres-js-esm' : installScope;
     const found = state.gates.get(installationScope);
     return found ? { ...found, laneId, installationScope,
       negatives: laneId === 'cli' && ['PASS', 'EXACT_FOUR_WAIVER'].includes(found.status) ? absentCheck('NOT_APPLICABLE') : found.negatives } : { laneId, installationScope,
@@ -3034,7 +3477,12 @@ async function probes(){
    const role=(await one.p.query("select session_user=current_user as same,current_user='fixture_app' as app,r.rolsuper as super,r.rolbypassrls as bypass,(select count(*)::int from pg_auth_members where member=r.oid) as memberships,(exists(select from pg_class where relowner=r.oid) or exists(select from pg_namespace where nspowner=r.oid) or exists(select from pg_database where datdba=r.oid)) as owns from pg_roles r where rolname=current_user")).rows[0];
    assert.deepEqual(role,{same:true,app:true,super:false,bypass:false,memberships:0,owns:false});const scenarios=[];
    for(const t of ['A','B'])await db.transaction(access(t),async(tx)=>{
-    const selected=await tx.db.select().from(parents).orderBy(parents.id);assert.deepEqual(selected,expected(t));const selectedSetting=await settingMatches(tx,t);assert(selectedSetting);scenarios.push({id:'SELECT_'+t,rowCount:selected.length,childCount:null,datasetMatched:true,settingMatched:selectedSetting});
+     const selected=await tx.db.select().from(parents).orderBy(parents.id);assert.deepEqual(selected,expected(t));const selectedSetting=await settingMatches(tx,t);assert(selectedSetting);scenarios.push({id:'SELECT_'+t,rowCount:selected.length,childCount:null,datasetMatched:true,settingMatched:selectedSetting});
+     const beforePrepared=await tx.db.execute(sql.raw('SELECT pg_backend_pid() AS pid'),'objects');
+     const prepared=await tx.db.select().from(parents).where(eq(parents.id,sql.placeholder('id'))).prepare('installed_pg024').execute({id:t==='A'?1:2});assert.deepEqual(prepared,expected(t));
+     const afterPrepared=await tx.db.execute(sql.raw('SELECT pg_backend_pid() AS pid'),'objects');assert.equal(afterPrepared[0].pid,beforePrepared[0].pid);
+     assert.deepEqual(await tx.db.execute(sql.raw("SELECT name FROM pg_prepared_statements WHERE name='installed_pg024'"),'objects'),[{name:'installed_pg024'}]);
+     const preparedSetting=await settingMatches(tx,t);assert(preparedSetting);scenarios.push({id:'PREPARED_'+t,rowCount:prepared.length,childCount:null,datasetMatched:true,settingMatched:preparedSetting});
     const related=await tx.db.query.parents.findMany({with:{children:true}});assert.deepEqual(related,expectedRelated(t));const relatedSetting=await settingMatches(tx,t);assert(relatedSetting);scenarios.push({id:'RELATION_'+t,rowCount:related.length,childCount:related.reduce((n,p)=>n+p.children.length,0),datasetMatched:true,settingMatched:relatedSetting});
     const pieces=['select tenant_id as "tenantId",id,value from "Fixture Text".parents where tenant_id = ',' order by id'];
     const raw=await tx.db.execute(sql(Object.assign([...pieces],{raw:pieces}),t),'objects');assert.deepEqual(raw,expected(t));const rawSetting=await settingMatches(tx,t);assert(rawSetting);scenarios.push({id:'RAW_'+t,rowCount:raw.length,childCount:null,datasetMatched:true,settingMatched:rawSetting});
@@ -3195,15 +3643,50 @@ async function contextProbes(){
  const parallel=createContextDatabase(options(concurrent.p));let arrived=0,release;const barrier=new Promise(resolve=>{release=resolve;}),pids=[];
  const jobs=[['identity',a,'A'],['identity',b,'B'],['accounts_subject',a,'A']].map(([profile,principal,who])=>parallel.transaction(access(profile,principal),async tx=>{
   pids.push(await pid(tx));if(profile==='identity')assert.deepEqual(await tx.db.select().from(identities),expectedIdentity(who));else assert.deepEqual(await tx.db.query.accountRecords.findMany({with:{children:true}}),expectedAccounts(who));if(++arrived===3)release();await barrier;
- }));for(const job of jobs)void job.catch(()=>{});try{await Promise.all(jobs);}finally{release();await Promise.allSettled(jobs);}assert.equal(new Set(pids).size,3);mark('concurrent');
- const http=[];
+  }));for(const job of jobs)void job.catch(()=>{});try{await Promise.all(jobs);}finally{release();await Promise.allSettled(jobs);}assert.equal(new Set(pids).size,3);mark('concurrent');
+  //022 resource and installed Nest database reauthorize independently. Equality
+  // gates tx.db, not BEGIN/preflight/LOCAL, under the same trusted definition.
+  const resourceSql={resourceAuthorizations:0,databaseAuthorizations:0,matchedQueries:0,mismatchQueries:0,revokedQueries:0,mismatches:0,revocations:0};
+  const resourceRuntime=createContextRuntime({context:contextDefinition,authorizer:{async authorize(request){resourceSql.resourceAuthorizations++;return authority.authorizer.authorize(request);}}});
+  let suspended=false,permitted=true,override,authEntered,authRelease;
+  const sqlAuthorizer={async authorize(request){resourceSql.databaseAuthorizations++;if(suspended){authEntered.resolve();await authRelease.promise;}
+   if(!permitted)return null;return authority.authorizer.authorize(override===undefined?request:{profile:request.profile,principal:override});}};
+  class ResourceSqlRoot{};Module({imports:[TenancyModule.forContext({...options(pool),authorizer:sqlAuthorizer})]})(ResourceSqlRoot);
+  const resourceSqlApp=await NestFactory.createApplicationContext(ResourceSqlRoot,{logger:false,abortOnError:false});contexts.add(resourceSqlApp);
+  try{
+   const resourceDatabase=resourceSqlApp.get(CONTEXT_DATABASE);
+   for(const [who,principal] of [['A',a],['B',b]]){
+    const request=access('organization',principal);
+    const rows=await resourceRuntime.run(request,async resourceScope=>resourceDatabase.transaction(request,async(tx,databaseScope)=>{
+     assertContextScopeEqual(contextDefinition,resourceScope,databaseScope);resourceSql.matchedQueries++;
+     return tx.db.select().from(organizations);
+    }));assert.deepEqual(rows,expectedOrganization(who));
+   }
+   for(const mode of ['changed','revoked']){
+    authEntered=Promise.withResolvers();authRelease=Promise.withResolvers();suspended=true;permitted=true;override=undefined;
+    let dbCallbacks=0;const request=access('organization');
+    const operation=resourceRuntime.run(request,async resourceScope=>resourceDatabase.transaction(request,async(tx,databaseScope)=>{
+     dbCallbacks++;assertContextScopeEqual(contextDefinition,resourceScope,databaseScope);
+     if(mode==='changed')resourceSql.mismatchQueries++;else resourceSql.revokedQueries++;
+     await tx.db.update(organizations).set({value:'must-not-write-stale-scope'});
+    }));
+    const rejected=assert.rejects(operation,e=>e instanceof TenancyError&&e.code===(mode==='changed'?'CONTEXT_SCOPE_MISMATCH':'CONTEXT_ACCESS_DENIED'));
+    void rejected.catch(()=>authEntered.resolve());
+    try{await authEntered.promise;assert.equal(dbCallbacks,0);if(mode==='changed')override=b;else permitted=false;}
+    finally{authRelease.resolve();await rejected;}
+    assert.equal(dbCallbacks,mode==='changed'?1:0);assert.equal(resourceSql.mismatchQueries,0);assert.equal(resourceSql.revokedQueries,0);
+    if(mode==='changed')resourceSql.mismatches++;else resourceSql.revocations++;await outside();
+   }
+   assert.deepEqual(resourceSql,{resourceAuthorizations:4,databaseAuthorizations:4,matchedQueries:2,mismatchQueries:0,revokedQueries:0,mismatches:1,revocations:1});mark('resource-sql-equality');
+  }finally{await resourceSqlApp.close();contexts.delete(resourceSqlApp);}
+  const http=[];
  for(const [id,route,token,extra,status,expected] of [
   ['identity-A','identity','a',{},200,expectedIdentity('A')],['identity-B','identity','b',{},200,expectedIdentity('B')],
   ['accounts-A','accounts','a',{},200,expectedAccounts('A')],['accounts-B','accounts','b',{},200,expectedAccounts('B')],
   ['spoof','organizations','a',{'x-organization':i.organizationB},403,null],['downgrade','accounts','a',{'x-profile':'identity'},400,null],
   ['empty-dependent','accounts','empty',{},403,null],['empty-independent','identity-optional-accounts','empty',{},200,expectedIdentity('A')],['unauthenticated','identity',null,{},401,null],
  ]){const response=await fetch(new URL('/'+route,contextApp.url),{headers:{...(token?{authorization:'Bearer demo-token-'+token}:{}),...extra},signal:AbortSignal.timeout(5000)});assert.equal(response.status,status);const body=await response.json();assert.deepEqual(body,expected===null?{error:'REQUEST_REJECTED'}:expected);http.push({id,status:response.status,matched:true});}
- return {scenarios,reusePids,localRollbackPids,discardPids,empty:{acquireBefore,acquireAfter,workCalls:callback,code:emptyCode},http,oracleBefore:false,oracleAfter:false};
+  return {scenarios,reusePids,localRollbackPids,discardPids,empty:{acquireBefore,acquireAfter,workCalls:callback,code:emptyCode},resourceSql,http,oracleBefore:false,oracleAfter:false};
 }
 `;
 }

@@ -15,6 +15,7 @@ const lanes = Object.freeze({
   'http': 'nest-http.integration.js',
   'doctor': 'doctor.integration.js',
   'context-capture': 'context-capture.integration.js',
+  'postgres-js-adapter': 'postgres-js-adapter.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {

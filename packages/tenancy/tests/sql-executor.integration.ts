@@ -1,10 +1,11 @@
-// Explicit pg-owned SQL lane; not node:test discovery and never a full G4 approval.
+// Explicit pg-owned SQL corpus; native0 is scoped completion, never full G4 approval.
 import assert from 'node:assert/strict';
 import pg, { DatabaseError } from 'pg';
 import type { Pool, PoolClient } from 'pg';
 import { and, DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { createContextDatabase, createTenantDatabase } from '../src/drizzle/index.js';
+import { assertContextScopeEqual, createContextRuntime } from '../src/context/index.js';
 import type { TenantAuthorizer } from '../src/contracts.js';
 import { TenancyError } from '../src/errors.js';
 import { HarnessError, localDocker, PostgresFixture, safeCode, signalScope } from './support/postgres-harness.js';
@@ -16,6 +17,12 @@ import { ContextFixtureAuthorizer, executeContextFixture, fixtureContext } from 
 import type { ContextWork, ContextRunResult } from './support/context-fixture.js';
 import { CONTEXT_IDS as ids, CONTEXT_KEYS } from './support/context-fixture-cases.js';
 import * as contextSchema from './support/context-test-schema.js';
+import { classifySqlCorpus } from './support/sql-corpus-completion.js';
+import type { SqlCorpusSnapshot } from './support/sql-corpus-completion.js';
+import { pgPreparedCases } from './support/pg-prepared-cases.js';
+import type { PgPreparedEvidence } from './support/pg-prepared-cases.js';
+
+const pgPreparedEvidence: PgPreparedEvidence[] = [];
 
 const access = (tenantId: string) => ({ tenantId, principal: { subject: 'synthetic-verified-by-test' } });
 const allow: TenantAuthorizer = { authorize: async request => ({ tenantId: request.tenantId }) };
@@ -38,6 +45,7 @@ const contextSerialMarkers = Object.freeze([
   'CTX015-HEALTHY-REUSE-PRINCIPAL-OPTIONAL', 'CTX015-CRUD-RAW-PREPARED-RELATIONS-NESTED-AUTH',
   'CTX015-SNAPSHOT-BEFORE-NATIVE-ACQUIRE', 'CTX015-DIRECT-LOCAL-ROLLBACK-SAME-PID',
   'CTX015-ERROR-DISCARD-REPLACEMENT-NOT-ROLLBACK-CLEAN-PROOF', 'CTX015-ALL-KEY-PREFLIGHT-SECOND-LAST-SETTER',
+  'CTX022-RESOURCE-DATABASE-REAUTH-EQUALITY',
 ]);
 const contextParallelMarker = 'CTX015-PARALLEL-CAUSAL-BARRIER';
 const contextEnvironments = Object.freeze([
@@ -343,6 +351,66 @@ async function contextParallel(context: ContextWork): Promise<void> {
   contextProofs.push({ id: 'CTX015-PARALLEL-CAUSAL-BARRIER', environment: context.fixture.evidence.image.tag, facts: { entered, distinctPids: backend.size } });
 }
 
+/** Independent runtime and DB authorization; equality precedes protected SQL. */
+async function contextResourceComposition(context: ContextWork): Promise<void> {
+  const authority = new ContextFixtureAuthorizer();
+  const resource = createContextRuntime({ context: fixtureContext, authorizer: authority });
+  let databaseAuthorizations = 0, protectedQueries = 0, databaseCallbacks = 0;
+  const database = createContextDatabase({ pool: context.pool, relations: contextSchema.contextRelations, context: fixtureContext,
+    authorizer: { authorize: async request => { databaseAuthorizations++; return authority.authorize(request); } } });
+  for (const [principal, id] of [[authority.principalA, 1], [authority.principalB, 2]] as const) {
+    const request = { profile: 'organization' as const, principal };
+    const result = await resource.run(request, async resourceScope => database.transaction(request, async (tx, databaseScope) => {
+      databaseCallbacks++;
+      assertContextScopeEqual(fixtureContext, resourceScope, databaseScope);
+      protectedQueries++;
+      return tx.db.select({ id: contextSchema.organizations.id }).from(contextSchema.organizations);
+    }));
+    assert.deepEqual(result, [{ id }]);
+  }
+  assert.equal(databaseAuthorizations, 2); assert.equal(databaseCallbacks, 2); assert.equal(protectedQueries, 2);
+  // Causal barriers put the authority change AFTER the resource snapshot and
+  // DURING the independently awaited DB authorizer. No timer/race assumptions.
+  let mismatches = 0, revocations = 0;
+  for (const mode of ['changed', 'revoked'] as const) {
+    const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    let permitted = true;
+    let principal: typeof authority.principalA | typeof authority.principalB = authority.principalA;
+    let callbacks = 0, queries = 0;
+    const changingDatabase = createContextDatabase({ pool: context.pool, relations: contextSchema.contextRelations, context: fixtureContext,
+      authorizer: { authorize: async request => {
+        databaseAuthorizations++; entered.resolve(); await release.promise;
+        if (!permitted) return null;
+        return authority.authorize({ profile: request.profile, principal });
+      } } });
+    const request = { profile: 'organization' as const, principal: authority.principalA };
+    const operation = resource.run(request, async resourceScope => changingDatabase.transaction(request, async (tx, databaseScope) => {
+      callbacks++;
+      assertContextScopeEqual(fixtureContext, resourceScope, databaseScope);
+      // Even a write cannot be reached or persisted under the stale resource
+      // scope; the fixture's independent admin oracle checks the full dataset.
+      queries++;
+      await tx.db.update(contextSchema.organizations).set({ value: 'must-not-write-stale-scope' });
+    }));
+    const rejected = assert.rejects(operation, code(mode === 'changed' ? 'CONTEXT_SCOPE_MISMATCH' : 'CONTEXT_ACCESS_DENIED'));
+    // Observe the assertion immediately while the DB authorizer is suspended.
+    void rejected.catch(() => entered.resolve());
+    try {
+      await entered.promise;
+      assert.equal(callbacks, 0); assert.equal(queries, 0);
+      if (mode === 'changed') principal = authority.principalB;
+      else permitted = false;
+    } finally { release.resolve(); await rejected; }
+    assert.equal(queries, 0); assert.equal(callbacks, mode === 'changed' ? 1 : 0);
+    if (mode === 'changed') mismatches++; else revocations++;
+    await contextClean(context.pool); await context.fixture.oracleContext('baseline');
+  }
+  assert.equal(databaseAuthorizations, 4);
+  assert.equal(protectedQueries, 2); assert.equal(mismatches, 1); assert.equal(revocations, 1);
+  contextProofs.push({ id: 'CTX022-RESOURCE-DATABASE-REAUTH-EQUALITY', environment: context.fixture.evidence.image.tag,
+    facts: { databaseAuthorizations, protectedQueries, mismatches, revocations, deniedProtectedQueries: 0, completed: true } });
+}
+
 async function contextMatrix(local: LocalDocker, signal: AbortSignal): Promise<void> {
   for (const environment of contextEnvironments) for (const lane of ['serial', 'parallel'] as const) {
     if (signal.aborted) throw new HarnessError('CANCELLED');
@@ -351,7 +419,7 @@ async function contextMatrix(local: LocalDocker, signal: AbortSignal): Promise<v
     const result = await executeContextFixture(fixture, lane, async context => {
       await fixture.oracleContext('baseline'); dataset.baselineBefore = true;
       if (lane === 'parallel') await contextParallel(context);
-      else { await contextSemantics(context); await contextSnapshotAtAcquire(context); await contextLocalRollback(context); await contextSetupFaults(context); }
+      else { await contextSemantics(context); await contextSnapshotAtAcquire(context); await contextLocalRollback(context); await contextSetupFaults(context); await contextResourceComposition(context); }
       await fixture.oracleContext('baseline'); dataset.baselineAfter = true;
     }); contextResults.push(result);
     const absence = { containerId: result.evidence.container, networkId: result.evidence.network, containerAbsent: false, networkAbsent: false };
@@ -381,6 +449,7 @@ async function contextMatrix(local: LocalDocker, signal: AbortSignal): Promise<v
   assert.equal(new Set(contextFixtures.map(fixture => fixture.absence.networkId)).size, 4);
   assert.deepEqual(observedContextMarkers().sort(), [...expectedContextMarkers].sort());
 }
+// Historical native-lane snapshot, not executions performed by this SQL command.
 const blocked = [
   { id: 'PG-OWNED-NATIVE-FAULTS', status: 'NATIVE_PROOF_PENDING', reason: 'Pg-owned child requires independently reviewed/admitted existing parent transport; generic controls and old native PASS do not prove this implementation.' },
   { id: 'NATIVE-AC3-ROLLBACK', status: 'NATIVE_PROOF_PENDING', reason: 'Root/savepoint SQL errors, real secondary identities and uncertain COMMIT require the new product child and independent native execution; AC3 is not waived.' },
@@ -835,6 +904,7 @@ async function semantics(context: RlsWork, profile: RlsProfile): Promise<void> {
 async function reuseAndLimits(context: RlsWork, profile: RlsProfile): Promise<void> {
   const [a, b] = RLS_TENANTS[profile.type];
   await ownedPool(context, 1, `reuse-${profile.name}`, async pool => {
+    await pgPreparedCases(context, pool, profile, pgPreparedEvidence);
     const { db, parents, relations } = database(pool, profile);
     let firstPid: number | undefined;
     for (const tenant of [a, b, a]) {
@@ -1278,7 +1348,8 @@ async function main(): Promise<void> {
   const scope = signalScope();
   let local: LocalDocker | undefined, result: RlsRunResult | undefined;
   let primary: string | undefined, cleanup: string | undefined;
-  // Exact private selectors only. No args retains all historical full obligations.
+  let legacyFullOracleVerified = false, mainIndependentAbsenceVerified = false, localDisposed = false;
+  // Exact private selectors only. Full selects this SQL/context corpus, not every G4 native lane.
   const mode = process.argv.length === 2 ? 'full' : process.argv.length === 4 && process.argv[2] === '--case'
     ? process.argv[3] === 'ACTIVE-CLIENT-HANDOFF' ? 'handoff'
       : process.argv[3] === 'SQL01-SETTER-FAULT' ? 'setter'
@@ -1352,43 +1423,43 @@ async function main(): Promise<void> {
         }
         for (const mutation of ['dataset', 'missing-row', 'policy'] as const) await fixture.counterproofRls(mutation);
         await fixture.oracleRls();
+        legacyFullOracleVerified = true;
       });
       assert.equal(result.ok, true);
       assert.equal(result.host.roleVerified, true); assert.equal(result.host.poolEnded, true); assert.equal(result.host.leasesAfterClose, 0);
       await absent(local, result);
+      mainIndependentAbsenceVerified = true;
     }
   } catch (error) { primary = safeCode(error); }
   finally {
-    if (local) { try { await local.dispose(); } catch (error) { cleanup = safeCode(error); } }
+    if (local) { try { await local.dispose(); localDisposed = true; } catch (error) { cleanup = safeCode(error); } }
     scope.dispose();
   }
   if (scope.signal.aborted) primary ??= 'CANCELLED';
   const contextSelectedMarkers = mode === 'full' || mode === 'context015' ? [...expectedContextMarkers] : [];
-  const contextObservedMarkers = observedContextMarkers();
-  const contextMissingMarkers = contextSelectedMarkers.filter(marker => !contextObservedMarkers.includes(marker));
-  const contextUnexpectedMarkers = contextObservedMarkers.filter(marker => !contextSelectedMarkers.includes(marker));
-  const contextDuplicateMarkers = contextObservedMarkers.filter((marker, index) => contextObservedMarkers.indexOf(marker) !== index);
-  const contextSubsetCompleted = mode === 'context015' && contextMatrixCompleted && primary === undefined && cleanup === undefined
-    && local !== undefined && !scope.signal.aborted && unconfirmedPoolClosures.size === 0
-    && contextResults.length === 4 && contextResults.every(result => result.ok && result.host.ended)
-    && contextFixtures.length === 4 && contextFixtures.every(fixture => fixture.dataset.baselineBefore && fixture.dataset.baselineAfter
-      && fixture.absence.containerAbsent && fixture.absence.networkAbsent)
-    && contextMissingMarkers.length === 0 && contextUnexpectedMarkers.length === 0 && contextDuplicateMarkers.length === 0;
-  // No skip/todo/dummy passing test can erase the outstanding native obligation.
-  const report = { claim: mode === 'context015' ? 'executor-context015-scoped-only-not-full-G4' : 'executor-sql-subset-only-not-final-QA', complete: false, blocked,
-    primary, cleanup, temporaryAbsent: local !== undefined && cleanup === undefined,
-     records, pids, counts, setterFaultEvidence, setterDiagnostics, discardEvidence, unconfirmedOwnedPools: unconfirmedPoolClosures.size,
-     result, contextResults, contextProofs, contextFixtures, contextMatrixCompleted, contextSubsetCompleted,
-     contextSelectedMarkers, contextObservedMarkers, contextMissingMarkers, contextUnexpectedMarkers, contextDuplicateMarkers,
-     cancelledSignal: scope.received() ?? null, sqlSubsetCompleted: mode === 'full' && primary === undefined && cleanup === undefined,
-    selection: mode, selectedCases,
-    notExecuted: [...originalIds, ...handoffIds, ...extraIds].filter(id => !selectedCases.includes(id)),
-    selectedUnconfirmedCases: selectedCases.filter(id => mode === 'context015' ? !contextObservedMarkers.includes(id) : !records.some(record => record.id === id)),
+  const notExecuted = [...originalIds, ...handoffIds, ...extraIds].filter(id => !selectedCases.includes(id));
+  const temporaryAbsent = local !== undefined && localDisposed && cleanup === undefined;
+  const snapshot: SqlCorpusSnapshot = {
+    completionContract: 'sql-corpus022-v1', mode, nodeVersion: process.version, primary, cleanup,
+    localCreated: local !== undefined, localDisposed, temporaryAbsent, signalAborted: scope.signal.aborted,
+    cancelledSignal: scope.received() ?? null, unconfirmedOwnedPools: unconfirmedPoolClosures.size,
+    legacyFullOracleVerified, mainIndependentAbsenceVerified, result, records, counts, selectedCases, notExecuted, handoffEvidence,
+    contextMatrixCompleted, contextSelectedMarkers, contextResults, contextProofs, contextFixtures,
+  };
+  const completion = classifySqlCorpus(snapshot);
+  // Corpus completion cannot approve the separate historical native obligations or G4.
+  const report = { claim: mode === 'context015' ? 'executor-context015-scoped-only-not-full-G4'
+    : mode === 'full' ? 'executor-sql-full-corpus-scoped-only-not-full-G4' : 'executor-sql-subset-only-not-final-QA', blocked,
+    primary, cleanup, temporaryAbsent, nodeVersion: snapshot.nodeVersion, localCreated: snapshot.localCreated, signalAborted: snapshot.signalAborted,
+      records, pids, counts, setterFaultEvidence, setterDiagnostics, discardEvidence, pgPreparedEvidence, unconfirmedOwnedPools: unconfirmedPoolClosures.size,
+      result, contextResults, contextProofs, contextFixtures, contextMatrixCompleted,
+      cancelledSignal: scope.received() ?? null, legacyFullOracleVerified, mainIndependentAbsenceVerified, localDisposed,
+    selection: mode, selectedCases, notExecuted,
     remainingStarted, remainingWorkCompleted, remainingFunctionProgress,
     handoffEvidence, handoffSubsetCompleted: mode === 'handoff' && primary === undefined && cleanup === undefined
-      && handoffEvidence.length === 2 && handoffEvidence.every(proof => proof.stage === 'COMPLETE') };
+      && handoffEvidence.length === 2 && handoffEvidence.every(proof => proof.stage === 'COMPLETE'), ...completion };
   process.stdout.write(`${JSON.stringify(report)}\n`);
-  process.exitCode = scope.received() === 'SIGINT' ? 130 : scope.received() === 'SIGTERM' ? 143 : contextSubsetCompleted ? 0 : 1;
+  process.exitCode = completion.exitCode;
 }
 
 await main();

@@ -71,11 +71,13 @@ test('help is textual exit0, including --json --help and help without an invento
 });
 
 test('missing input, command ambiguity and unsupported commands fail offline', () => {
-  for (const argv of [[], ['unknown'], ['init'], ['check'], ['inventory', 'doctor'],
+  for (const argv of [[], ['unknown'], ['inventory', 'doctor'],
     ['doctor', 'doctor'], ['help', 'help'], ['inventory', 'i.json'], ['doctor', '--inventory', 'i', 'extra']]) {
     reject(argv, 'ARGV_COMMAND_INVALID');
   }
   reject(['inventory'], 'ARGV_INVENTORY_REQUIRED');
+  reject(['init'], 'ARGV_INVENTORY_REQUIRED');
+  reject(['check'], 'ARGV_INVENTORY_REQUIRED');
   reject(['doctor', '--connection-env', 'APP_RUNTIME'], 'ARGV_INVENTORY_REQUIRED');
   reject(['doctor', '--inventory', 'i'], 'ARGV_CONNECTION_ENV_REQUIRED');
   reject(['inventory', '--inventory', 'i', '--connection-env', 'APP_RUNTIME'], 'ARGV_CONNECTION_ENV_FORBIDDEN');
@@ -84,7 +86,7 @@ test('missing input, command ambiguity and unsupported commands fail offline', (
 
 test('unknown flags and duplicate flags are rejected even with --help or identical values', () => {
   for (const flag of ['--unknown', '--json=true', '--dry-run=false', '--connection', '--url',
-    '--inventory=i.json', '-h', '--', '--batch', '--fix']) {
+    '--inventory=i.json', '-h', '--', '--fix']) {
     reject(['doctor', flag, '--help'], 'ARGV_FLAG_UNKNOWN');
   }
   for (const flag of ['--json', '--help']) {
@@ -92,6 +94,15 @@ test('unknown flags and duplicate flags are rejected even with --help or identic
   }
   for (const flag of ['--inventory', '--connection-env']) {
     reject(['doctor', flag, 'same', flag, 'same'], 'ARGV_FLAG_DUPLICATE');
+  }
+});
+
+test('X01 recognition does not permit new command flags on legacy commands, even with help', () => {
+  for (const command of ['inventory', 'doctor']) {
+    for (const flag of ['--batch', '--out-dir', '--artifacts-dir', '--probe-plan', '--dry-run', '--overwrite']) {
+      const values = flag === '--dry-run' || flag === '--overwrite' ? [] : ['explicit-path'];
+      assert.equal(parseCliArgv([command, flag, ...values, '--help']).ok, false);
+    }
   }
 });
 

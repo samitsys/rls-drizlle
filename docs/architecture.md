@@ -1,6 +1,78 @@
 # Arquitetura Drizzle — Etapa 2
 
-## Estado vigente da implementação — 06/11/2026
+## Estado vigente da implementação — 07/11/2026
+
+### 024 — adapter postgres.js autorado, sem validação de execução
+
+O candidato adiciona `src/postgres-js/` e o sexto subpath `/postgres-js`, sem alterar
+o executor pg ou os21 arquivos congelados. Usa tipos query-only nativos e APIs
+públicas DrizzleRC.5 sobre Sql4.1.0 novo e exclusivo. Factories compartilham WeakMap
+com tombstone; autorização precede gate fail-fast. Falha exige settlement nativo,
+drain transitivo, close fulfilled e stats0 antes de nova root; cleanup incerto
+deixa estado terminal. `shutdown` saudável não chama close/end.
+
+Options transacionais são aplicadas por `nativeTx.setTransaction` dentro do callback
+já observado, antes do preflight, não por config anterior ao callback Drizzle.
+Recipe022 precede020 somente na lane instalada postgres-js; snapshots independentes
+verificam composição. [Registro024](implementation/024-postgres-js-adapter-delivery.md):
+autoria não é prova runtime; ACKs individuais opacos/lost-ACK não medido, sem kernel
+universal, Nest postgres.js ou concorrência arbitrária no mesmo Sql.
+
+### 022 — fronteiras comuns concluídas e congeladas em B0–B5
+
+[ADR0014](decisions/0014-shared-core-foundation.md) e
+[desenho022](implementation/022-shared-core-design.md): novo `/context` reutiliza
+ContextScope/TenantScope sem outro ALS, DB ou `current()` global. `run` autoriza e
+entrega metadata capturada; não transporta settings SQL nem concede capacidade.
+Na composição recurso→DB, ambos os authorizers são aguardados; só após
+`assertContextScopeEqual(context, resourceScope, databaseScope)` se obtém/usa
+`tx.db`. Igualdade compara perfil, presença exata de dimensões, strings e arrays
+ordenados, sem autenticar pelo shape. Divergência lança `CONTEXT_SCOPE_MISMATCH`.
+
+Registro Nest extraído apenas para seam **privado**, preservando binding fora do
+DI, reserva eager, unicidade por container e accessors. Executor `pg` não é
+extraído para kernel genérico. Wrappers futuros observam a região real da chamada
+pública, não SQL-only/HTTP-total; sem hooks/OTel no core.
+Probe postgres.js pós-patch mínimo022 viável focalmente; não adapter de produção.
+[QA R6](qa/022-shared-core-review-r6.md) aprovou o composto local experimental:
+gates comuns0,156/156 instalados pelo mesmo tgz e SQL/HTTP R5 retidos por impacto.
+[Freeze21](implementation/evidence/022-core-closure.json) identifica contratos,
+scopes/config/values, runtime022, registro Nest e executor/lease/transaction pg.
+Extensões autorizadas podem adicionar adapters/descriptors/fixtures em suas stories;
+alterar essas fronteiras exige reabertura explícita por finding de segurança ou
+incompatibilidade, com impacto/teste. Não é promessa de bytes eternamente imutáveis.
+[Entrega e limites](implementation/022-shared-core-delivery.md).
+
+### 020 — typings RC.5 corrigidos por opt-in explícito
+
+[ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md): helper standalone
+distribuído no tgz, sem novo export/bin/hook, corrige30 campos em oito declarations
+ESM/CJS. Identidade é upstream original +receita/helper +postimages, não SRI do
+lock reescrito. Snapshots/pack authority/G3/G5 e validadores independentes exigem
+PATCHED/CLEAN no caminho corrigido; sem fallback ao waiver.
+[QA020 R2](qa/020-drizzle-rc5-types-patch-review-r2.md) comprovou G3/G5 checker/emitter0,
+negativos16+23+11,1049 units e152 instalados. Os70 membros dist de R8, fontes
+runtime e demais4871 arquivos Drizzle permanecem idênticos. Aplicar explicitamente
+após install/ci que reinstale Drizzle; compilação limpa medida não é correção
+upstream sem patch, suporte geral ou suporte `require` da biblioteca.
+[Uso/artefato/limites](implementation/020-types-patch-delivery.md).
+
+### X01/021 — CLI expandida, experimental com ressalvas
+
+[ADR0012](decisions/0012-cli-expansion-x01.md) implementado na CLI existente:
+renderer/FS offline para init/check, sessão privada read-only para probe/indexes e
+scheduler batch limitado. Sem novo pacote/bin, dependências ou mudança no executor
+root/Drizzle/Nest. Schemas legados1/2 preservados; schema3 só novos comandos;
+partial6 apenas init/batch nos casos delimitados. Não há apply SQL/autofix.
+[QA R8](qa/019-cli-expansion-x01-review-r8.md): **PASS local experimental**,32 casos
+X01 por instalação, incluindo dois faults reais de protocolo e cleanup físico.
+Validação independente das emissões e término normal0 comprovados nos dois modos;
+AC1–10 atendidos nesse recorte, sem TSC strict PASS ou suporte/publicação geral.
+[Uso e provas](implementation/019-cli-expansion-delivery.md).
+Identificador canônico: [story021](stories/021-cli-expansion-x01.md), antes019 nesta
+worktree. Pareceres/artefatos `019-cli-*` preservam sua numeração histórica.
+
+### Baseline anterior001–017
 
 O desenho abaixo conserva a proveniência documental da Etapa2 e das decisões
 posteriores. Afirmações históricas de executor ausente ou implementação futura não
@@ -348,7 +420,8 @@ Isso permite writes explícitos sem reutilizar o candidato não canônico. Não 
 facade de query nem `any` substituindo a inferência. A assinatura candidata e seus testes
 positivos/negativos RC constam em [006, §3](implementation/006-drizzle-rc5-validation.md),
 snapshots `adapted-v2/candidate.d.ts`, `adapted-v2/consumer.ts` e consumidores no
-[JSON preservado](implementation/evidence/006-rc5-fixtures.json).
+[índice das fixtures preservadas](implementation/006-evidence-index.md#fixtures).
+O JSON integral é um bruto local não versionado; o índice registra hash e proveniência.
 `NodePgDatabase<TRelations>`/`NodePgTransaction<TRelations>` recebem agora relações,
 não os parâmetros antigos de schema. A candidata antiga
 `TenantDatabase<TSchema>` e os generics/exemplos do
