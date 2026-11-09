@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "monday": {
+        "type": "remote",
+        "url": "https://mcp.monday.com/mcp"
+      }
+    }
+  }
+}

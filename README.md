@@ -158,6 +158,23 @@ não ao lifecycle Drizzle. Autenticação/membership e o Pool pertencem à aplic
 O tenant autorizado é configurado na mesma conexão/transação das queries.
 RLS exige policies e role runtime adequadas: contexto ALS sozinho não isola dados.
 
+O registro Nest mantém sua capacidade de binding fora do DI. Instrumentação pode
+envolver os valores resolvidos de factory providers em proxies de forwarding,
+incluindo o registry, preservando métodos/hooks e sem envolver Promises pendentes
+ou recursos opacos. Não há garantia contra overrides hostis ou hooks suprimidos;
+veja o [ADR0011](docs/decisions/0011-private-nest-registration.md). A mudança018
+tem validação própria; não herda a evidência do tgz014 acima.
+[QA018](docs/qa/018-private-nest-registration-q2.md):1080/1080 testes e aprovação
+restrita a DI/unidades; typecheck mantém os quatro TS2420 admitidos, não TSC PASS.
+**Correção019 validada com Observe0.3.22/Askawai:** getters readonly mantêm freeze e
+permitem wrappers de métodos. [QA019](docs/qa/019-observe-method-accessors.md):1085
+testes da lib,180 units+1 contrato+84 integrações+3 variante do consumidor. Bootstrap
+sem workaround e HTTP A/B/A200 pela transaction instrumentada; poolmax1 e sem GUC
+residual. O [FAIL anterior018](docs/qa/018-askawai-consumer-validation.md) é histórico;
+não foi reclassificado. Sync local gerenciado concluído com58 outputs idênticos ao
+artefato validado, sem restart da API nem edição de vendor/manifest/lock. É overlay
+de desenvolvimento, não release; reinstall pode substituí-lo pelo vendor antigo.
+
 Callbacks são código confiável, não sandbox SQL. Handles já obtidos não são
 revogados; HTTP abort/sinais não garantem cancelamento SQL. COMMIT rejeitado pode
 ter resultado incerto: não há retry/replay ou garantia de desfazimento posterior.

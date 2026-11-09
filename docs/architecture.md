@@ -143,6 +143,33 @@ typeof context.profiles>`. Pool/end continuam consumer-owned; não há auth/tx H
 automáticas. Root é independente de Nest/ORM/driver; `/drizzle`, `/nest`, `/cli`
 são entrypoints separados, sem API pública para setter/client/baseDB/bypass.
 
+### Registro Nest e instrumentação de providers — story018
+
+O [ADR0011](decisions/0011-private-nest-registration.md) substitui o claim injetado:
+reserva eager DEFAULT retorna somente um marker primitivo; configuração e executor
+ficam no mesmo factory, que retém a capacidade de binding em closure. A reserva
+não depende das dependências async, evitando ocultar duplicados request-scoped.
+Registry por container usa estado em closure e funções arrow, sem private brand
+ou comparação da identidade de objetos atravessando DI. Pool e delegates não são
+armazenados no registry; APIs públicas e generics permanecem.
+
+Instrumentação suportada neste recorte: proxy de identidade nova que encaminha
+leituras/métodos/hooks sem alterar semântica, envolvendo valores de factories
+**após** resolução de Promises. Não envolve Pool/relations/authorizer opacos nem
+depende de unwrap. `WeakSet` também compara identidade e não resolveria o defeito.
+Overrides hostis, captura de capacidades, replay de factories e supressão de hooks
+ficam fora da garantia; o container/instrumentador é confiável. Testes DI-only não
+constituem prova SQL/RLS ou revalidação do tarball014. Evidência própria em018.
+
+**Finding018 e correção019:** [Observe0.3.22/Askawai](qa/018-askawai-consumer-validation.md)
+envolve métodos em novas funções, incompatíveis com data properties congeladas.
+A [019](stories/019-observe-method-accessors.md) expõe funções estáveis em closure
+por getters próprios sem setter, mantendo freeze. Accessors com getter definido
+permitem esse wrapper no get trap. A [QA019](qa/019-observe-method-accessors.md)
+validou bootstrap Observe real sem workaround, transaction HTTP A/B/A200 e RLS
+no artefato novo; o sync local conferiu58 outputs idênticos. Os resultados018
+anteriores permanecem históricos, não aprovação universal de instrumentadores.
+
 ### Budgets contextuais fixos, sem override
 
 | Item | Budget |

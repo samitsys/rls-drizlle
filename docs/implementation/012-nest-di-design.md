@@ -1,5 +1,11 @@
 # Dev012 — Registro Nest por aplicação e factory async tipada
 
+**Supersessão pontual — 06/11/2026:** [ADR0011](../decisions/0011-private-nest-registration.md)
+e [story018](../stories/018-private-nest-registration.md) substituem o transporte de
+claim no DI por reserva eager primitiva e capacidade local ao factory do executor;
+registry usa closure/arrows para instrumentação transparente. O restante deste
+documento permanece histórico, inclusive seus resultados e versões de waiver.
+
 Data: **04/11/2026**. Aria (@architect), chamada manual. **Parecer favorável ao
 desenho abaixo, condicionado aos probes públicos e à implementação/revisão futuras.**
 Não é runtime provado, QA, promoção da [story 012](../stories/012-nest-http-integration.md)
