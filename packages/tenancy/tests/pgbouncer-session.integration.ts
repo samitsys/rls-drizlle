@@ -4,7 +4,7 @@
 // nova aprovação explícita). Compiles and is wired into run-tests.mjs so a future
 // authorized round can run it unchanged.
 import {
-  HarnessError, localDocker, PostgresFixture, RLS_PROFILES, safeCode, signalScope,
+  HarnessError, localDocker, PostgresFixture, RLS_PROFILES, rlsBaseline, safeCode, signalScope,
 } from './support/postgres-harness.js';
 import type { LocalDocker } from './support/postgres-harness.js';
 import { PoolerFixture, poolerSafeCode } from './support/pgbouncer-fixture.js';
@@ -38,10 +38,11 @@ async function main(): Promise<void> {
     pooler = new PoolerFixture(local.docker, scope.signal, snapshot, endpoint.password, 'S-BASE', { imageId });
     await pooler.preflight(); await pooler.acquire(); await pooler.ready();
     const poolerEndpoint = await pooler.endpoint();
+    const baseline = rlsBaseline(pg.evidence.run);
     const cases: PoolerCaseEvidence[] = [];
     for (const caseId of SESSION_CASE_IDS as readonly SessionCaseId[]) {
       cases.push(await runSessionCase(caseId, {
-        endpoint: poolerEndpoint, profile, baseline: [],
+        endpoint: poolerEndpoint, profile, baseline,
         showConfig: () => pooler!.showConfig(), reconnect: () => pooler!.reconnect(), actionDeadlineMs: 10_000,
       }));
     }
