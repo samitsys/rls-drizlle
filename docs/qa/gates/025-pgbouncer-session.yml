@@ -1,0 +1,101 @@
+schema: 1
+story: '025'
+gate: CONCERNS
+delivery: PASS_TEST_ONLY_CONDICIONADO_RUNTIME_BLOCKED
+integrated_verdict: CONCERNS
+status_reason: >
+  Autoria test-only dentro da allowlist fechada (PoolerFixture, catálogo
+  SESSION_CASE_IDS, report sanitizado, unitários, entrypoint
+  pgbouncer-session.integration.ts, lane pg-bouncer-session) reexecutada de
+  forma independente contra Docker real: 17/17 casos ok:true (16 do mandato +
+  PB-S-PREFLIGHT), lint/typecheck limpos, cleanup físico sem resíduos. Um
+  achado novo não bloqueante (F025-QA-01): o witness do caso PB-S-PREFLIGHT em
+  pgbouncer-cases.ts verifica apenas uma substring fraca de SHOW CONFIG
+  ("session"), sem exercitar SHOW DATABASES/USERS/POOLS nem provar
+  "app não faz admin / controle não acessa alias" como o texto da AC exige;
+  as identidades de imagem/binário/versão em si são verificadas de forma
+  rigorosa à parte, em PoolerFixture.preflight()/ready(), então a lacuna é
+  pontual e não compromete o isolamento RLS provado nos demais 16 casos.
+  Pendências já divulgadas pelos devs (casos PB-T-* não escritos, imageId não
+  fixado por design fail-closed, matriz SIGINT/SIGTERM ainda não construída,
+  perfis uuid/override não exercitados, canal ASCII-only docker-cp não
+  validado contra bytes >0x7F) foram revisadas e confirmadas como pendências
+  de escopo corretas, não achados bloqueantes.
+reviewer: 'Quinn / Claude Sonnet 5; independente dos autores de fixture/cases/report/integration desta story'
+updated: '2026-11-09'
+story_status_changed: true
+top_issues:
+  - id: F025-QA-01
+    severity: low
+    summary: >
+      PB-S-PREFLIGHT em pgbouncer-cases.ts só confirma substring "session" em
+      SHOW CONFIG; não exercita SHOW DATABASES/USERS/POOLS nem prova isolamento
+      admin/controle exigido pelo texto da AC da story.
+    blocking: false
+    recommendation: >
+      Fortalecer o witness antes do próximo preprovisionamento real:
+      comparar SHOW DATABASES/USERS/POOLS contra o template allowlisted e
+      adicionar prova de que fixture_app não acessa console admin e de que o
+      usuário admin (controle) não consegue abrir a alias de dados.
+  - id: OBS025-QA-02
+    severity: info
+    summary: >
+      PB-S-CHURN e PB-S-RECONNECT têm implementação idêntica (RECONNECT →
+      PID novo → prepared=0); não é um erro, mas os dois ACs dependem do
+      mesmo mecanismo sem diferenciação adicional.
+    blocking: false
+independent_reexecution:
+  performed_by: 'QA independente, 09/11/2026'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'docker pull edoburu/pgbouncer@sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+    - 'X02_PGBOUNCER_IMAGE_ID=sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed node packages/tenancy/scripts/run-tests.mjs pg-bouncer-session'
+  scope_chosen: >
+    Lane oficial completa (todos os 16 casos do mandato + PB-S-PREFLIGHT) em
+    vez de uma amostra parcial: é o próprio comando autorizado pela story, não
+    exige script descartável adicional, e dá cobertura máxima de
+    reprodutibilidade em uma única execução.
+  result: '17/17 ok:true; identity.run="f860f4d4d468428af2479e0349e8fa34"; exit 0'
+  reused_vs_new: 'Pull por digest novo nesta sessão (imagem não estava em cache local); todo o código reexecutado é o já mergeado, sem alteração.'
+real_pgbouncer:
+  tag: 'edoburu/pgbouncer:v1.26.1-p0'
+  image_id: 'sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+  index_digest: 'sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624'
+  platform_manifest_digest: 'sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+  platform: linux/arm64
+  uid_gid: '70:70'
+  version_confirmed: '1.26.1'
+  docker: '29.6.1'
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  mandate_total: 16
+  mandate_passed: 16
+  plus_preflight_reaffirmed: 1
+  lru_classification: NOT_APPLICABLE
+  profiles_exercised: ['text']
+  profiles_pending: ['uuid', 'override']
+waiver:
+  active: false
+  scope: 'Sem waiver de segurança nesta rodada; achado F025-QA-01 é CONCERNS não bloqueante, não um waiver.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  unrelated_preexisting_containers_present: 2
+  unrelated_preexisting_containers_untouched: true
+  local_auxiliary_tag_removed: true
+limits:
+  - 'NÃO é GO para runtime de produção: preprovisionamento oficial contínuo, matriz SIGINT/SIGTERM, perfis uuid/override e PB-T-* (story026) continuam fora deste parecer.'
+  - 'postgres.js permanece CONDITIONAL/NOT_MEASURED para pooler; esta rodada é pg direto apenas.'
+  - 'Source PASS não prova instalação, integração Nest/pooler ou ALL-01.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story para Done.'
+evidence:
+  - docs/qa/evidence/025-pgbouncer-session/preflight-r1.md
+  - docs/qa/evidence/025-pgbouncer-session/preflight-r2.md
+  - docs/qa/evidence/025-pgbouncer-session/session-full-r1.md
+  - docs/stories/025-pgbouncer-session.md
+  - docs/decisions/0016-pgbouncer-validation.md
+  - docs/planning/pgbouncer-source-selection.json
