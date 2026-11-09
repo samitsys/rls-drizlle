@@ -150,14 +150,14 @@ export async function runSessionCase(caseId: SessionCaseId, context: SessionCase
     }
     case 'PB-S-REUSE': {
       const first = await withClient(endpoint, {}, async client => {
-        await client.query('BEGIN'); await client.query("SELECT set_config('x02_pb_reuse_marker','contaminant',true)");
+        await client.query('BEGIN'); await client.query("SELECT set_config('x02.pb_reuse_marker','contaminant',true)");
         await client.query('PREPARE x02_pb_reuse_probe AS SELECT 1');
         const pid = await backendPid(client);
         await client.query('COMMIT'); return pid;
       });
       const second = await withClient(endpoint, {}, async client => {
         const pid = await backendPid(client);
-        assert.equal(await gucValue(client, 'x02_pb_reuse_marker'), null);
+        assert.equal(await gucValue(client, 'x02.pb_reuse_marker'), null);
         assert.equal(await preparedCount(client), 0);
         return pid;
       });
@@ -191,10 +191,10 @@ export async function runSessionCase(caseId: SessionCaseId, context: SessionCase
     }
     case 'PB-S-RESET-TRACK': {
       return withClient(endpoint, {}, async client => {
-        await client.query("SELECT set_config('x02_pb_reset_marker','present',false)");
+        await client.query("SELECT set_config('x02.pb_reset_marker','present',false)");
         await client.query('PREPARE x02_pb_reset_probe AS SELECT 1');
         await client.query('DISCARD ALL');
-        assert.equal(await gucValue(client, 'x02_pb_reset_marker'), null);
+        assert.equal(await gucValue(client, 'x02.pb_reset_marker'), null);
         assert.equal(await preparedCount(client), 0);
         return evidence(caseId, { profile: profile.name, pids: [await backendPid(client)], phases: ['discard-all', 'inventory-empty'] });
       });
