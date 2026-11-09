@@ -16,6 +16,7 @@ const lanes = Object.freeze({
   'doctor': 'doctor.integration.js',
   'context-capture': 'context-capture.integration.js',
   'postgres-js-adapter': 'postgres-js-adapter.integration.js',
+  'pg-bouncer-session': 'pgbouncer-session.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {

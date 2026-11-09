@@ -257,3 +257,119 @@ novo: preparar contratos session/transaction após ADR0016, sem replay023/024,
 gates/compilers/npm/install/pull/SQL/Docker/recursos/subagentes. Memória consultada:
 **sim, via resumo do coordenador** (scope X02, closures022/023, QA024 ainda ativa).
 Stop: Draft+parecer+paths/hashes reportados; sem transição Ready/aceite de produto.
+
+## Dev Agent Record — autoria test-only, 09/11/2026
+
+**Escopo desta rodada:** somente autoria dentro da allowlist fechada (§Allowlist
+futura exata e DAG). Nenhum `npm test`/`build`/`compile-checked`, pull, Docker ou
+SQL foi executado. Verificação limitada a `npm run lint` (oxlint, limpo) e
+`npm run typecheck` (`TYPECHECK: CLEAN; nativeExit=0`), ambos com Node `v26.13.0`
+via nvm. Autoria por decisão do coordenador diretamente nesta sessão (não
+subagente dedicado), tratada como autoria normal sujeita a QA independente.
+
+### File List
+
+- `packages/tenancy/tests/support/pgbouncer-fixture.ts` (novo)
+- `packages/tenancy/tests/support/pgbouncer-cases.ts` (novo)
+- `packages/tenancy/tests/support/pgbouncer-report.ts` (novo)
+- `packages/tenancy/tests/pgbouncer-fixture.test.ts` (novo)
+- `packages/tenancy/tests/pgbouncer-report.test.ts` (novo)
+- `packages/tenancy/tests/pgbouncer-session.integration.ts` (novo, próprio025)
+- `packages/tenancy/scripts/run-tests.mjs` (uma entrada `pg-bouncer-session` adicionada ao mapa `lanes`)
+
+### O que foi implementado
+
+- `pgbouncer-fixture.ts`: `PoolerFixture` privado que reutiliza somente o
+  contrato `Docker`/`Command` de `postgres-harness.ts` (nunca os métodos
+  privados de `PostgresFixture`). Recebe um `PoolerSnapshot` (`network`,
+  `pgContainer`) já capturado pelo chamador via `pg.evidence` — nunca chama
+  métodos do `PostgresFixture` que inspecionam rede enquanto o companion existe.
+  Fases `preflight/acquire/ready/endpoint/console(SHOW VERSION|CONFIG|DATABASES|
+  USERS|POOLS, RECONNECT <alias-owned>)/cleanup`, geração de INI/userlist como
+  dados em memória (S-BASE/S-REUSE1 com os valores exatos da story), hash de
+  config, e um writer TAR (USTAR) mínimo e autocontido para `docker cp -`
+  stdin — com asserção ASCII-only antes de qualquer envio (ver ambiguidade
+  abaixo).
+- `pgbouncer-report.ts`: schema de report versionado (`format:1`),
+  `buildPoolerReport`/`validatePoolerReport` com rejeição de ID duplicado/
+  desconhecido, PID/SQLSTATE inválidos, e um scanner recursivo
+  (`assertNoForbiddenContent`) que bloqueia chaves (`dsn`, `password`,
+  `auth_file`, `conninfo`, `env`, `error`, `params`, ...) e padrões
+  (`postgres://`, `PGPASSWORD`, segredo SCRAM) em qualquer profundidade.
+- `pgbouncer-cases.ts`: catálogo `SESSION_CASE_IDS` com as 16 linhas da tabela
+  de ACs session. Implementadas com asserções reais via `pg.Client` direto
+  através do endpoint do pooler: PREFLIGHT, AUTH, ROLE-CRUD, ABA, RAW-MISSING,
+  ROLLBACK, OVERLAP, REUSE, CHURN, SQL-PREPARE, RESET-TRACK, LEASE, RECONNECT,
+  TIMEOUT. LRU está registrada como `NOT_APPLICABLE` (conforme exigido pela
+  story, sem contar como capacidade entregue).
+- `pgbouncer-fixture.test.ts`/`pgbouncer-report.test.ts`: testes unitários com
+  Docker fake (sem rede/Docker real), cobrindo preflight/acquire/ready/
+  reconnect/cleanup, rejeição de imagem inesperada, membro de rede estranho,
+  label de ownership incorreta, e os negativos do report (ID duplicado/
+  desconhecido, PID/SQLSTATE inválidos, conteúdo proibido por chave e por
+  padrão).
+- `pgbouncer-session.integration.ts`: entrypoint da lane `pg-bouncer-session`,
+  escrito mas **não executado nesta rodada** (proibido pelo mandato). Orquestra
+  `PostgresFixture` (preflight/acquire/ready/setupRls/counterproofRls×3) →
+  captura do snapshot/endpoint → `PoolerFixture` → todos os `SESSION_CASE_IDS`
+  → `buildPoolerReport` → cleanup em ordem (companion antes do PG). Exige
+  `process.env.X02_PGBOUNCER_IMAGE_ID` (falha fechado sem ele — ver pendências).
+
+### Pendências explícitas (decisão de escopo desta rodada, não achado)
+
+1. **Casos transaction (`PB-T-*`) não escritos.** Conforme autorizado pela
+   story025 ("ACEITÁVEL implementar primeiro só os casos session"), os 17
+   casos de `docs/stories/026-pgbouncer-transaction.md` ficam para uma rodada
+   futura do autor de 026, incluindo o schedule causal F1/F2/F3 (churn) e o
+   inventário LRU transaction — ambos exigem coreografia multi-frontend mais
+   elaborada do que o que foi construído aqui para session.
+2. **`packages/tenancy/tests/pgbouncer-transaction.integration.ts` não criado**
+   e a entrada `pg-bouncer-transaction` **não adicionada** a `run-tests.mjs`,
+   por instrução explícita da story (não escrever por inércia).
+3. **`imageId` do PgBouncer permanece não fixado.** A story confirma que o
+   image/config ID local do PgBouncer é desconhecido até um pull autorizado
+   futuro (`docs/planning/pgbouncer-source-selection.json`). `PoolerFixture`
+   e a lane de integração exigem esse ID explicitamente (`PoolerOptions.imageId`
+   / `X02_PGBOUNCER_IMAGE_ID`) e falham fechado (`IMAGE_ID_NOT_PINNED`/
+   `UNEXPECTED_IMAGE`) sem ele — não foi inventado nenhum valor placeholder.
+4. **PB-S-CONTROLS e PB-S-CLEANUP são funções finas no catálogo**, que
+   apontam para onde a substância real vive: os negativos de catálogo/PID/
+   SQLSTATE/role/prepared estão nos testes unitários dos dois módulos de
+   suporte; a matriz SIGINT/SIGTERM antes/depois da aquisição (padrão já usado
+   em `postgres-harness.integration.ts` via `fork`/child process) **não foi
+   construída nesta rodada** por orçamento — é a lacuna mais relevante para
+   a próxima rodada antes do preprovisionamento real.
+5. **Perfis `uuid`/`override` não exercitados.** O orquestrador desta rodada
+   só percorre o perfil `text`; a story permite "demais linhas runtime usam
+   text", mas AUTH/ROLE-CRUD/ABA/RAW-MISSING/ROLLBACK/OVERLAP/LEASE têm
+   variantes text/uuid/override que ainda não têm cobertura per-profile no
+   orquestrador (as funções de caso em si já recebem `profile` como parâmetro
+   e funcionariam para os três, falta só o loop no entrypoint).
+6. **Ambiguidade real resolvida por design, registrada para reconciliação se
+   o QA discordar:** o contrato `Docker.Command.input` existente em
+   `postgres-harness.ts` é tipado como `string` e o `NativeDocker` grava via
+   `child.stdin.end(input)` sem encoding explícito (UTF-8 implícito do Node).
+   Transferir um archive TAR binário por esse canal arriscaria corrupção de
+   bytes >0x7F. Em vez de alterar `postgres-harness.ts` (fora da allowlist),
+   o gerador de archive (`buildConfigArchive`) força todo o conteúdo a
+   permanecer ASCII puro (falha fechado com `ASCII_UNSAFE_CONFIG` caso
+   contrário) e o wrapper converte para string via `toString('ascii')` antes
+   de repassar ao `Docker.call`. Isso é seguro porque INI/userlist desta story
+   são sempre ASCII (hex gerado, texto fixo), mas é uma escolha de design, não
+   execução validada contra o Docker real — sinalizo para o QA/coordenador
+   confirmarem antes do preprovisionamento real, já que nenhum pull/cp real
+   foi testado nesta rodada.
+
+### Verificação
+
+- `npm run lint` — limpo (oxlint --deny-warnings, 0 ocorrências).
+- `npm run typecheck` — `TYPECHECK: CLEAN; nativeExit=0; accepted=0; unexpected=0;
+  admission=CLEAN` (Node `v26.13.0` via nvm; o Node ativo do shell era `v24.21.0`,
+  trocado explicitamente para rodar o gate correto).
+- `npm test`/`npm run build`/qualquer lane Docker: **não executado**, por mandato.
+
+Memória consultada: não (contexto integral veio dos arquivos lidos nesta
+sessão: story025/026, desenho025-026, ADR0016, source-selection.json,
+postgres-harness.ts e os exemplos de style postgres-js-*). Stop: autoria
+entregue dentro da allowlist; aguardando QA independente e, antes disso,
+decisão do coordenador sobre a pendência 6 (canal ASCII-only para `docker cp`).
