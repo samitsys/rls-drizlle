@@ -250,9 +250,11 @@ export function finalizeBuildBin(pkg, staging, owner, files, manifestHash) {
     && digest(metadata.bin) === digest({ 'tenancy-internal': './dist/cli/main.js' })
     && digest(metadata.exports) === digest({
       '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+      './context': { types: './dist/context/index.d.ts', import: './dist/context/index.js' },
       './drizzle': { types: './dist/drizzle/index.d.ts', import: './dist/drizzle/index.js' },
       './nest': { types: './dist/nest/index.d.ts', import: './dist/nest/index.js' },
       './cli': { types: './dist/cli/index.d.ts', import: './dist/cli/index.js' },
+      './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/postgres-js/index.js' },
     }), 'Unauthorized private bin/exports');
   const binRelative = 'cli/main.js', bin = path.join(staging, binRelative);
   requireThat(Object.hasOwn(files, binRelative), 'Missing inventoried bin');
@@ -358,20 +360,20 @@ export function prepare(pkg = packageRoot, target) {
       attempt.full = full;
       const fullResult = classify(full.record, identity); assertGraph(fullResult, inputs, identity);
       attempt.full = { ...full, classification: fullResult };
-      requireThat(fullResult.admission !== 'BLOCKED', 'Full checker admission blocked');
+      requireThat(fullResult.admission === 'CLEAN', 'Full checker requires CLEAN/native0');
       const config = `tsconfig.${target}.json`;
       const checked = compiler(pkg, identity, config); printRecord(checked);
       attempt.checked = checked;
       const result = classify(checked.record, identity); assertGraph(result, inputs, identity);
       attempt.checked = { ...checked, classification: result };
-      requireThat(result.admission !== 'BLOCKED', 'Target checker admission blocked');
+      requireThat(result.admission === 'CLEAN', 'Target checker requires CLEAN/native0');
       attempt.negatives = negativeChecks(pkg, identity, result.accepted);
       requireThat(digest(inputs) === digest(snapshot(pkg, identity)), 'Inputs changed before emission');
       const emitted = compiler(pkg, identity, config, staging); printRecord(emitted);
       attempt.emitted = emitted;
       const emission = classify(emitted.record, identity, 'emitter'); assertGraph(emission, inputs, identity);
       attempt.emitted = { ...emitted, classification: emission };
-      requireThat(emission.admission !== 'BLOCKED' && emission.admission === result.admission
+      requireThat(emission.admission === 'CLEAN' && emission.admission === result.admission
         && digest(emission.diagnostics.map(diagnosticKey).sort()) === digest(result.diagnostics.map(diagnosticKey).sort())
         && digest(emission.graph.slice().sort()) === digest(result.graph.slice().sort()), 'Emitter/checker disagreement');
       const checkOptions = { ...checked.effective.compilerOptions };
@@ -385,7 +387,7 @@ export function prepare(pkg = packageRoot, target) {
         verifyBuildBin(pkg, staging);
       }
       requireThat(digest(inputs) === digest(snapshot(pkg, identity)), 'Inputs changed after emission');
-      receipt = { format: 1, token, target, admission: result.admission, inputs, files,
+      receipt = { format: 1, token, target, admission: result.admission, patch: identity.patch, inputs, files,
         compilerExitCode: checked.record.exit, emitterExitCode: emitted.record.exit,
         fullCompilerExitCode: full.record.exit, compilerIdentity: identity.nativeSha256,
         diagnosticsDigest: digest(emission.diagnostics.map(diagnosticKey).sort()) };
@@ -397,9 +399,9 @@ export function prepare(pkg = packageRoot, target) {
       fs.writeFileSync(paths.receipt, JSON.stringify(receipt, null, 2), { flag: 'wx' });
       attempt.admission = result.admission; attempt.files = files; attempt.wrapperExitCode = 0;
       console.log(`TYPECHECK: ${checked.record.exit === 0 ? 'CLEAN' : 'FAIL'}; nativeExit=${checked.record.exit}; accepted=${result.accepted.length}; unexpected=${result.unexpected.length}`);
-      console.log(`ADMISSION: ${result.admission}; activeTuples=${allowedDiagnostics.length} (ADR0010; drizzle-orm@1.0.0-rc.5)`);
+      console.log(`ADMISSION: ${result.admission}; ADR0013 explicit patch; drizzle-orm@1.0.0-rc.5`);
       console.log(`EMISSION: nativeExit=${emitted.record.exit}; artifacts=${Object.keys(files).length}`);
-      console.log('PREPARE: wrapperExit=0; not a strict compilation PASS\nG3: EXACT_FOUR_WAIVER when applied; G4/runtime: no waiver; G5 requires independent installed admission (ADR0010)');
+      console.log('PREPARE: wrapperExit=0; strict compilation CLEAN for this target\nG4/runtime and G5 require independent validation; not general compatibility');
     } catch (error) {
       attempt.failure = error.stack;
       if (error.negativeEvidence) attempt.negatives = error.negativeEvidence;
@@ -446,11 +448,12 @@ export function verifyReceipt(pkg = packageRoot, target = 'test') {
   requireThat(stat?.isFile() && !stat.isSymbolicLink(), 'Missing/unsafe checked receipt');
   const receipt = json(paths.receipt);
   requireThat(receipt.format === 1 && receipt.target === target && typeof receipt.token === 'string'
-    && ['CLEAN', 'WAIVER_APPLIED'].includes(receipt.admission), 'Invalid checked receipt');
+    && receipt.admission === 'CLEAN', 'Invalid checked receipt');
   requireThat(receipt.compilerExitCode === (receipt.admission === 'CLEAN' ? 0 : 1)
     && receipt.emitterExitCode === (receipt.admission === 'CLEAN' ? 0 : 2)
-    && [0, 1].includes(receipt.fullCompilerExitCode), 'Invalid native exits in receipt');
+    && receipt.fullCompilerExitCode === 0, 'Invalid native exits in receipt');
   const identity = installation(pkg);
+  requireThat(digest(receipt.patch) === digest(identity.patch), 'Patch identity changed since admission');
   requireThat(receipt.compilerIdentity === identity.nativeSha256, 'Compiler changed since admission');
   requireThat(digest(receipt.inputs) === digest(snapshot(pkg, identity)), 'Stale checked receipt: inputs changed');
   requireThat(digest(receipt.files) === digest(inventory(paths.output)), 'Stale checked receipt: output changed');

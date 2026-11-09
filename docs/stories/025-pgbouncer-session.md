@@ -1,0 +1,230 @@
+# Story025 — X02-02: PgBouncer session
+
+## Status, objetivo e autoridade
+
+**Draft. PO GO_CONDITIONAL documental; runtime BLOCKED por preflight de imagem.**
+ID025 reconferido livre. Nenhum AC de produto concluído, suporte ou aprovação QA.
+Como mantenedor, quero provar isolamento pg/Drizzle pelo PgBouncer **session** em
+configuração nominal finita, distinguindo cleanup LOCAL e reset no release do
+frontend, sem alterar executor/core ou anunciar suporte a outros modos.
+
+Worktree exclusiva: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+A autorização X02 em etapas já existe; não pedir novo aceite de runtime para
+pré-condições administrativas locais owned já abrangidas. Esta missão é somente
+documental: escreve esta story e026; não executa runtime/pull/install/gates/SQL.
+Não tocar nos34 inputs do snapshot024/QA2 em execução, main ou Symphony.
+Coordenador é único escritor do ledger, status e seleção de fontes. Transições
+futuras: `Draft → Ready → InProgress → Review → Done`, sem Ready unilateral.
+
+## Fontes, dependências e identidade candidata
+
+Leituras integrais AGENTS local, ADR e desenho; hashes reconferidos:
+
+| Fonte | SHA256 |
+| --- | --- |
+| `docs/decisions/0016-pgbouncer-validation.md` | `1584289d2fa541a9cd512f50f1cd094ad57ba91d1b3addd4371786f71b74e5ba` |
+| `docs/implementation/025-026-pgbouncer-design.md` | `459dae4723a6576133893e06febe23b0e150fcc3d4ac2d8f134f5e2e99826f76` |
+
+`docs/planning/pgbouncer-source-selection.json` é input read-only, não receita
+runtime validada. Fonte funcional desta story: desenho §§1–7, coluna session.
+Depende X02-01/story023 Done source pg direto24/T01, **não prova pooler**.
+Core022/21 fontes frozen, patches020/022, Node26.13.0, pg8.23.1, DrizzleRC.5,
+TS7.0.2 e strict/EOPTtrue/skipLibCheckfalse preservados; nenhum kernel/refactor.
+024 ainda QA2, não aprovada. Variante postgres.js permanece **CONDITIONAL/
+NOT_MEASURED**, exigirá aprovação024 e prova session própria; não bloqueia pg-only.
+
+Seleção documental: PgBouncer1.26.1; imagem third-party **não oficial**
+`edoburu/pgbouncer:v1.26.1-p0`; index
+`sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624`,
+platform manifest linux/arm64
+`sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed`.
+PG `postgres:18.6-alpine`, image/config ID existente
+`sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5`;
+não comparar esse ID com manifest digest. Config/image ID PgBouncer desconhecido.
+
+Grounded-docs já consultado pelo coordenador, reutilizado sem nova probe:
+PgBouncer config/features/changelog rolling e config exata
+`https://raw.githubusercontent.com/pgbouncer/pgbouncer/pgbouncer_1_26_1/doc/config.md`.
+1.26.1 foi observada no changelog com três correções de segurança; isso justifica
+a candidata, não novas tarefas de produto ou finding medido nesta biblioteca.
+Dockerfile/entrypoint edoburu versionados retornaram conteúdo vazio: não fingir
+conhecimento de paths/UID/permissões nem bootstrap validado. Legacy CVE bloqueado
+na referência não é finding do produto novo.
+
+### Readiness antes de configuração/código operacional/runtime
+
+Fechar fonte/proveniência versionada, entrypoint, UID/GID e permissões/mounts antes
+de escrever bootstrap que dependa deles. Após024 liberar ownership e o coordenador
+admitir a etapa, preprovisionamento/pull exato futuro somente no escopo local owned;
+preflight correlaciona index→platform manifest→config digest→inspect local e versão
+binária1.26.1/arm64 **antes do workload**. Lane usa imagens preprovisionadas e
+`--pull=never`, sem latest/pull implícito. Mismatch ou lacuna bloqueia runtime;
+sem troca automática de tag/pin, build próprio, ACL ampliada ou DB externo.
+Não é exigência artificial de nova autorização humana: decisão nova só se mudar
+o escopo/pin/infra. Não há gap adicional de allowlist identificado por leitura:
+runner admite lanes por mapa e tsconfig.test inclui novos testes por glob.
+Se a implementação revelar path/helper insuficiente, parar para reconciliação,
+não ampliar permissões por analogia a F024-ALLOW-01.
+
+## Configs e budgets fechados — desenho §2
+
+Config base `S-BASE`: `pool_mode=session`, `listen_addr=0.0.0.0`, port6432 só no
+container; host exclusivamente `127.0.0.1::6432/tcp`. SCRAM-SHA-256, auth_file
+somente em path verificado; admin_users=controle owned distinto, stats_users vazio.
+
+| Parâmetros | Valores base |
+| --- | --- |
+| default_pool_size/min_pool_size/reserve_pool_size/reserve_pool_timeout | 2 / 0 / 0 / 5s |
+| max_client_conn/max_db_connections/max_user_connections | 8 / 2 / 2 |
+| max_prepared_statements/server_round_robin | 2 / 0 |
+| server_reset_query/server_reset_query_always | DISCARD ALL / 0 |
+| server_lifetime/server_idle_timeout | 3600s / 600s |
+| server_connect_timeout/server_login_retry | 5s / 1s |
+| query_wait_timeout/query_timeout | 10s / 0 |
+| client_idle_timeout/idle_transaction_timeout | 0 / 15s |
+| max_packet_size | 1048576 bytes |
+| track_extra_parameters/ignore_startup_parameters | vazios |
+| client_tls_sslmode/server_tls_sslmode | disable / disable, somente fixture local |
+| log_connections/log_disconnections/log_pooler_errors | 0 / 0 / 0 |
+
+Um alias `x02_<hex>` interno, host PG interno verificado/5432, dbname fixture,
+sem wildcard/fallback/user forçado. `[users] fixture_app`: pool_size2/reserve0.
+Auth tem somente fixture_app e controle, passwords aleatórias de alta entropia;
+controle existe só no console pgbouncer, nunca PostgreSQL/fixture_admin. Temp
+plaintext do mecanismo SCRAM somente arquivo0600/diretório0700 owned, sem symlink,
+volume persistente, argv/env ou logs de credenciais. Sem rede host/privileged/TLS
+de produção presumido. Entrada por stdin/cópia controlada após permissões verificadas.
+
+Variante única `S-REUSE1`: default_pool_size/max_db_connections/max_user_connections
+e `[users] fixture_app pool_size` todos1; demais valores iguais; hash próprio,
+sem overlap. Somente para reset/reuse same-backend. Não alterar base durante caso.
+Budgets:10s/ação,45s readiness,20s cleanup,300s/lane; deadline em barreiras. Timeout
+nominal por statement_timeout LOCAL na tx própria, nunca default global ou claim
+de cancelamento de protocolo. Nenhum benchmark/CPU/latência/escala prometido.
+
+## ACs nominais session
+
+Catálogo pg fechado: linhas abaixo. AUTH, ROLE-CRUD, ABA, RAW-MISSING, ROLLBACK,
+OVERLAP e LEASE possuem variantes text/uuid/override; demais linhas runtime usam
+text. Perfil/config são campos da identidade de caso, não IDs aprendidos do log.
+S-BASE exceto REUSE em S-REUSE1; LRU é classificação NOT_APPLICABLE session,
+sem contagem como capacidade entregue. postgres.js é entrada condicional separada,
+não integra total pg nem desaparece como PASS. ACs todos pendentes.
+
+| caseId | Ação → witness/oracle exigido |
+| --- | --- |
+| PB-S-PREFLIGHT | Cadeia imagem/binário/config efetiva, versão/arquitetura/permissões; SHOW CONFIG/versão/databases/users/pools comparados ao template allowlisted, não texto de sucesso. App não faz admin, controle não acessa alias, auth inválida sem protected callback |
+| PB-S-AUTH | Principal externo autorizado A/B, missing/unauthorized/spoof → acquire0/callback0/setter0/protectedQuery0 no boundary; conexão de preflight não entra nos contadores do caso; RLS não autentica |
+| PB-S-ROLE-CRUD | session_user=current_user fixture_app, NOSUPERUSER/NOBYPASSRLS/sem ownership ou memberships; RLS/FORCE/grants e catálogo real antes/depois. CRUD/raw A/B e cross-write WITH CHECK negado, expected independente |
+| PB-S-ABA | Mesmo frontend saudável A/B/A, prepared Drizzle/placeholder reconstruído dentro de cada tx → mesmo PID em todo lifespan, LOCAL/setup/work no mesmo backend e valores do tenant correto |
+| PB-S-RAW-MISSING | Probe nativo sem LOCAL fora de tx → zero rows scoped, write negado, GUC null/vazio normalizado e PID registrado; não confundir backend substituído com limpo |
+| PB-S-ROLLBACK | Write temporária/erro intencional, rollback → oracle independente prova ausência, próximo B íntegro/contexto limpo; erro/SQLSTATE permitido preservado |
+| PB-S-OVERLAP | Dois frontends/tx em barreiras determinísticas → PIDs distintos, A/B simultaneamente isolados; contexto de callback e rows/PID witnesses independentes |
+| PB-S-REUSE | S-REUSE1: contaminante custom GUC fechado+prepared, frontend disconnect; novo frontend no **mesmo PID** mostra reset DISCARD ALL e contexto ausente. Replacement não satisfaz reuse; não atribuir limpeza LOCAL ao reset |
+| PB-S-CHURN | RECONNECT owned entre leases, frontend novo/backend velho ausente, prepared novo/B correto. Identidades e inventário SQL causal, não mera troca de nome/sleep |
+| PB-S-LRU | Registrar NOT_APPLICABLE: sem claim LRU/rewrite PgBouncer session; inventário/reuse pg separado não vira prova transaction |
+| PB-S-SQL-PREPARE | Diagnóstico nativo separado de Drizzle protocol, resultado/limites registrados e cleanup de statements/conexões. Não amplia contrato023 nem declara universalidade |
+| PB-S-RESET-TRACK | DISCARD ALL/DEALLOCATE ALL fora de tx → inventário vazio na mesma sessão/backend; frontend/handle novo após reset; não prometer replay/retry de handle conhecido pg |
+| PB-S-LEASE | Boundary fechado conforme API existente; não executar prepared/builder/tx escapado em lease fechado; getter/objeto retido não ganha proteção/revogação nova |
+| PB-S-RECONNECT | Console RECONNECT apenas alias owned validado depois de tx encerradas → backend antigo fecha/novo PID, prepared/tenant novo sem replay ou claim lost-ACK |
+| PB-S-TIMEOUT | statement_timeout LOCAL fechado, erro/deadline observável, rollback e próximo tenant íntegro, oracle dados/contexto/identidade; budgets de holds e limpeza respeitados |
+| PB-S-CONTROLS | Contraprovas dataset/missing-row/policy antes de companion, restauradas. Unitários rejeitam catálogo/config alterados, PID ausente, role insegura, prepared inexistente, ID unknown/duplicate/missing; Docker fake cobre aquisições parciais/membership/cleanup |
+| PB-S-CLEANUP | SIGINT/SIGTERM antes/depois acquire, readiness/query failure e companion inesperadamente encerrado; liberar holds/drenar/fechar tudo, cleanup independente do sinal, zero resíduos owned confirmados; falha primária+cleanup preservados, nunca exit0 incerto |
+
+### Ownership físico e oracle obrigatório
+
+Wrapper privado reutiliza PostgresFixture/API existente, nunca altera invariantes:
+ready/setupRls/oracle/counterproofs e endpoint **antes** de companion; correlacionar
+por inspect ID/rede/labels/membership único, guardar snapshot privado. Criar companion
+na mesma rede owned, endereço/alias PG interno verificado, sem segunda rede no PG.
+Enquanto companion ativo, wrapper verifica membership exato dos dois IDs, imagens,
+mounts/labels/endpoints antes das próprias ações; não chamar métodos PG que inspecionam
+rede (endpoint/oracles/cleanup). Witness runtime direto usa endpoint já validado,
+não admin SQL arbitrário. `evidence` é output, não autoridade de remoção.
+
+Expected dataset canônico independente; role real e SQL RLS, prepared/GUC/PIDs no
+mesmo backend corroboram, console stats não substitui rows. Catálogo/prepared
+filtrado por SQL fechado próprio, nunca statements alheios. Schema qualificado;
+search_path tracking não é mecanismo de segurança. Oracle PG segregado capturado
+antes e reexecutado após companion ausente; confirmar persistência e catálogo.
+
+Intent antes de criar recursos, IDs após create; resposta perdida reconciliada
+apenas por nome único+labels+inspect. Finally: liberar barreiras → rollback/fechar
+frontends → controle/witness → remover companion validado e provar ausência/membership
+PG-only → oracle PG original → cleanup PG original → ambos IDs/rede/process groups/
+pools/scratches/leases ausentes. Oracle bloqueado não dispensa cleanup quando seguro;
+terceiro membro ou ownership incerto impede destruição indiscriminada. Sem prune.
+
+Report versionado: run/source/pins/image identities/config-template hashes/perfil,
+caseId, contadores causais/fases/identidades frontend opacas/PIDs/SQLSTATE allowlisted,
+inventário SQL fechado/catálogo antes-depois/exits/cleanup. Sem DSN/password/auth_file/
+conninfo/env/raw Docker-config/error/params livres; sanitizar antes de persistir.
+`complete:false` até todos witnesses aplicáveis; ausência não vira zero/sucesso.
+
+## Allowlist futura exata e DAG
+
+Nenhum path futuro está autorizado a editar agora. Após024 liberar ownership,
+coordenador serializa despacho/freeze; um Dev é escritor dos cinco arquivos comuns
+025/026, com outro somente se paths disjuntos forem explicitamente reservados:
+
+- `packages/tenancy/tests/support/pgbouncer-fixture.ts`
+- `packages/tenancy/tests/support/pgbouncer-cases.ts`
+- `packages/tenancy/tests/support/pgbouncer-report.ts`
+- `packages/tenancy/tests/pgbouncer-fixture.test.ts`
+- `packages/tenancy/tests/pgbouncer-report.test.ts`
+- Próprio025: `packages/tenancy/tests/pgbouncer-session.integration.ts`.
+- Próprio026, **não escrito pelo autor025 por inércia**:
+  `packages/tenancy/tests/pgbouncer-transaction.integration.ts`.
+- Integrador único: `packages/tenancy/scripts/run-tests.mjs`, somente duas entradas
+  `pg-bouncer-session`→`pgbouncer-session.integration.js` e
+  `pg-bouncer-transaction`→`pgbouncer-transaction.integration.js`;
+  `packages/tenancy/scripts/checked-tooling.test.mjs` somente asserts dessas lanes
+  se necessário. Supervisão/receipt/lease/RUNTIME_RESULT invariantes intactos.
+
+Não adicionar package/dependency/manifest/lock/export/npm script/config externo:
+templates INI privados são dados gerados no helper permitido, não arquivo extra.
+Sem src/core21/pg executor/compile-checked/harness/fixtures SQL/helpers023/024 ou
+README/compatibility. Paths adicionais exigem reconciliação prévia, não autorização
+implícita. Coordenador apenas mantém story/ledger/seleção; futura evidência QA em
+`docs/qa/evidence/025-pgbouncer-session/` conforme desenho, sem alterar provas antigas.
+
+Ordem: fontes/receita operacional verificáveis → ownership024 liberado e admissão
+coordenada → implementação test-only/contraprovas/guards sem ampliar paths →
+preprovisionamento local exato/preflight → snapshot coerente025/026 → QA independente
+única agrupada, gates uma vez por mudança → resultados separados por modo/cleanup.
+Não há dependência de conclusão026 para session, nem04 para pg-only.
+
+Comandos existentes futuros, workdir x02 explícito, Node pinado/ambiente supervisor
+owned: `npm run lint`, `npm run typecheck`, `npm run test:tooling`, `npm test`,
+`npm run build`. QA executa, não autoretest do autor/principal.
+Comando **PROPOSTO, lane inexistente hoje**, após checked compile normal/receipt novo:
+
+```sh
+node packages/tenancy/scripts/run-tests.mjs pg-bouncer-session
+```
+
+Não executar `.test-dist` diretamente. Sem argv de pull/bootstrap inventado antes
+de confirmar fontes/permissões. Retenção023/022 por impacto, sem replay histórico;
+nova prova pooler é desta configuração/freeze. Parser/coleta errado é falha própria,
+corrigir sobre brutos saneados se suficientes; rerun só por finding/código/schedule
+novo com motivo registrado. ALL01 depois compõe pacote instalado/múltiplas células;
+source PASS não prova instalação, Nest/pooler ou postgres.js automaticamente.
+
+## Checklist e parada
+
+- [ ] Coordenador vincular aceite/desenho/hash, liberar ownership024 e Ready.
+- [ ] Fechar preflight de proveniência/entrypoint/permissões/identidades reais.
+- [ ] Implementar somente allowlist; confirmar catálogo/contraprovas e freeze.
+- [ ] QA independente validar ACs/config/role/oracle/cleanup, sem waiver segurança.
+- [ ] Coordenador consolidar limites e fechamento, sem aprovação do autor.
+
+**PO GO_CONDITIONAL documental**, runtime BLOCKED pelas lacunas declaradas; não
+aprovado por imagem/tag/docs ou23. Implementação de bootstrap não pode inventar
+pré-condição operacional. Nenhum gap de path novo identificado nesta leitura;
+necessidade futura reabre o ponto específico antes de editar.
+
+File List desta missão: somente esta story e026. Execução1 SM/PO conjunta, motivo
+novo: preparar contratos session/transaction após ADR0016, sem replay023/024,
+gates/compilers/npm/install/pull/SQL/Docker/recursos/subagentes. Memória consultada:
+**sim, via resumo do coordenador** (scope X02, closures022/023, QA024 ainda ativa).
+Stop: Draft+parecer+paths/hashes reportados; sem transição Ready/aceite de produto.

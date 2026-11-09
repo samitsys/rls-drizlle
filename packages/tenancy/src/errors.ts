@@ -6,6 +6,7 @@ const messages = {
   CONTEXT_RESOLUTION_INVALID: 'RLS context authorization returned an invalid resolution.',
   CONTEXT_REQUIRED_MISSING: 'A required RLS context dimension is missing.',
   CONTEXT_EMPTY_DENIED: 'An empty RLS context dimension was denied.',
+  CONTEXT_SCOPE_MISMATCH: 'RLS context scopes do not match.',
   TENANT_CONFIG_INVALID: 'Tenant configuration is invalid.',
   TENANT_ACCESS_REQUIRED: 'Valid tenant access is required.',
   TENANT_ACCESS_DENIED: 'Tenant access was denied.',

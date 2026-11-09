@@ -1,4 +1,29 @@
-# Contrato de tooling proposto — Etapa 2
+# Contrato CLI — X01 e histórico da Etapa 2
+
+## Adendo vigente X01/story021 — contrato de06/11, numeração reconciliada07/11/2026
+
+[Story canônica021](../stories/021-cli-expansion-x01.md), antiga019/CLI nesta
+worktree. Desenhos, pareceres e artefatos `019-cli-*` preservam a identidade histórica.
+
+`init`, `check`, `probe`, `indexes` e `batch` estão implementados no mesmo pacote/bin,
+com schema3 somente para os novos comandos. Exits0–5 preservados;6 vale apenas para
+publicação init parcial e subset batch interrompido por deadline. Legado1/2 não muda.
+Contratos fechados: [ADR0012](../decisions/0012-cli-expansion-x01.md) e
+[desenho019](../implementation/019-cli-expansion-design.md). Uso e exemplos:
+[entrega019](../implementation/019-cli-expansion-delivery.md).
+
+Init/check são offline, nunca aplicam SQL. Probe é opt-in READ ONLY com contexto
+LOCAL/oracle independente e guards prévios; indexes é catálogo/advisory; batch
+somente targets explícitos limitados, sem descoberta/SQL/callback executável.
+Os testes source/PG e32 casos X01 por instalação passaram no recorte aprovado pela
+[QA R8](../qa/019-cli-expansion-x01-review-r8.md): **PASS local experimental**,
+com32 X01+12 legados por modo, quatro faults de protocolo observados e término
+normal0 de consumidor/exemplo após validação independente das emissões.
+Não é TSC strict PASS, suporte geral ou autorização de publicação. R5 CONCERNS e
+R6/R7 FAIL permanecem históricos, não reclassificados pelo resultado posterior.
+
+As menções abaixo a “futuro”, “proposto” e partial6 não implementado descrevem a
+baseline anterior, preservada para proveniência; não substituem este adendo X01.
 
 Este documento preserva o desenho da Etapa2 abaixo. CLI013 foi implementada e
 recebeu QA delimitado no repositório; bin instalado não é prova herdada. O estado

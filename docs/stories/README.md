@@ -1,0 +1,33 @@
+# Identidades das stories e reconciliação das frentes
+
+Atualizado em07/11/2026, somente manutenção documental. **Não houve merge** das
+frentes, commit ou nova aprovação do produto. Os status abaixo têm seus recortes
+próprios; não comprovam a composição dos artefatos.
+
+| ID canônico | Entrega | Localização | Estado observado |
+| --- | --- | --- | --- |
+|001–017 | Baseline comum | Stories existentes nesta pasta | Status próprios preservados |
+|018 | Registro Nest privado | `018-private-nest-registration.md`, frente principal | Done no recorte DI; não importada nesta worktree |
+|019 | Accessors Observe | `019-observe-method-accessors.md`, frente principal | Done com QA/consumidor/sync próprios; não importada nesta worktree |
+|020 | Patch explícito de typings RC.5 | [Story020](020-drizzle-rc5-types-patch.md), worktree `x01-cli` | Done local PATCHED/CLEAN, QA R2 |
+|021 | Expansão CLI X01 | [Story021](021-cli-expansion-x01.md), worktree `x01-cli` | Done no recorte aceito, antiga019/CLI |
+|022 | Preparação comum B0–B5 | [Story022](022-shared-core-foundation.md), worktree `x02` | Done local experimental, QA R6 PASS;21 fontes do core congeladas |
+|023 | Prepared pg direto / X02-01 | [Story023](023-pg-prepared-statements.md), worktree `x02` | Done source-only local experimental; QA R1 PASS24/24+tipos; composição instalada é ALL-01 |
+|024 | Adapter postgres.js dedicado exclusivo / X02-04 | [Story024](024-postgres-js-adapter.md), worktree `x02` | Done; QA R15 PASS pleno após 16 rodadas (R1–R15), `deliveryApproved: true`. AC10/lost-ACK individual no limite de design já aceito, sem regressão. [closure-key: 024:digest:889841964c2773ea02647bb91a81b2b5d4ce365afca5ef8d54a30124be6e2d6c] |
+
+## Alias e proveniência
+
+- O arquivo [019-cli-expansion-x01.md](019-cli-expansion-x01.md) é somente um
+  redirecionamento, sem metadata `story_id`; não reserva novamente o ID019.
+- O [snapshot literal](../implementation/history/019-cli-expansion-x01.story.md.snapshot)
+  preserva todos os bytes da story CLI antes da renumeração. SHA256:
+  `9bd054992ecb7d13caf64f888b4fd02228d5968c597888cf090ce07d208509b7`.
+- Prefixos `019-cli-*`, IDs nos relatos QA R1–R8 e closures/execuções antigas são
+  referências históricas qualificadas à CLI, não à story019/Observe.
+- A dependência corrente de020 é021/CLI; o texto histórico de desenho/QA pode
+  continuar citando019/CLI. Não reescrever evidências ou hashes para renumerá-las.
+- Os arquivos018/019 da frente principal não foram copiados nem alterados aqui.
+  Antes de futura integração, conferir novamente IDs e mudanças concorrentes;
+  preservar tanto a correção Observe quanto CLI/tipos e validar sua composição.
+
+Detalhes: [registro da manutenção](../implementation/2026-11-07-documentation-reconciliation.md).

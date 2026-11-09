@@ -9,6 +9,7 @@ import type { ContextPolicyCatalogIdentity } from './policy-identities.js';
 import { formatCliOutput } from './output.js';
 import type { CliCheck, CliFinding, CliLimitation, CliOutput, CliStatus } from './output.js';
 import type { PolicyCatalogIdentity } from './policy-profile.js';
+import { findContextPolicyIdentity } from './policy-identities.js';
 
 interface ConnectionTarget {
   readonly host: string;
@@ -20,7 +21,7 @@ interface ConnectionTarget {
 }
 
 /** URI-only subset; never pass connectionString to pg or resolve env/.pgpass. */
-function connectionTarget(source: string): ConnectionTarget | null {
+export function connectionTarget(source: string): ConnectionTarget | null {
   try {
     if (typeof source !== 'string' || !source.isWellFormed() || source.length === 0 || source.length > 16384
       || source.trim() !== source || /\p{Cc}/u.test(source)) return null;
@@ -51,13 +52,16 @@ interface Diagnosis {
   readonly checksExecuted: readonly CliCheck[];
   readonly limitations: readonly CliLimitation[];
 }
+/** Private lifecycle observation for batch; never changes a legacy report. */
+export interface DoctorLifecycle { cleanupFailed: boolean; }
 
 /** Dedicated runtime login/session. No injected clients, pools, SQL or config. */
-export function runDoctor(inventory: InventoryV1, connectionUri: string, json: boolean, signal?: AbortSignal): Promise<CliOutput>;
-export function runDoctor(inventory: InventoryV2, connectionUri: string, json: boolean, signal?: AbortSignal): Promise<CliOutput>;
-export function runDoctor(inventory: InventoryDocument, connectionUri: string, json: boolean, signal?: AbortSignal): Promise<CliOutput>;
+export function runDoctor(inventory: InventoryV1, connectionUri: string, json: boolean, signal?: AbortSignal, lifecycle?: DoctorLifecycle): Promise<CliOutput>;
+export function runDoctor(inventory: InventoryV2, connectionUri: string, json: boolean, signal?: AbortSignal, lifecycle?: DoctorLifecycle): Promise<CliOutput>;
+export function runDoctor(inventory: InventoryDocument, connectionUri: string, json: boolean, signal?: AbortSignal, lifecycle?: DoctorLifecycle): Promise<CliOutput>;
 export async function runDoctor(inventory: InventoryDocument, connectionUri: string, json: boolean,
-  signal?: AbortSignal): Promise<CliOutput> {
+  signal?: AbortSignal, lifecycle?: DoctorLifecycle): Promise<CliOutput> {
+  if (lifecycle !== undefined) lifecycle.cleanupFailed = false;
   const findings: CliFinding[] = [];
   const checks: CliCheck[] = [inventory.version === 2 ? 'inventory-v2' : 'inventory-v1'];
   const limitations = new Set<CliLimitation>();
@@ -165,12 +169,13 @@ export async function runDoctor(inventory: InventoryDocument, connectionUri: str
   } else if (stop === 'cancelled' || signal?.aborted) {
     status = 'cancelled'; findings.push({ code: 'CANCELLED' });
   }
+  if (lifecycle !== undefined) lifecycle.cleanupFailed = cleanupFailed;
   return output(status);
 }
 
-async function inspectCatalog(client: Client, inventory: InventoryDocument, guard: () => void,
+export async function inspectCatalog(client: Client, inventory: InventoryDocument, guard: () => void,
   operation: <T>(promise: Promise<T>) => Promise<T>, findings: CliFinding[], checks: CliCheck[],
-  limitations: Set<CliLimitation>): Promise<Diagnosis> {
+  limitations: Set<CliLimitation>, fullContextIdentity = false): Promise<Diagnosis> {
   let drift = false, unsupported = false, inconclusive = false;
   const add = (kind: 'finding' | 'unsupported' | 'inconclusive', tableIndex?: number): void => {
     if (kind === 'finding') drift = true;
@@ -194,6 +199,7 @@ async function inspectCatalog(client: Client, inventory: InventoryDocument, guar
   if (text(session, 'readonly') !== 'on' || text(session, 'isolation') !== 'repeatable read') {
     throw new CatalogMetadataError();
   }
+  if (fullContextIdentity && text(single(await rows('activeSession', [])), 'search_path') !== 'pg_catalog') throw new CatalogMetadataError();
   if (session.role_oid === null) { add('finding'); checks.push('catalog-roles'); return done(); }
   const roleOid = integer(session, 'role_oid');
   const databaseOwner = integer(session, 'database_owner');
@@ -226,6 +232,10 @@ async function inspectCatalog(client: Client, inventory: InventoryDocument, guar
     else add('unsupported'); // Even benign membership is outside the initial profile.
   }
   checks.push('catalog-roles');
+  // New active-read callers cannot proceed toward deparse after an unsafe role,
+  // recoverable membership, missing schema or other earlier metadata finding.
+  // Default false preserves the historical doctor's projection and behavior.
+  if (fullContextIdentity && (drift || unsupported || inconclusive)) return done();
   const catalogIdentity: PolicyCatalogIdentity = {
     serverBuild: text(session, 'build'), databaseCollation: text(session, 'database_collation'),
     databaseCtype: text(session, 'database_ctype'),
@@ -242,7 +252,7 @@ async function inspectCatalog(client: Client, inventory: InventoryDocument, guar
   // Same runtime login, repeatable-read snapshot, read-only transaction and fixed
   // metadata allowlist as V1. No observed result here becomes trusted evidence.
   let contextIdentity: ContextPolicyCatalogIdentity | undefined;
-  if (inventory.tables.some(table => table.scope === 'protected'
+  if (fullContextIdentity || inventory.tables.some(table => table.scope === 'protected'
     || (table.scope === 'tenant' && (table.tenantColumn === 'organization_id'
       || catalogIdentity.serverBuild === 'PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit')))) {
     const locale = single(await rows('contextSession', []));
@@ -282,6 +292,9 @@ async function inspectCatalog(client: Client, inventory: InventoryDocument, guar
         rules: nullableText(row, 'rules'), version: nullableText(row, 'version'),
       })),
     };
+  }
+  if (fullContextIdentity && (contextIdentity === undefined || findContextPolicyIdentity(contextIdentity) === undefined)) {
+    add('unsupported'); return done();
   }
   for (const relation of relations) {
     const index = inventory.tables.findIndex(table => table.schema === text(relation, 'schema')

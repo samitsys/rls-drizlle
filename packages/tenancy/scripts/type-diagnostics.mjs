@@ -4,6 +4,8 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { inspect, recipe, recipeSha256 } from '../compat/drizzle-rc5-exact-optional-types.mjs';
+import { inspect as inspect022, recipe as recipe022, recipeSha256 as recipeSha256022 } from '../compat/drizzle-rc5-postgres-js-types.mjs';
 
 export const packageRoot = fileURLToPath(new URL('../', import.meta.url)).replace(/\/$/, '');
 export const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -80,7 +82,14 @@ export function installation(pkg = packageRoot) {
   requireThat(fs.realpathSync(path.join(root, 'node_modules/drizzle-orm')) === drizzleRoot, 'Alternative Drizzle resolution');
   requireThat(entry.integrity === 'sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw=='
     && entry.resolved === 'https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz', 'Wrong Drizzle integrity/URL');
-  for (const [file, expected] of Object.entries(declaredHashes)) {
+  const patch = inspect(root);
+  requireThat(patch.stateAfter === 'PATCHED', 'Drizzle PATCHED identity required; explicitly apply ADR0013 helper after npm ci');
+  const postgresJsPatch = inspect022(root);
+  requireThat(postgresJsPatch.driverPresence === 'ABSENT' || postgresJsPatch.driverPresence === 'EXACT', 'Unknown postgres presence');
+  requireThat(postgresJsPatch.driverPresence !== 'EXACT' || postgresJsPatch.stateAfter === 'PATCHED',
+    'postgres4.1.0 requires explicit ADR0014 PATCHED identity');
+  const postgresJsRequirement = postgresJsPatch.driverPresence === 'EXACT' ? 'REQUIRED' : 'NOT_REQUIRED';
+  for (const [file, expected] of Object.entries(declaredHashes).filter(([file]) => file.startsWith('singlestore/'))) {
     requireThat(sha256(fs.readFileSync(path.join(drizzleRoot, file))) === expected, `Changed upstream declaration: ${file}`);
   }
   const tsRoot = path.dirname(req.resolve('typescript/package.json'));
@@ -92,12 +101,14 @@ export function installation(pkg = packageRoot) {
   const version = execute([process.execPath, cli, '--version'], pkg);
   requireThat(version.exit === 0 && version.error === null && version.signal === null
     && version.stderr === '' && version.stdout === 'Version 7.0.2\n', 'Compiler identity process failed');
-  return { root, pkg, drizzleRoot, version: orm.version, integrity: entry.integrity, cli, native,
+  return { root, pkg, drizzleRoot, version: orm.version, integrity: entry.integrity, cli, native, patch, postgresJsPatch, postgresJsRequirement,
     compilerVersion: version, nativeSha256: sha256(fs.readFileSync(native)) };
 }
 export function snapshot(pkg, identity) {
   const files = new Set();
   for (const name of ['src', 'tests', 'scripts']) for (const file of walk(path.join(pkg, name))) files.add(fs.realpathSync(file));
+  files.add(path.join(pkg, 'compat/drizzle-rc5-exact-optional-types.mjs'));
+  files.add(path.join(pkg, 'compat/drizzle-rc5-postgres-js-types.mjs'));
   for (const name of fs.readdirSync(pkg).filter(n => /^tsconfig(?:\.[\w-]+)?\.json$/.test(n)).concat('package.json')) files.add(path.join(pkg, name));
   for (const name of ['package.json', 'package-lock.json', 'tsconfig.base.json', '.npmrc', '.nvmrc']) {
     const file = path.join(identity.root, name); if (fs.existsSync(file)) files.add(file);
@@ -159,14 +170,14 @@ export function classify(record, identity, phase = 'checker') {
 export function compiler(pkg, identity, config, emissionDirectory) {
   const common = ['-p', config, '--pretty', 'false', '--locale', 'en'];
   const controls = emissionDirectory === undefined ? ['--noEmit']
-    : ['--noEmit', 'false', '--noEmitOnError', 'false', '--outDir', emissionDirectory, '--listEmittedFiles'];
+    : ['--noEmit', 'false', '--noEmitOnError', 'true', '--outDir', emissionDirectory, '--listEmittedFiles'];
   const configRecord = execute([process.execPath, identity.cli, ...common, ...controls, '--showConfig'], pkg);
   try {
   requireThat(configRecord.exit === 0 && !configRecord.error && !configRecord.signal && configRecord.stderr === '', 'showConfig failed');
   const effective = JSON.parse(configRecord.stdout);
   const opts = effective.compilerOptions;
   requireThat(opts.strict === true && opts.skipLibCheck === false && opts.exactOptionalPropertyTypes === true
-    && opts.noEmitOnError === (emissionDirectory === undefined) && opts.noCheck !== true
+    && opts.noEmitOnError === true && opts.noCheck !== true
     && !opts.incremental && !opts.composite && !opts.outFile && !opts.emitDeclarationOnly
     && opts.module.toLowerCase() === 'nodenext' && opts.moduleResolution.toLowerCase() === 'nodenext', 'Relaxed/unsupported compiler config');
   requireThat(Array.isArray(effective.files) && effective.files.length > 0, 'Empty compiler project');
@@ -184,6 +195,28 @@ export function assertGraph(result, inputs, identity) {
   if (result.admission === 'WAIVER_APPLIED') {
     for (const file of Object.keys(declaredHashes)) requireThat(result.graph.includes(path.join(identity.drizzleRoot, file)), `Waiver declaration missing from graph: ${file}`);
   }
+  if (result.admission === 'CLEAN' && identity.patch) {
+    requireThat(identity.patch.stateAfter === 'PATCHED' && identity.patch.recipeSha256 === recipeSha256, 'Invalid corrected installation');
+    for (const entry of recipe.files) requireThat(inputs[path.join(identity.drizzleRoot, entry.path)] === entry.afterSha256, 'Missing corrected declaration snapshot');
+    for (const entry of recipe.runtimeWitnesses) requireThat(inputs[path.join(identity.drizzleRoot, entry.path)] === entry.sha256, 'Changed runtime witness snapshot');
+    requireThat(inputs[path.join(identity.pkg, 'compat/drizzle-rc5-exact-optional-types.mjs')] === identity.patch.helperSha256, 'Unbound helper snapshot');
+    const patch022 = identity.postgresJsPatch;
+    requireThat(patch022?.recipeSha256 === recipeSha256022 && patch022.cleanupComplete === true && patch022.action === 'inspect', 'Missing022 physical receipt');
+    requireThat(patch022.stateBefore === patch022.stateAfter && ['PRISTINE', 'PATCHED'].includes(patch022.stateAfter), 'Invalid022 physical state');
+    requireThat(patch022.driverPresence === 'EXACT' ? identity.postgresJsRequirement === 'REQUIRED' && patch022.stateAfter === 'PATCHED'
+      : patch022.driverPresence === 'ABSENT' && identity.postgresJsRequirement === 'NOT_REQUIRED', 'Invalid022 requirement');
+    requireThat(inputs[path.join(identity.pkg, 'compat/drizzle-rc5-postgres-js-types.mjs')] === patch022.helperSha256, 'Unbound022 helper snapshot');
+    requireThat(patch022.files.length === recipe022.files.length, 'Missing022 receipt targets');
+    for (const entry of recipe022.files) {
+      const expected = patch022.stateAfter === 'PATCHED' ? entry.afterSha256 : entry.beforeSha256;
+      const bytes = patch022.stateAfter === 'PATCHED' ? entry.afterBytes : entry.beforeBytes;
+      const actual = patch022.files.find(file => file.path === entry.path);
+      requireThat(inputs[path.join(identity.drizzleRoot, entry.path)] === expected && actual?.afterSha256 === expected
+        && actual.beforeSha256 === expected && actual.afterBytes === bytes && actual.beforeBytes === bytes, 'Unbound022 target receipt/snapshot');
+    }
+    requireThat(digest(patch022.runtimeWitnesses) === digest(recipe022.runtimeWitnesses), 'Changed022 witness receipt');
+    for (const entry of recipe022.runtimeWitnesses) requireThat(inputs[path.join(identity.drizzleRoot, entry.path)] === entry.sha256, 'Changed022 runtime witness snapshot');
+  }
 }
 export function printRecord(result) {
   process.stdout.write(result.record.stdout); process.stderr.write(result.record.stderr);
@@ -196,6 +229,7 @@ export function nativeCheck(pkg = packageRoot) {
   fs.writeFileSync(path.join(pkg, '.checked-typecheck.json'), JSON.stringify({ identity, inputs, checked, admission: 'PENDING' }, null, 2));
   const classification = classify(checked.record, identity);
   assertGraph(classification, inputs, identity);
+  requireThat(classification.admission === 'CLEAN', 'Current checker requires CLEAN/native0 (no waiver fallback)');
   requireThat(digest(inputs) === digest(snapshot(pkg, identity)), 'Inputs changed during checker');
   return { identity, inputs, checked, classification };
 }
@@ -205,7 +239,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const result = nativeCheck();
     fs.writeFileSync(path.join(packageRoot, '.checked-typecheck.json'), JSON.stringify(result, null, 2));
     console.log(`TYPECHECK: ${result.checked.record.exit === 0 ? 'CLEAN' : 'FAIL'}; nativeExit=${result.checked.record.exit}; accepted=${result.classification.accepted.length}; unexpected=${result.classification.unexpected.length}; admission=${result.classification.admission}`);
-    console.log('G3: EXACT_FOUR_WAIVER when applied (ADR0010); not TSC/G3 PASS; G4/runtime: no waiver; G5 requires independent installed admission');
+    console.log('G3: CLEAN/native0 with explicit ADR0013 patch; G4/runtime and G5 require independent validation; not general compatibility');
     process.exitCode = process.argv.includes('--native') ? (result.checked.record.exit || (result.classification.admission === 'BLOCKED' ? 1 : 0)) : result.classification.admission === 'BLOCKED' ? 1 : 0;
   } catch (error) {
     if (error.compilerEvidence) fs.writeFileSync(path.join(packageRoot, '.checked-typecheck.json'), JSON.stringify({ admission: 'BLOCKED', compilerEvidence: error.compilerEvidence }, null, 2));

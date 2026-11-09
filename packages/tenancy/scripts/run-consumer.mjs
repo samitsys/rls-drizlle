@@ -134,6 +134,15 @@ function capturePackAuthority(owned, support) {
   observations.push(metadataRead.observation);
   expectedMembers.push({ path: 'package/package.json', sha256: metadataRead.identity.sha256, bytes: metadataRead.bytes.length,
     mode: 0o644, required: true, origin: { kind: 'package-input', source: 'package.json' } });
+  const helpers = ['compat/drizzle-rc5-exact-optional-types.mjs', 'compat/drizzle-rc5-postgres-js-types.mjs'];
+  same(metadata.files, ['dist', ...helpers]);
+  for (const compat of helpers) {
+    const patchHelper = capture(path.join(packageRoot, compat), 1024 * 1024);
+    requireClosed(patchHelper.observation.mode === 0o644 && build.inputs[path.join(packageRoot, compat)] === patchHelper.identity.sha256);
+    observations.push(patchHelper.observation);
+    expectedMembers.push({ path: 'package/' + compat, sha256: patchHelper.identity.sha256, bytes: patchHelper.bytes.length,
+      mode: 0o644, required: true, origin: { kind: 'package-input', source: compat } });
+  }
   const workspace = path.resolve(packageRoot, '../..');
   const absences = [];
   for (const name of ['README.md', 'LICENSE', 'LICENCE', 'LICENSE.md', 'LICENCE.md', 'NOTICE', 'NOTICE.md']) {
@@ -226,6 +235,7 @@ function recordRetainedLaunch(launch, owned) {
 }
 
 export async function runInstalledLane(mode, argv) {
+  const r014Debug = process.env.R014_DEBUG === '1';
   const cancel = { signal: undefined, stop: undefined };
   const onInt = () => { cancel.signal ??= 'SIGINT'; cancel.stop?.(cancel.signal); };
   const onTerm = () => { cancel.signal ??= 'SIGTERM'; cancel.stop?.(cancel.signal); };
@@ -384,6 +394,7 @@ export async function runInstalledLane(mode, argv) {
       } catch { /* A failed seal never creates an invented final report. */ }
     }
     process.stderr.write(error === retainedCarrier ? 'INSTALLED_OWNERSHIP_UNCERTAIN\n' : 'INSTALLED_WRAPPER_FAILED\n');
+    if (r014Debug) console.error('R014_DEBUG', error === retainedCarrier ? 'RETAINED_CARRIER' : error?.stack ?? error);
     return cancel.signal ? cancel.signal === 'SIGINT' ? 130 : 143 : structured?.exit || 1;
   } finally { cancel.stop = undefined; process.off('SIGINT', onInt); process.off('SIGTERM', onTerm); }
 }

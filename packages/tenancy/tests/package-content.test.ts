@@ -10,7 +10,11 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { applyMysql2TemplateAmendment, assertContextInventoryCoherence, canonicalWorkerReadyUrl, classifyInstalledCompiler, copyConsumerTemplate, createCliCancelWitness, createCliInterruptGate, createCliStartupParser, createExecutionControl, createWorkerPoolClose, decodeLaunchProof, decodePackAuthority, inspectCandidateArchive, installedNegativeLocals, parseInstalledEmission, performCleanupStep, reconcileTemplateInventory, recordCapturedCommandChildren, restoreInstalledNegativeSource, throwInstalledFailures, validateLaneRequest, verifyInstalledCompilerPins, verifyInstalledEmission } from './support/installed-consumer.js';
 import type { CaseId, CaseResult, CaseResultFor, CleanupPorts, CommandEvidence, CompilerCheck, Diagnostic, ExecutionControl, G3TupleId, G5LaneGate, HttpFacts, InstalledEmissionProof, InstallScope, LaneReport, LaunchObservation, NegativeChecks, Observation, PackAuthority, Presence, ProcessObservation, RuntimeReport } from './support/installed-consumer.js';
-import { assertInstalledCase, assertInstalledReport, checkRetainedEmissions } from './installed-consumer.integration.js';
+import { assertInstalledCase, assertInstalledReport, checkRetainedEmissions, checkRetainedTypesPatch, checkRetainedPostgresJsPatch024 } from './installed-consumer.integration.js';
+import { supportedSubpaths, privateSubpaths } from './support/supported-subpaths.js';
+import { context022Negatives, context022Scenarios, installedContextNegatives022 } from './support/context-runtime-installed.js';
+import { inspectPostgresJsTypesRecipe, postgresJsTypesMember, postgresJsTypesRecipe, postgresJsTypesRecipeSha256 } from './support/postgres-js-types-recipe.js';
+import { inspectDriverAbsence024, postgresJsTemplates024 } from './support/postgres-js-adapter-installed.js';
 
 function check(condition: boolean): void { assert.equal(condition, true, 'T014_FIXED_ASSERTION'); }
 function rejects(operation: () => unknown): void {
@@ -96,13 +100,15 @@ const fixturePackage = {
   engines: { node: '26.13.0' }, files: ['dist'],
   exports: {
     '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+    './context': { types: './dist/context/index.d.ts', import: './dist/context/index.js' },
     './drizzle': { types: './dist/drizzle/index.d.ts', import: './dist/drizzle/index.js' },
     './nest': { types: './dist/nest/index.d.ts', import: './dist/nest/index.js' },
     './cli': { types: './dist/cli/index.d.ts', import: './dist/cli/index.js' },
+    './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/postgres-js/index.js' },
   },
   bin: { 'tenancy-internal': './dist/cli/main.js' },
-  peerDependencies: { 'drizzle-orm': '1.0.0-rc.5', pg: '8.23.1', '@types/pg': '8.23.1', '@nestjs/common': '12.3.3', '@nestjs/core': '12.3.3', 'reflect-metadata': '0.2.2', rxjs: '7.8.2' },
-  peerDependenciesMeta: { '@nestjs/common': { optional: true }, '@nestjs/core': { optional: true }, 'reflect-metadata': { optional: true }, rxjs: { optional: true } },
+  peerDependencies: { 'drizzle-orm': '1.0.0-rc.5', pg: '8.23.1', '@types/pg': '8.23.1', postgres: '4.1.0', '@nestjs/common': '12.3.3', '@nestjs/core': '12.3.3', 'reflect-metadata': '0.2.2', rxjs: '7.8.2' },
+  peerDependenciesMeta: { pg: { optional: true }, '@types/pg': { optional: true }, postgres: { optional: true }, '@nestjs/common': { optional: true }, '@nestjs/core': { optional: true }, 'reflect-metadata': { optional: true }, rxjs: { optional: true } },
 };
 function members(metadata: unknown = fixturePackage): MemberData[] {
   // Synthetic archive bytes are never emitted/imported as library code.
@@ -110,12 +116,16 @@ function members(metadata: unknown = fixturePackage): MemberData[] {
     dataMember('package/package.json', JSON.stringify(metadata)),
     dataMember('package/dist/index.js', 'export class TenancyError extends Error {}\n'),
     dataMember('package/dist/index.d.ts', 'export class TenancyError extends Error {}\n'),
+    dataMember('package/dist/context/index.js', 'export const contextFixture = 1;\n'),
+    dataMember('package/dist/context/index.d.ts', 'export const contextFixture: number;\n'),
     dataMember('package/dist/drizzle/index.js', 'export const fixtureData = 1;\n'),
     dataMember('package/dist/drizzle/index.d.ts', 'export const fixtureData: number;\n'),
     dataMember('package/dist/nest/index.js', 'export const fixtureData = 1;\n'),
     dataMember('package/dist/nest/index.d.ts', 'export const fixtureData: number;\n'),
     dataMember('package/dist/cli/index.js', 'export function runCli() {}\n'),
     dataMember('package/dist/cli/index.d.ts', 'export function runCli(): void;\n'),
+    dataMember('package/dist/postgres-js/index.js', 'export class PostgresJsAdapterError extends Error {}\nexport function createPostgresJsContextDatabase() {}\nexport function createPostgresJsTenantDatabase() {}\n'),
+    dataMember('package/dist/postgres-js/index.d.ts', 'export class PostgresJsAdapterError extends Error {}\nexport function createPostgresJsContextDatabase(): void;\nexport function createPostgresJsTenantDatabase(): void;\n'),
     dataMember('package/dist/cli/main.js', '#!/usr/bin/env node\nimport { runCli } from "./index.js";\nrunCli();\n', 0o755),
   ].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
@@ -224,6 +234,43 @@ test('T014-P04: independent well-formed authority cannot bless unsafe package me
   rejectArchive(replaceMember(baseline, 'package/dist/cli/main.js', '#!/usr/bin/env node\nimport "./index.js";\n', 0o644));
   for (const path of ['package/.env', 'package/tests/private.js', 'package/node_modules/pg/index.js', 'package/research/raw.txt']) rejects(() => inspect([...baseline, dataMember(path, 'unit-data')], baselineAuthority));
   rejectArchive([...baseline, dataMember('package/dist/index.js.map', JSON.stringify({ version: 3, sources: ['/private/source.ts'], sourceRoot: '/private', mappings: '' }))]);
+});
+test('024 descriptors: all six exact targets and both closures reject even a matching self-approving authority', () => {
+  assert.deepEqual(supportedSubpaths.map(entry => [entry.key, entry.import, entry.types]), [
+    ['.', './dist/index.js', './dist/index.d.ts'], ['./context', './dist/context/index.js', './dist/context/index.d.ts'],
+    ['./drizzle', './dist/drizzle/index.js', './dist/drizzle/index.d.ts'], ['./nest', './dist/nest/index.js', './dist/nest/index.d.ts'],
+    ['./cli', './dist/cli/index.js', './dist/cli/index.d.ts'],
+    ['./postgres-js', './dist/postgres-js/index.js', './dist/postgres-js/index.d.ts'],
+  ]);
+  for (const exports of [
+    { ...fixturePackage.exports, './unknown': fixturePackage.exports['.'] },
+    { ...fixturePackage.exports, './*': './dist/*.js' },
+    { ...fixturePackage.exports, './dist/nest/registration.js': fixturePackage.exports['./nest'] },
+    { ...fixturePackage.exports, './context': fixturePackage.exports['.'] },
+    { ...fixturePackage.exports, './context': { types: './dist/context/index.d.ts', import: './dist/drizzle/index.js' } },
+    { ...fixturePackage.exports, './context': { types: './dist/drizzle/index.d.ts', import: './dist/context/index.js' } },
+    { ...fixturePackage.exports, './postgres-js': fixturePackage.exports['./drizzle'] },
+    { ...fixturePackage.exports, './postgres-js': { ...fixturePackage.exports['./postgres-js'], require: './dist/postgres-js/index.js' } },
+  ]) rejects(() => inspect(members({ ...fixturePackage, exports })));
+  const source = members(); admits(() => inspect(source));
+  for (const entry of supportedSubpaths) {
+    for (const target of [entry.import, entry.types]) rejects(() => inspect(source.filter(member => member.path !== 'package/' + target.slice(2))));
+  }
+  const metadata = fixturePackage; // postgres is now an exact optional peer, never a runtime dependency.
+  for (const key of ['index', 'context/index']) for (const suffix of ['.js', '.d.ts']) for (const dependency of ['@nestjs/common', 'postgres']) {
+    let content = members(metadata);
+    content = replaceMember(content, 'package/dist/' + key + suffix, 'export * from "./leaf022.js";\n');
+    const folder = key === 'index' ? 'package/dist/' : 'package/dist/context/';
+    content.push(dataMember(folder + 'leaf022.js', suffix === '.js' ? `import '${dependency}';export {};\n` : 'export {};\n'),
+      dataMember(folder + 'leaf022.d.ts', suffix === '.d.ts' ? `import '${dependency}';export {};\n` : 'export {};\n'));
+    rejects(() => inspect(content)); // Its own matching manifest/authority cannot relax the independent descriptor.
+  }
+  for (const [key, dependency] of [['drizzle', 'reflect-metadata'], ['nest', '@nestjs/core'], ['cli', 'reflect-metadata']] as const) {
+    for (const suffix of ['.js', '.d.ts']) rejects(() => inspect(replaceMember(source, `package/dist/${key}/index${suffix}`, `import '${dependency}';export {};\n`)));
+  }
+  for (const suffix of ['.js', '.d.ts']) for (const dependency of ['pg', '@types/pg', '@nestjs/common']) {
+    rejects(() => inspect(replaceMember(source, `package/dist/postgres-js/index${suffix}`, `import '${dependency}';export {};\n`)));
+  }
 });
 test('T014-P05: native npm pack record is corroboration, never self-authority', () => {
   const source = members(); const bytes = archive(source); const a = authority(source); const record = npmRecord(bytes, source);
@@ -615,7 +662,7 @@ function workingWorker(): ExecutionControl {
 function programPackets() {
   return [
     { caseId: 'I-AUTH/CANON', outcome: 'PASS', observations: { kind: 'observed', value: { missingWorkCalls: 0, deniedWorkCalls: 0, canonicalWorkCalls: 1, canonicalIdentityMatched: true, canonicalSettingMatched: true, canonicalDatasetMatched: true } } },
-    { caseId: 'I-SQL', outcome: 'PASS', observations: { kind: 'observed', value: { scenarios: ['SELECT_A', 'SELECT_B', 'RELATION_A', 'RELATION_B', 'RAW_A', 'RAW_B', 'MISSING_SETTING'].map(id => ({ id, rowCount: id === 'MISSING_SETTING' ? 0 : 1, childCount: id.startsWith('RELATION_') ? 1 : null, datasetMatched: true, settingMatched: id === 'MISSING_SETTING' ? null : true })), role: { sessionEqualsCurrent: true, appRoleMatched: true, superuser: false, bypassRls: false, memberships: 0, ownsObjects: false } } } },
+    { caseId: 'I-SQL', outcome: 'PASS', observations: { kind: 'observed', value: { scenarios: ['SELECT_A', 'SELECT_B', 'RELATION_A', 'RELATION_B', 'RAW_A', 'RAW_B', 'PREPARED_A', 'PREPARED_B', 'MISSING_SETTING'].map(id => ({ id, rowCount: id === 'MISSING_SETTING' ? 0 : 1, childCount: id.startsWith('RELATION_') ? 1 : null, datasetMatched: true, settingMatched: id === 'MISSING_SETTING' ? null : true })), role: { sessionEqualsCurrent: true, appRoleMatched: true, superuser: false, bypassRls: false, memberships: 0, ownsObjects: false } } } },
     { caseId: 'I-TX', outcome: 'PASS', observations: { kind: 'observed', value: { rootThrowRejected: true, rootRollbackRejected: true, primaryIdentityMatched: true, childRollbackRejected: true, parentContinued: true, parentIdentityMatched: true, sqlFailureRejected: true, sqlState: { kind: 'observed', value: '22012' } } } },
     reuseCase(), concurrentCase(),
     { caseId: 'I-TIMEOUT/LIMIT', outcome: 'PASS', observations: { kind: 'observed', value: { timeoutRejected: true, timeoutSqlState: { kind: 'observed', value: '57014' }, closedGetterRejected: true, suspendedParentRejected: true, nestingSerialMatched: true, sqlCancellationPromised: false } } },
@@ -623,11 +670,12 @@ function programPackets() {
   ];
 }
 function contextCaseData(): CaseResultFor<'I-CONTEXT'> {
-  const scenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent'] as const;
+  const scenarios = ['subject-only', 'organization-A', 'organization-B', 'organization-text', 'accounts-subject', 'raw', 'prepared', 'crud', 'spoof', 'cross-organization', 'optional-empty', 'optional-omitted', 'residual-all-keys', 'nested-snapshot', 'di-sync', 'di-mixed-denied', 'concurrent', 'resource-sql-equality'] as const;
   const http = ['identity-A', 'identity-B', 'accounts-A', 'accounts-B', 'spoof', 'downgrade', 'empty-dependent', 'empty-independent', 'unauthenticated'] as const;
   return { caseId: 'I-CONTEXT', outcome: 'PASS', observations: { kind: 'observed', value: {
     scenarios: scenarios.map(id => ({ id, matched: true })), reusePids: [71, 71, 71, 71, 71, 71], localRollbackPids: [72, 72, 72], discardPids: [73, 74],
     empty: { acquireBefore: 0, acquireAfter: 0, workCalls: 0, code: 'CONTEXT_EMPTY_DENIED' },
+    resourceSql: { resourceAuthorizations: 4, databaseAuthorizations: 4, matchedQueries: 2, mismatchQueries: 0, revokedQueries: 0, mismatches: 1, revocations: 1 },
     http: http.map(id => ({ id, status: id === 'spoof' || id === 'empty-dependent' ? 403 : id === 'downgrade' ? 400 : id === 'unauthenticated' ? 401 : 200, matched: true })),
     oracleBefore: true, oracleAfter: true,
   } } };
@@ -641,6 +689,9 @@ test('T017 report oracle rejects false rollback/reuse/authority/HTTP claims inde
     { ...facts, discardPids: [73, 73] }, { ...facts, empty: { ...facts.empty, acquireAfter: 1 } },
     { ...facts, oracleAfter: false }, { ...facts, scenarios: facts.scenarios.filter(s => s.id !== 'cross-organization') },
     { ...facts, http: facts.http.map(h => h.id === 'downgrade' ? { ...h, status: 200 } : h) },
+    { ...facts, resourceSql: { ...facts.resourceSql, databaseAuthorizations: 0 } },
+    { ...facts, resourceSql: { ...facts.resourceSql, mismatchQueries: 1 } },
+    { ...facts, resourceSql: { ...facts.resourceSql, revokedQueries: 1 } },
   ]) rejects(() => assertInstalledCase({ ...data, observations: { kind: 'observed', value: changed } }));
 });
 test('T014-G11: actual PROBES_DONE guard consumes new closed cases, not removed aliases', () => {
@@ -790,7 +841,7 @@ function processData(pid: number, exit = 0): ProcessObservation {
 }
 function childCounterData() {
   const empty = () => ({ spawned: 0, closed: 0, activeAtEnd: 0, streamsOpenAtEnd: 0, forcedTermination: false });
-  return { children: { 'core-only': empty(), 'nest-esm': empty(), example: empty(), cli: empty() }, unsafeChildren: false };
+  return { children: { 'core-only': empty(), 'nest-esm': empty(), example: empty(), cli: empty(), 'postgres-js-esm': empty() }, unsafeChildren: false };
 }
 function countCapturedData(commands: readonly CommandEvidence[]) {
   const state = childCounterData();
@@ -836,7 +887,7 @@ function installedRuntimeCaseData(): CaseResult[] {
   cases.push(checkedCaseData({ caseId: 'O-COUNTERPROOFS', outcome: 'PASS', observations: observationData({ cases: ['dataset', 'missing-row', 'policy'].map(kind => ({ kind, detected: true, restored: true, validatedRowCount: observationData(18) })) }) }));
   return cases;
 }
-function fullReportFixture(mode: 'consumer' | 'example' = 'consumer'): { report: RuntimeReport; packAuthority: PackAuthority } {
+function fullReportFixture(mode: 'consumer' | 'example' = 'consumer', installedGaps = false): { report: RuntimeReport; packAuthority: PackAuthority } {
   const source = members(); const packAuthority = authority(source); const candidate = inspect(source, packAuthority);
   const commands: CommandEvidence[] = [];
   const addCommand = (id: CommandEvidence['id'], laneId: CommandEvidence['laneId'], caseId: CaseId | null = null, exit = 0): CommandEvidence => {
@@ -846,7 +897,7 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer'): { report:
         : id === 'BUILD' ? ['node', 'fixture-data-only', '--listFiles', '--listEmittedFiles']
           : ['TYPES', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED'].includes(id) ? ['node', 'fixture-data-only', '--noEmit', '--listFiles'] : ['node', 'fixture-data-only'],
       cwdLabel: laneId === 'library' ? 'root' : laneId, startedAt: observationData('2026-11-05T00:00:00.000Z'), endedAt: observationData('2026-11-05T00:00:01.000Z'), process: processData(pid, exit),
-      signalDelivery: caseId === 'K-CANCEL' ? observationData({ signal: 'SIGINT' as const, delivered: true, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: 'postgres-startup' as const }) : fixtureNotApplicable,
+      signalDelivery: caseId === 'K-CANCEL' || caseId === 'K-X01-CANCEL' ? observationData({ signal: 'SIGINT' as const, delivered: true, targetPid: pid, afterSpawn: true, afterReadiness: true, readinessKind: caseId === 'K-X01-CANCEL' ? 'postgres-authenticated' as const : 'postgres-startup' as const }) : fixtureNotApplicable,
       sanitizedOutputSha256: observationData(hash(`synthetic-command-${ordinal}`)),
     };
     commands.push(command); return command;
@@ -888,13 +939,75 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer'): { report:
     if (scope === 'core-only') {
       const smoke = addCommand('ROOT_SMOKE', scope, 'C-ROOT-IMPORT');
       const root: CaseResultFor<'C-ROOT-IMPORT'> = { caseId: 'C-ROOT-IMPORT', outcome: 'PASS', observations: observationData({ exports: ['TenancyError', 'defineRlsContext'], errorCode: 'TENANT_ACCESS_REQUIRED', process: smoke.process }) };
-      caseResults = [root, checkedCaseData({ caseId: 'C-OPTIONAL-CLOSURE', outcome: 'PASS', observations: observationData({ physicalInventorySha256: hash('synthetic physical inventory'), categories: ['NEST_COMMON', 'NEST_CORE', 'NEST_PLATFORM_EXPRESS', 'REFLECT_METADATA', 'RXJS', 'OTEL', 'CACHE', 'BROKER', 'EXTRA_DRIVER'].map(category => ({ category, packageNames: [], installedCount: 0, resolvable: false })) }) })];
+      const physicalInventorySha256 = hash('synthetic physical inventory');
+      const sourceSha256 = 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0';
+      const negatives022 = context022Negatives.map(([id, code], index) => {
+        const statement = 63 + index * 2;
+        const diagnostic: Diagnostic = { code, location: { kind: 'file', fileLabel: 'consumer/src/main.ts', line: statement, column: 1 }, messageSha256: hash('synthetic022 ' + id) };
+        return { id, statement, diagnostic, removed: compilerData(addCommand('CONTEXT_NEGATIVE_REMOVED', scope, 'C-CONTEXT-TYPES', 1), [diagnostic]) };
+      });
+      const restored022 = compilerData(addCommand('CONTEXT_NEGATIVE_REPAIRED', scope, 'C-CONTEXT-TYPES'));
+      caseResults = [root, checkedCaseData({ caseId: 'C-OPTIONAL-CLOSURE', outcome: 'PASS', observations: observationData({ physicalInventorySha256, categories: ['NEST_COMMON', 'NEST_CORE', 'NEST_PLATFORM_EXPRESS', 'REFLECT_METADATA', 'RXJS', 'OTEL', 'CACHE', 'BROKER', 'EXTRA_DRIVER'].map(category => ({ category, packageNames: [], installedCount: 0, resolvable: false })) }) }),
+        { caseId: 'C-CONTEXT-RUNTIME', outcome: 'PASS', observations: observationData({ exports: ['assertContextScopeEqual', 'createContextRuntime', 'createTenantRuntime'],
+          scenarios: context022Scenarios, workCalls: 5, authorizerCalls: 2, deniedWorkCalls: 0, emptyWorkCalls: 0, closedWorkCalls: 0, process: smoke.process, physicalInventorySha256 }) },
+        { caseId: 'C-CONTEXT-TYPES', outcome: 'PASS', observations: observationData({ baseline: typecheck, restored: restored022, sourceSha256,
+          restoredSourceSha256: sourceSha256, negatives: negatives022, physicalInventorySha256 }) },
+        { caseId: 'C-CONTEXT-CLOSURE', outcome: 'PASS', observations: observationData({ entries: supportedSubpaths.map(entry => ({ key: entry.key, jsFiles: 1, declarationFiles: 1, sha256: hash('synthetic closure ' + entry.key) })), physicalInventorySha256 }) },
+        { caseId: 'C-EXPORT-BOUNDARY', outcome: 'PASS', observations: observationData({ denied: privateSubpaths.map(subpath => ({ subpath, code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' as const })), process: smoke.process, physicalInventorySha256 }) },
+      ];
+    } else if (scope === 'postgres-js-esm') {
+      // REPORT DATA ONLY: independent literals, never executed database evidence.
+      const codes = ['TS2307', 'TS2307', 'TS2339', 'TS2769', 'TS2339', 'TS2339', 'TS2540', 'TS2322', 'TS2322', 'TS2322', 'TS2322', 'TS2322', 'TS2322', 'TS2322'] as const;
+      const lines = [8, 10, 36, 38, 40, 42, 44, 46, 51, 53, 55, 57, 63, 65], columns = [1, 1, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3];
+      const local = codes.map((code, index): Diagnostic => ({ code, location: { kind: 'file', fileLabel: 'consumer/src/main.ts', line: lines[index]!, column: 1 }, messageSha256: hash('synthetic024 ' + index) }));
+      const removed = compilerData(addCommand('NEGATIVE_REMOVED', scope, 'PJ04-INSTALLED', 1), local);
+      const repaired = compilerData(addCommand('NEGATIVE_REPAIRED', scope, 'PJ04-INSTALLED', 1), local.map((item, index) => ({ ...item, code: 'TS2578', location: { kind: 'file', fileLabel: 'consumer/src/main.ts', line: lines[index]! - 1, column: columns[index]! }, messageSha256: hash("Unused '@ts-expect-error' directive.") })));
+      const worker = addCommand('WORKER', scope, 'PJ04-INSTALLED');
+      const runtimeFacts: { id: string; variant: string; pids: number[] }[] = [];
+      for (const mode of ['true', 'false']) for (const [id, variant] of [
+        ['PJ04-SEMANTICS', `legacy/prepare=${mode}/construction`], ['PJ04-DATA', `legacy/prepare=${mode}/A-B-A/raw-crud-relations`],
+        ['PJ04-PREPARE', `legacy/prepare=${mode}/placeholder-catalog`], ['PJ04-NESTED', `legacy/prepare=${mode}/serial-two-level-recovered-child`],
+        ['PJ04-PRIMARY', `legacy/prepare=${mode}/work-primary-reconnect`], ['PJ04-NESTED', `legacy/prepare=${mode}/busy-orphan-transitive-drain-caught-root-rollback-undefined`], ['PJ04-GATE', `legacy/prepare=${mode}/busy-no-queue`],
+        ['PJ04-AUTH', `legacy/prepare=${mode}/late-closed-no-reauthorization`],
+        ['PJ04-DATA', `context/prepare=${mode}/A-B-A`], ['PJ04-DATA', `context/prepare=${mode}/relations-array-optional-empty-omitted`], ['PJ04-SETUP', `context/prepare=${mode}/real-session-residue-omitted-dimension`],
+      ] as const) runtimeFacts.push({ id, variant, pids: variant.endsWith('/A-B-A/raw-crud-relations') || variant.endsWith('/placeholder-catalog') || variant.endsWith('/serial-two-level-recovered-child') ? [123, 124, 125]
+        : variant.endsWith('/work-primary-reconnect') ? [123, 124] : [] });
+      runtimeFacts.push({ id: 'PJ04-AUTH', variant: 'context/resource-to-database/reauthorize-equality-mismatch-revocation-before-query', pids: [] },
+        { id: 'PJ04-CAPTURE', variant: 'legacy/options-and-config-captured-before-authorizer-settlement/read-only', pids: [] },
+        { id: 'PJ04-SETUP', variant: 'context/invalid-setting-key-rejected-at-construction-1-of-3', pids: [] },
+        { id: 'PJ04-SETUP', variant: 'context/invalid-setting-key-rejected-at-construction-2-of-3', pids: [] }, { id: 'PJ04-SETUP', variant: 'context/invalid-setting-key-rejected-at-construction-3-of-3', pids: [] },
+        { id: 'PJ04-SETUP', variant: 'context/public-value-transform-ack-mismatch-1-of-3', pids: [] },
+        { id: 'PJ04-SETUP', variant: 'context/public-value-transform-ack-mismatch-2-of-3', pids: [] },
+        { id: 'PJ04-SETUP', variant: 'context/public-value-transform-ack-mismatch-3-of-3', pids: [] },
+        { id: 'PJ04-FAULT', variant: 'legacy/deferred-constraint-at-commit/independent-admin-oracle-required', pids: [] },
+        { id: 'PJ04-FAULT', variant: 'legacy/native-statement-timeout/no-retry', pids: [] },
+        { id: 'PJ04-FAULT', variant: 'legacy/setup-opaque-transport-drop/work0-next-tenant-clean', pids: [124] },
+        { id: 'PJ04-FAULT', variant: 'legacy/native-cancel-via-owned-witness/identity-next-tenant-clean', pids: [123, 124] },
+        { id: 'PJ04-FAULT', variant: 'legacy/disconnect-during-work/drain-before-reuse/independent-witness', pids: [123, 124] },
+        { id: 'PJ04-CONCURRENT', variant: 'two-dedicated-Sql/fault-isolation', pids: [123, 124] });
+      caseResults = [checkedCaseData({ caseId: 'PJ04-INSTALLED', outcome: 'PASS', observations: observationData({ artifactSha256: candidate.artifact.sha256,
+        physicalInventorySha256: hash('synthetic024 physical inventory'), sourceSha256: '561654dc0c2aef81af5eda7f16df82793d768ecdd2d255b9d678f3a4e844f032',
+        restoredSourceSha256: '561654dc0c2aef81af5eda7f16df82793d768ecdd2d255b9d678f3a4e844f032', baseline: typecheck, removed, repaired, process: worker.process,
+        result: { facts: runtimeFacts, cleanupConfirmed: true, lostAck: 'COMMIT_ACK_LOSS_MEASURED', individualLifecycleAcks: 'NOT_EXPOSED',
+          // Synthetic schema data ONLY, never a measured protocol report.
+          protocolWitnesses: ['PJ04-WIRE-COMMIT-LOST-ACK', 'PJ04-WIRE-ROOT-ROLLBACK-ERROR', 'PJ04-WIRE-ROOT-ROLLBACK-UNDEFINED', 'PJ04-WIRE-CHILD-RECOVERY'].map((id, index) => ({
+            id, targetTag: index === 0 ? 'COMMIT' : 'ROLLBACK', frameBytes: index === 0 ? 12 : 14, targetForwardedBytes: 0, heldSuffixBytes: 0,
+            pairId: 1, oldPid: 3100 + index, newPid: 3200 + index, publicPendingAtHold: true, gateDeniedBeforeDrop: true, pairDropCount: 1,
+            oracleBeforeCount: 0, oracleHeldCount: index === 0 ? 1 : 0, oracleAfterRestoreCount: 0, conflictProbe: index === 0 ? 'NOT_APPLICABLE' : 'INSERT_ROLLED_BACK',
+            serverOutcome: index === 0 ? 'COMMITTED' : index === 3 ? 'CHILD_ROLLED_BACK' : 'ROOT_ROLLED_BACK',
+            apiOutcome: index === 0 ? 'REJECTED_COMMIT_UNKNOWN' : 'REJECTED_PRIMARY_AND_SECONDARY', publicFulfilledCount: 0,
+            primaryIdentity: index === 0 ? 'NOT_APPLICABLE' : index === 2 ? 'UNDEFINED_PRESERVED' : 'ERROR_PRESERVED', secondaryDistinct: index !== 0, secondaryCount: index === 0 ? 0 : 1,
+            rootCallbackCount: 1, pairsBeforeExplicitReuse: 1, pairsAfterExplicitReuse: 2,
+            statsAfterFault: { connections: 0, opening: 0, idle: 0, leased: 0, waiting: 0 }, nextTenantClean: true, baselineRestored: true, witnessClosed: true,
+            events: ['armed', 'frame-held', 'oracle-confirmed', 'gate-denied', 'pair-dropped', 'api-rejected', 'stats-zero', 'next-tenant-clean', 'baseline-restored', 'witness-closed'],
+          })), resources: { created: 24, closed: Array.from({ length: 24 }, (_, index) => ({ root: index + 1, connections: 0, opening: 0, idle: 0, leased: 0, waiting: 0 })) } }, oracleBefore: true, oracleAfter: true }) })];
     } else { addCommand('WORKER', scope); caseResults = installedRuntimeCaseData(); }
     lanes.push({ id: scope, installationScope: scope, ...common(scope), caseIds: caseResults.map(result => result.caseId), caseResults, children: { spawned: 1, closed: 1, activeAtEnd: 0, streamsOpenAtEnd: 0, forcedTermination: false }, status: 'PASS' });
     return gate;
   };
   if (mode === 'consumer') makeScope('core-only');
   const scope = mode === 'consumer' ? 'nest-esm' : 'example'; const ownerGate = makeScope(scope);
+  if (mode === 'consumer') makeScope('postgres-js-esm');
   const cliResults: CaseResult[] = [];
   for (const [caseId, exit] of [['K-BIN', 0], ['K-HELP', 0], ['K-INVENTORY', 0], ['K-BASELINE', 0], ['K-DRIFT', 1], ['K-USAGE', 2], ['K-WRONG-PASSWORD', 3], ['K-UNSUPPORTED', 4], ['K-CANCEL', 5], ['K-INVENTORY-V2', 0], ['K-CONTEXT-V2', 0], ['K-CONTEXT-V2-UNKNOWN', 4]] as const) {
     const command = addCommand('CLI', 'cli', caseId, exit);
@@ -910,7 +1023,93 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer'): { report:
       cliResults.push(checkedCaseData({ caseId, outcome: 'PASS', observations: observationData({ command: name, process: command.process, jsonParsed: true, jsonSchemaVersion: observationData(v2 ? 2 : 1), reportCommand: observationData(name), reportStatus: observationData(status), findings, findingCount: observationData(findings.length), checksExecuted: checks, scope: observationData({ schemas: caseId === 'K-USAGE' ? 0 : 1, tables: caseId === 'K-USAGE' ? 0 : v2 ? 5 : 2 }), helpTextMatched: fixtureNotApplicable, redaction: { checked: true, leakDetected: false } }) }));
     }
   }
-  lanes.push({ id: 'cli', installationScope: scope, ...common(scope), caseIds: cliResults.map(result => result.caseId), caseResults: cliResults, children: { spawned: 12, closed: 12, activeAtEnd: 0, streamsOpenAtEnd: 0, forcedTermination: false }, status: 'PASS' });
+  // X01 REPORT DATA ONLY. This does not launch a bin, observe authentication or
+  // provision a counterexample. Synthetic protocol-fault witnesses below never
+  // establish that a real installed process observed those frames or counters.
+  // Expectations are literal test data, not imported from the producer/validator.
+  const x01 = [
+    ['K-X01-HELP', 'help', 0, ['help-commands']], ['K-X01-USAGE', 'init', 2, ['usage-before-effects']],
+    ['K-X01-DRY-V1', 'init', 0, ['dry-snapshot']], ['K-X01-WRITE-V1', 'init', 0, ['golden-sql', 'canonical-manifest']], ['K-X01-CHECK-V1', 'check', 0, ['regenerated-pair']],
+    ['K-X01-DRY-V2', 'init', 0, ['dry-snapshot']], ['K-X01-WRITE-V2', 'init', 0, ['golden-sql', 'canonical-manifest']], ['K-X01-CHECK-V2', 'check', 0, ['regenerated-pair']],
+    ['K-X01-DRY-UNCHANGED', 'init', 0, ['dry-snapshot']], ['K-X01-CONFLICT', 'init', 2, ['conflict-preserved']], ['K-X01-OVERWRITE', 'init', 0, ['overwrite-repaired']], ['K-X01-SYMLINK', 'init', 2, ['symlink-preserved']],
+    ['K-X01-TAMPER-HASH', 'check', 1, ['tamper-with-updated-hash']], ['K-X01-OTHER-INTENT', 'check', 1, ['external-intent-mismatch']],
+    ['K-X01-PROBE-V1', 'probe', 0, ['equal-count-disjoint', 'multiplicity-oracle', 'missing-before-after']], ['K-X01-PROBE-V2', 'probe', 0, ['equal-count-disjoint', 'multiplicity-oracle', 'missing-before-after']],
+    ['K-X01-DUPLICATES', 'probe', 4, ['multiplicity-oracle']], ['K-X01-INSUFFICIENT', 'probe', 4, ['insufficient-no-read']], ['K-X01-UNKNOWN', 'probe', 4, ['unknown-no-read']], ['K-X01-MISSING-AFTER', 'probe', 1, ['missing-after-leak', 'sessions-absent', 'wire-fault']],
+    ['K-X01-INDEX-PRESENT', 'indexes', 0, ['index-leading']], ['K-X01-INDEX-ADVISORY', 'indexes', 0, ['index-advisory', 'sessions-absent']],
+    ['K-X01-INDEX-CUSTOM', 'indexes', 0, ['index-custom', 'sessions-absent']], ['K-X01-INDEX-PARTIAL', 'indexes', 0, ['index-partial', 'sessions-absent']], ['K-X01-INDEX-INCLUDE', 'indexes', 0, ['index-include', 'sessions-absent']], ['K-X01-INDEX-UNSUPPORTED', 'indexes', 4, ['index-unsupported']],
+    ['K-X01-MIXED-1', 'batch', 1, ['batch-complete']], ['K-X01-MIXED-3', 'batch', 3, ['batch-complete']], ['K-X01-MIXED-4', 'batch', 4, ['batch-complete']],
+    ['K-X01-DEADLINE', 'batch', 6, ['batch-deadline', 'authenticated-stop', 'sessions-absent']], ['K-X01-CANCEL', 'batch', 5, ['batch-cancel', 'authenticated-stop', 'sessions-absent']], ['K-X01-CLEANUP', 'batch', 3, ['batch-cleanup', 'authenticated-stop', 'sessions-absent', 'wire-fault']],
+  ] as const;
+  const probeChecks = ['probe-missing', 'probe-a', 'probe-b', 'probe-missing-after'];
+  const baseReport = (command: string, status: string, tables: number, checksExecuted: readonly string[], findings: readonly unknown[], details?: unknown, version: 1 | 3 = 3) => ({
+    schemaVersion: version, command, status, scope: { schemas: tables === 0 ? 0 : 1, tables }, checksExecuted, findings,
+    limitations: command === 'init' ? ['OFFLINE_ARTIFACTS_ONLY', 'NON_ATOMIC_FILE_PAIR'] : command === 'check' ? ['OFFLINE_ARTIFACTS_ONLY']
+      : command === 'probe' ? ['KNOWN_ROWS_READ_ONLY', 'OPERATOR_AUTH_NOT_VERIFIED', 'NO_CONCURRENT_ADMIN_CHANGES'] : command === 'indexes' ? ['INDEX_ADVISORY_ONLY', 'NO_CONCURRENT_ADMIN_CHANGES'] : ['NO_ISOLATION_PROOF'],
+    summary: 'Synthetic report data only; not execution evidence.', ...(version === 3 ? { details } : {}),
+  });
+  for (const [caseId, name, exit, assertionIds] of x01) {
+    if (installedGaps && (caseId === 'K-X01-MISSING-AFTER' || caseId === 'K-X01-CLEANUP')) {
+      cliResults.push(checkedCaseData({ caseId, outcome: 'BLOCKED', observations: { kind: 'not-observed', reason: 'UPSTREAM_BLOCKED' } }));
+      continue;
+    }
+    const command = addCommand('CLI', 'cli', caseId, exit);
+    const status = exit === 0 ? 'conformant' : exit === 1 ? 'findings' : exit === 2 ? 'usage-error' : exit === 3 ? 'execution-error' : exit === 4 ? 'inconclusive' : exit === 5 ? 'cancelled' : 'partial';
+    const v2 = caseId.endsWith('V2') || caseId === 'K-X01-UNKNOWN' || caseId === 'K-X01-INDEX-UNSUPPORTED';
+    let tables = caseId === 'K-X01-USAGE' ? 0 : name === 'probe' || name === 'indexes' ? v2 ? 5 : name === 'indexes' && caseId !== 'K-X01-INDEX-PRESENT' || caseId === 'K-X01-MISSING-AFTER' ? 1 : 2 : v2 ? 1 : 2;
+    let details: unknown = null, findings: readonly unknown[] = [], checksExecuted: readonly string[] = [];
+    if (name === 'init') {
+      const dry = caseId.startsWith('K-X01-DRY-'), write = caseId === 'K-X01-WRITE-V1' || caseId === 'K-X01-WRITE-V2';
+      const states = caseId === 'K-X01-DRY-UNCHANGED' ? ['unchanged', 'unchanged'] : dry ? ['planned', 'planned'] : write ? ['written', 'written'] : caseId === 'K-X01-OVERWRITE' ? ['written', 'unchanged'] : ['not-attempted', 'not-attempted'];
+      details = { mode: dry ? 'dry-run' : 'write', files: states.map((state, i) => ({ artifact: i === 0 ? 'sql' : 'manifest', state })), cleanup: 'complete' };
+      checksExecuted = exit === 0 ? write || caseId === 'K-X01-OVERWRITE' ? ['artifact-plan', 'artifact-write'] : ['artifact-plan'] : [];
+      if (exit === 2) findings = [{ code: caseId === 'K-X01-CONFLICT' || caseId === 'K-X01-SYMLINK' ? 'DESTINATION_CONFLICT' : 'INVENTORY_INVALID' }];
+    } else if (name === 'check') {
+      details = { artifacts: ['sql', 'manifest'].map(artifact => ({ artifact, state: exit === 0 ? 'match' : 'mismatch' })) };
+      checksExecuted = ['artifact-check']; if (exit === 1) findings = [{ code: 'ARTIFACT_MISMATCH' }];
+    } else if (name === 'probe') {
+      checksExecuted = exit === 0 || exit === 1 ? ['probe-preflight', ...probeChecks] : caseId === 'K-X01-DUPLICATES' ? ['probe-preflight', 'probe-missing', 'probe-a'] : [];
+      findings = exit === 0 ? [] : [{ code: exit === 1 ? 'PROBE_LEAK' : caseId === 'K-X01-DUPLICATES' ? 'PROBE_ORACLE_MISMATCH' : 'EVIDENCE_INSUFFICIENT' }];
+      details = { cases: exit === 0 ? Array.from({ length: tables }, (_, i) => ({ caseIndex: i, tableIndex: i, status: 'conformant', checksExecuted: [...probeChecks], findings: [] }))
+        : exit === 1 ? [{ caseIndex: 0, tableIndex: 0, status: 'findings', checksExecuted: [...probeChecks], findings: [{ code: 'PROBE_LEAK' }] }] : [] };
+    } else if (name === 'indexes') {
+      checksExecuted = exit === 4 ? [] : ['catalog-indexes'];
+      findings = exit === 4 ? [{ code: 'SURFACE_UNSUPPORTED' }] : [];
+      const observation = (tableIndex: number) => ({ tableIndex, bindingIndex: 0, indexOrdinal: tableIndex, valid: true, ready: true, live: true,
+        method: caseId === 'K-X01-INDEX-CUSTOM' ? 'other' : 'btree', leading: caseId !== 'K-X01-INDEX-INCLUDE', partial: caseId === 'K-X01-INDEX-PARTIAL', expression: false });
+      details = { observations: exit === 4 || caseId === 'K-X01-INDEX-ADVISORY' ? [] : caseId === 'K-X01-INDEX-PRESENT' ? [observation(0), observation(1)] : [observation(0)],
+        recommendations: exit === 4 || caseId === 'K-X01-INDEX-PRESENT' ? [] : [{ tableIndex: 0, bindingIndex: 0, code: 'REVIEW_LEADING_INDEX' }] };
+    } else if (name === 'batch') {
+      const mixed = caseId === 'K-X01-MIXED-1' || caseId === 'K-X01-MIXED-3' || caseId === 'K-X01-MIXED-4';
+      const exits = caseId === 'K-X01-MIXED-1' ? [0, 1] : caseId === 'K-X01-MIXED-3' ? [0, 3, 4] : caseId === 'K-X01-MIXED-4' ? [0, 4] : caseId === 'K-X01-CLEANUP' ? [1, 3, 5, null] : [1, exit === 5 ? 5 : 3, null];
+      const targets = exits.map((targetExit, i) => ({ targetIndex: i, command: caseId === 'K-X01-CLEANUP' && i === 3 ? 'indexes' : targetExit === 4 || caseId === 'K-X01-CLEANUP' && i === 1 ? 'probe' : 'doctor',
+        state: mixed || i === 0 || caseId === 'K-X01-CLEANUP' && i === 1 ? 'completed' : i === (caseId === 'K-X01-CLEANUP' ? 2 : 1) ? 'interrupted' : 'not-started', exitCode: targetExit,
+        report: targetExit === null ? null : caseId === 'K-X01-CLEANUP' && i === 1
+          ? baseReport('probe', 'execution-error', 2, ['inventory-v1', 'probe-preflight', ...probeChecks], [{ code: 'CLEANUP_FAILED' }],
+            { cases: [{ caseIndex: 0, tableIndex: 0, status: 'conformant', checksExecuted: [...probeChecks], findings: [] }] })
+          : targetExit === 4 ? baseReport('probe', 'inconclusive', 2, [], [{ code: 'EVIDENCE_INSUFFICIENT' }], { cases: [] })
+          : baseReport('doctor', targetExit === 0 ? 'conformant' : targetExit === 1 ? 'findings' : targetExit === 5 ? 'cancelled' : 'execution-error', 2,
+            ['inventory-v1', 'catalog-roles', 'catalog-tables', 'catalog-policies', 'catalog-grants'], targetExit === 0 ? [] : [{ code: targetExit === 1 ? 'CATALOG_DRIFT' : targetExit === 5 ? 'CANCELLED' : 'EXECUTION_FAILED' }], undefined, 1) }));
+      tables = targets.length * 2; checksExecuted = ['batch-dispatch'];
+      findings = [{ code: exit === 6 ? 'DEADLINE_EXCEEDED' : exit === 5 ? 'CANCELLED' : caseId === 'K-X01-CLEANUP' ? 'CLEANUP_FAILED' : exit === 1 ? 'CATALOG_DRIFT' : exit === 3 ? 'EXECUTION_FAILED' : 'EVIDENCE_INSUFFICIENT', targetIndex: caseId === 'K-X01-MIXED-3' ? 1 : mixed ? targets.length - 1 : 1 }];
+      details = { targets, stopReason: mixed ? 'none' : exit === 6 || caseId === 'K-X01-CLEANUP' ? 'deadline' : 'cancelled', cleanup: caseId === 'K-X01-CLEANUP' ? 'failed' : 'complete' };
+    }
+    const document = name === 'help' ? null : { ...baseReport(name, status, tables, checksExecuted, findings, details),
+      ...(caseId === 'K-X01-MISSING-AFTER' ? { summary: 'Declared checks found drift or unsafe configuration.' }
+        : caseId === 'K-X01-CLEANUP' ? { summary: 'Execution failed; no conformance result is available.' } : {}) };
+    // Batch scope sums every declared target, including not-started inputs.
+    const inputScope = name === 'help' ? null : { schemas: name === 'batch' ? tables / 2 : tables === 0 ? 0 : 1, tables };
+    const report = name === 'batch' && document !== null ? { ...document, scope: inputScope } : document;
+    const needsHost = assertionIds.some(id => id === 'sessions-absent');
+    cliResults.push(checkedCaseData({ caseId, outcome: 'PASS', observations: observationData({ command: name, process: command.process, report, inputScope,
+      jsonSingleLine: name !== 'help', redaction: { checked: true, leakDetected: false },
+      host: needsHost ? { authenticated: true, signalDelivered: caseId === 'K-X01-CANCEL', sessionsAbsent: true, cleanupComplete: true,
+        protectedReads: caseId === 'K-X01-MISSING-AFTER' || caseId === 'K-X01-CLEANUP' ? 4 : 0, customFunctionCalls: 0,
+        faultKind: caseId === 'K-X01-MISSING-AFTER' ? 'missing-after' : caseId === 'K-X01-CLEANUP' ? 'rollback-root-fail' : 'none',
+        faultApplied: caseId === 'K-X01-MISSING-AFTER' || caseId === 'K-X01-CLEANUP', rootRollbackAttempts: 1 } : null,
+      assertions: assertionIds.map(id => ({ id, matched: true })) }) }));
+  }
+  const cliSpawned = commands.filter(command => command.id === 'CLI').length;
+  lanes.push({ id: 'cli', installationScope: scope, ...common(scope), caseIds: cliResults.map(result => result.caseId), caseResults: cliResults, children: { spawned: cliSpawned, closed: cliSpawned, activeAtEnd: 0, streamsOpenAtEnd: 0, forcedTermination: false }, status: installedGaps ? 'INCONCLUSIVE' : 'PASS' });
   gates.push({ ...ownerGate, laneId: 'cli', negatives: { kind: 'not-run', reason: 'NOT_APPLICABLE' } });
   const projected = g3DiagnosticData();
   const g3Check: CompilerCheck = { kind: 'checked', source: { kind: 'verified-receipt', sha256: hash('synthetic verified receipt') }, process: { kind: 'started', pid: { kind: 'not-observed', reason: 'NATIVE_PID_UNEXPOSED' }, nativeExit: 1, signal: null, closed: true, spawnFailed: false, deadlineHit: false, outputLimitHit: false }, diagnostics: projected.map(tuple => tuple.diagnostic), diagnosticsComplete: true, options: { strict: true, skipLibCheck: false, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true, noEmitOnError: true, module: 'NodeNext', moduleResolution: 'NodeNext' }, inputGraphSha256: hash('synthetic library input graph') };
@@ -918,14 +1117,221 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer'): { report:
     { kind: 'tgz', pathLabel: `retained/${candidate.artifact.basename}`, sha256: observationData(candidate.artifact.sha256), bytes: observationData(candidate.artifact.bytes) },
     { kind: 'candidate-identity', pathLabel: 'retained/candidate-identity.json', sha256: observationData(hash(canonical(candidate))), bytes: observationData(Buffer.byteLength(canonical(candidate))) },
     { kind: 'candidate-authority', pathLabel: 'retained/candidate-authority.json', sha256: observationData(hash(canonical(packAuthority))), bytes: observationData(Buffer.byteLength(canonical(packAuthority))) },
+    ...(mode === 'consumer' ? [{ kind: 'lane-result' as const, pathLabel: 'retained/postgres-js-esm-protocol-program024.json', sha256: observationData(hash('synthetic protocol index')), bytes: observationData(256) }] : []),
   ];
   const fixtureResources: RuntimeReport['cleanup']['fixtureResources'] = (['legacy', 'context', 'cli-drift', 'cli-unsupported', 'cli-context-unknown'] as const).map(slot => ({ slot,
     runId: hash(`synthetic-fixture-run-${slot}`).slice(0, 32), invocationBindingSha256: identity.invocationBindingSha256,
     containerId: observationData(hash(`synthetic-container-${slot}`)), networkId: observationData(hash(`synthetic-network-${slot}`)),
     oracleVerified: true, ownershipChecked: true, containerAbsent: observationData(true), networkAbsent: observationData(true), cleanupAuthority: 'closed-fixture-helper' }));
-  const report: RuntimeReport = { schemaVersion: 1, phase: 'entry-return', runId: identity.runId, mode, artifactIdentity: observationData(candidate), inputFreezeSha256: candidate.inputsSha256, invocationBindingSha256: identity.invocationBindingSha256, packAuthoritySha256: candidate.packAuthoritySha256, commands, lanes, gates: { libraryG3: { check: g3Check, admission: 'EXACT_FOUR_WAIVER', matchedTupleIds: projected.map(tuple => tuple.id) }, installedG5: gates }, cleanup: { primaryPresent: false, primaryCode: null, cleanupCodes: [], cancelledSignal: null, deadlineHit: false, processGroupEmpty: fixtureOuterActive, closeAcknowledged: observationData(true), fixtureContainerId: observationData(hash('synthetic-container-legacy')), fixtureNetworkId: observationData(hash('synthetic-network-legacy')), fixtureRemoved: observationData(true), fixtureResources, transientRemoved: observationData(true), uncertain: false }, supervisor: fixtureOuterActive, retainedArtifacts, outcome: 'EXPERIMENTAL_READY_FOR_QA' };
+  const report: RuntimeReport = { schemaVersion: 1, phase: 'entry-return', runId: identity.runId, mode, artifactIdentity: observationData(candidate), inputFreezeSha256: candidate.inputsSha256, invocationBindingSha256: identity.invocationBindingSha256, packAuthoritySha256: candidate.packAuthoritySha256, commands, lanes, gates: { libraryG3: { check: g3Check, admission: 'EXACT_FOUR_WAIVER', matchedTupleIds: projected.map(tuple => tuple.id) }, installedG5: gates }, cleanup: { primaryPresent: false, primaryCode: null, cleanupCodes: [], cancelledSignal: null, deadlineHit: false, processGroupEmpty: fixtureOuterActive, closeAcknowledged: observationData(true), fixtureContainerId: observationData(hash('synthetic-container-legacy')), fixtureNetworkId: observationData(hash('synthetic-network-legacy')), fixtureRemoved: observationData(true), fixtureResources, transientRemoved: observationData(true), uncertain: false }, supervisor: fixtureOuterActive, retainedArtifacts, outcome: installedGaps ? 'BLOCKED_EXPERIMENTAL' : 'EXPERIMENTAL_READY_FOR_QA' };
   return { report, packAuthority };
 }
+// X01 validator mutations are DATA transformations only. No product/renderer
+// imports or host execution; never promote these synthetic facts to PG evidence.
+function x01DataObject(value: unknown): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('T019_DATA_INVALID');
+  return Object.fromEntries(Object.entries(value));
+}
+function x01DataArray(value: unknown): readonly unknown[] {
+  if (!Array.isArray(value)) throw new Error('T019_DATA_INVALID'); return value;
+}
+function withX01Facts(report: RuntimeReport, id: CaseId, change: (facts: Record<string, unknown>) => unknown): unknown {
+  let changed = 0;
+  const lanes = report.lanes.map(lane => ({ ...lane, caseResults: lane.caseResults.map(result => {
+    if (result.caseId !== id) return result;
+    if (result.observations.kind !== 'observed') throw new Error('T019_DATA_INVALID');
+    changed++; return { ...result, observations: observationData(change(x01DataObject(result.observations.value))) };
+  }) }));
+  if (changed !== 1) throw new Error('T019_DATA_INVALID'); return { ...report, lanes };
+}
+function withX01Document(report: RuntimeReport, id: CaseId, change: (document: Record<string, unknown>) => unknown): unknown {
+  return withX01Facts(report, id, facts => ({ ...facts, report: change(x01DataObject(facts.report)) }));
+}
+function withX01Details(report: RuntimeReport, id: CaseId, change: (details: Record<string, unknown>) => unknown): unknown {
+  return withX01Document(report, id, document => ({ ...document, details: change(x01DataObject(document.details)) }));
+}
+test('T019-I1: complete synthetic X01 reports preserve all12 legacy cases and correlate all44 CLI commands', () => {
+  for (const mode of ['consumer', 'example'] as const) {
+    const { report, packAuthority } = fullReportFixture(mode);
+    admits(() => assertInstalledReport(report, packAuthority));
+    const cli = report.lanes.find(lane => lane.id === 'cli'); if (!cli) throw new Error('T019_DATA_INVALID');
+    check(cli.caseResults.length === 44 && cli.caseResults.filter(result => result.caseId.startsWith('K-X01-')).length === 32);
+    check(cli.children.spawned === 44 && cli.children.closed === 44 && report.commands.filter(command => command.id === 'CLI').length === 44);
+    // Removing a new case AND its accounting cannot revive an old12-only report.
+    const commands = report.commands.filter(command => command.caseId !== 'K-X01-PROBE-V1');
+    rejects(() => assertInstalledReport({ ...report, commands, lanes: report.lanes.map(lane => lane.id !== 'cli' ? lane : { ...lane,
+      caseIds: lane.caseIds.filter(id => id !== 'K-X01-PROBE-V1'), caseResults: lane.caseResults.filter(result => result.caseId !== 'K-X01-PROBE-V1'),
+      children: { ...lane.children, spawned: 43, closed: 43 } }) }, packAuthority));
+    rejects(() => assertInstalledReport({ ...report, commands: report.commands.filter(command => command.caseId !== 'K-X01-CHECK-V2') }, packAuthority));
+  }
+});
+test('T019-I2: declared PASS/approved flags do not replace X01 facts, schema3, JSON framing or native exits', () => {
+  const { report, packAuthority } = fullReportFixture();
+  const cases = report.lanes.find(lane => lane.id === 'cli')?.caseResults.filter(result => result.caseId.startsWith('K-X01-'));
+  if (!cases || cases.length !== 32) throw new Error('T019_DATA_INVALID');
+  for (const result of cases) {
+    rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, assertions: [] })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, redaction: { checked: true, leakDetected: true } })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, process: { ...x01DataObject(f.process), nativeExit: 99 } })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, report: { approved: true } })), packAuthority));
+    if (result.caseId !== 'K-X01-HELP') {
+      rejects(() => assertInstalledReport(withX01Document(report, result.caseId, r => ({ ...r, schemaVersion: 2 })), packAuthority));
+      rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, jsonSingleLine: false })), packAuthority));
+      rejects(() => assertInstalledReport(withX01Facts(report, result.caseId, f => ({ ...f, inputScope: { schemas: 0, tables: 999 } })), packAuthority));
+      rejects(() => assertInstalledReport(withX01Document(report, result.caseId, r => ({ ...r, sql: 'CANARY_QUERY' })), packAuthority));
+    }
+  }
+});
+test('T019-I3: artifact report states and independent filesystem assertions cannot be replaced by success heads', () => {
+  const { report, packAuthority } = fullReportFixture();
+  for (const id of ['K-X01-DRY-V1', 'K-X01-WRITE-V1', 'K-X01-DRY-UNCHANGED', 'K-X01-OVERWRITE'] as const) {
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, files: x01DataArray(d.files).map(f => ({ ...x01DataObject(f), state: 'failed' })) })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, assertions: x01DataArray(f.assertions).map(a => ({ ...x01DataObject(a), matched: false })) })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CHECK-V2', d => ({ ...d, artifacts: [] })), packAuthority));
+  for (const id of ['K-X01-TAMPER-HASH', 'K-X01-OTHER-INTENT'] as const) {
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, artifacts: x01DataArray(d.artifacts).map(a => ({ ...x01DataObject(a), state: 'match' })) })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Document(report, id, r => ({ ...r, findings: [] })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Document(report, 'K-X01-CONFLICT', r => ({ ...r, findings: [] })), packAuthority));
+});
+test('T019-I4: probes require all case facts; unknown/empty/multiplicity mismatch is not isolation success', () => {
+  const { report, packAuthority } = fullReportFixture();
+  for (const id of ['K-X01-PROBE-V1', 'K-X01-PROBE-V2'] as const) {
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, cases: [] })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, cases: x01DataArray(d.cases).map(c => ({ ...x01DataObject(c), checksExecuted: ['probe-a', 'probe-b'] })) })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Document(report, 'K-X01-DUPLICATES', r => ({ ...r, findings: [] })), packAuthority));
+  for (const id of ['K-X01-UNKNOWN', 'K-X01-INSUFFICIENT'] as const) rejects(() => assertInstalledReport(withX01Document(report, id, r => ({ ...r, checksExecuted: ['probe-a'] })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Document(report, 'K-X01-MISSING-AFTER', r => ({ ...r, findings: [] })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Facts(report, 'K-X01-MISSING-AFTER', f => ({ ...f, host: { ...x01DataObject(f.host), protectedReads: 0 } })), packAuthority));
+});
+test('T019-I5: indexes retain structural/advisory facts without names, OIDs or protected reads', () => {
+  const { report, packAuthority } = fullReportFixture();
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-INDEX-PRESENT', d => ({ ...d, observations: [] })), packAuthority));
+  for (const key of ['indexName', 'oid', 'sql']) rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-INDEX-PRESENT', d => ({ ...d, observations: x01DataArray(d.observations).map(o => ({ ...x01DataObject(o), [key]: 'CANARY_PRIVATE' })) })), packAuthority));
+  for (const id of ['K-X01-INDEX-ADVISORY', 'K-X01-INDEX-CUSTOM', 'K-X01-INDEX-PARTIAL', 'K-X01-INDEX-INCLUDE'] as const) {
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, recommendations: [] })), packAuthority));
+    for (const patch of [{ protectedReads: 1 }, { customFunctionCalls: 1 }, { sessionsAbsent: false }, { cleanupComplete: false }]) rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), ...patch } })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-INDEX-CUSTOM', d => ({ ...d, observations: x01DataArray(d.observations).map(o => ({ ...x01DataObject(o), method: 'btree' })) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-INDEX-PARTIAL', d => ({ ...d, observations: x01DataArray(d.observations).map(o => ({ ...x01DataObject(o), partial: false })) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-INDEX-INCLUDE', d => ({ ...d, observations: x01DataArray(d.observations).map(o => ({ ...x01DataObject(o), leading: true })) })), packAuthority));
+});
+test('T019-I6: batch complete precedence, per-target reports, interruption and authenticated cancellation are independent facts', () => {
+  const { report, packAuthority } = fullReportFixture();
+  for (const id of ['K-X01-MIXED-1', 'K-X01-MIXED-3', 'K-X01-MIXED-4'] as const) {
+    rejects(() => assertInstalledReport(withX01Document(report, id, r => ({ ...r, status: 'partial' })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, targets: x01DataArray(d.targets).map((t, i) => i === 0 ? { ...x01DataObject(t), state: 'interrupted' } : t) })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, targets: x01DataArray(d.targets).map((t, i) => i === 1 ? { ...x01DataObject(t), report: { ...x01DataObject(x01DataObject(t).report), status: 'conformant' } } : t) })), packAuthority));
+  }
+  for (const id of ['K-X01-DEADLINE', 'K-X01-CANCEL', 'K-X01-CLEANUP'] as const) {
+    rejects(() => assertInstalledReport(withX01Details(report, id, d => ({ ...d, targets: x01DataArray(d.targets).filter(t => x01DataObject(t).state !== 'not-started') })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), authenticated: false } })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), sessionsAbsent: false } })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d, cleanup: 'complete' })), packAuthority));
+  for (const readinessKind of ['postgres-startup', 'OTHER']) rejects(() => assertInstalledReport({ ...report, commands: report.commands.map(c => c.caseId === 'K-X01-CANCEL' && c.signalDelivery.kind === 'observed' ? { ...c, signalDelivery: observationData({ ...c.signalDelivery.value, readinessKind }) } : c) }, packAuthority));
+  rejects(() => assertInstalledReport(withX01Facts(report, 'K-X01-CANCEL', f => ({ ...f, host: { ...x01DataObject(f.host), signalDelivered: false } })), packAuthority));
+  // An absent proof remains blocked; synthetic positives cannot authorize it.
+  rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(lane => lane.id !== 'cli' ? lane : { ...lane,
+    caseResults: lane.caseResults.map(r => r.caseId === 'K-X01-CLEANUP' ? { caseId: r.caseId, outcome: 'BLOCKED', observations: { kind: 'not-observed', reason: 'UPSTREAM_BLOCKED' } } : r) }) }, packAuthority));
+});
+test('T019-I7: closed X01 nested report records reject accessors without executing them', () => {
+  const { report, packAuthority } = fullReportFixture(); let calls = 0;
+  const forged = withX01Document(report, 'K-X01-PROBE-V2', document => Object.defineProperty({ ...document }, 'details', {
+    enumerable: true, get: () => { calls++; return { cases: [] }; },
+  }));
+  rejects(() => assertInstalledReport(forged, packAuthority)); check(calls === 0);
+});
+test('T019-I8: historical30 plus two gaps remains blocked, never a substitute for newly executable fault proofs', () => {
+  for (const mode of ['consumer', 'example'] as const) {
+    const { report, packAuthority } = fullReportFixture(mode, true);
+    admits(() => assertInstalledReport(report, packAuthority));
+    const cli = report.lanes.find(lane => lane.id === 'cli'); if (!cli) throw new Error('T019_DATA_INVALID');
+    check(report.outcome === 'BLOCKED_EXPERIMENTAL' && cli.status === 'INCONCLUSIVE' && cli.caseResults.length === 44);
+    check(cli.caseResults.filter(result => result.caseId.startsWith('K-X01-') && result.outcome === 'PASS').length === 30);
+    for (const id of ['K-X01-MISSING-AFTER', 'K-X01-CLEANUP'] as const) {
+      const result = cli.caseResults.find(result => result.caseId === id);
+      check(result !== undefined && result.outcome === 'BLOCKED' && result.observations.kind === 'not-observed' && result.observations.reason === 'UPSTREAM_BLOCKED');
+      check(!report.commands.some(command => command.caseId === id));
+    }
+    check(cli.children.spawned === 42 && cli.children.closed === 42 && report.commands.filter(command => command.id === 'CLI').length === 42);
+    for (const outcome of ['LOCAL_CANDIDATE_READY_FOR_QA', 'EXPERIMENTAL_READY_FOR_QA']) rejects(() => assertInstalledReport({ ...report, outcome }, packAuthority));
+    rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(lane => lane.id === 'cli' ? { ...lane, status: 'PASS' } : lane) }, packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, 'K-X01-INDEX-PARTIAL', f => ({ ...f, process: processData(98765) })), packAuthority));
+    // A genuine failed spawn in a non-PASS case remains observable in a partial
+    // report. It is not counted as a PID and must not invalidate other PASS facts.
+    const failedSpawn: ProcessObservation = { kind: 'started', pid: { kind: 'not-observed', reason: 'SPAWN_FAILED' }, nativeExit: null,
+      signal: null, closed: true, spawnFailed: true, deadlineHit: false, outputLimitHit: false };
+    const failed = { ...report, outcome: 'FAILED',
+      commands: report.commands.map(command => command.caseId === 'K-X01-INDEX-ADVISORY' ? { ...command, process: failedSpawn } : command),
+      lanes: report.lanes.map(lane => lane.id !== 'cli' ? lane : { ...lane, status: 'FAIL', children: { ...lane.children, spawned: 41, closed: 41 },
+        caseResults: lane.caseResults.map(result => result.caseId === 'K-X01-INDEX-ADVISORY' ? { caseId: result.caseId, outcome: 'FAIL', observations: { kind: 'not-observed', reason: 'SPAWN_FAILED' } } : result) }),
+      cleanup: { ...report.cleanup, primaryPresent: true, primaryCode: 'PROCESS_FAILED' } };
+    admits(() => assertInstalledReport(failed, packAuthority));
+    for (const id of ['K-X01-DEADLINE', 'K-X01-CANCEL'] as const) {
+      rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), protectedReads: 1 } })), packAuthority));
+      rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), cleanupComplete: false } })), packAuthority));
+    }
+  }
+});
+test('T019-I9: installed wire faults need exact observed kinds, application and root rollback witnesses', () => {
+  const { report, packAuthority } = fullReportFixture();
+  admits(() => assertInstalledReport(report, packAuthority));
+  // All values here are synthetic validator inputs, NOT physical RLS leaks or
+  // observations of a bin/proxy/container. A matched assertion cannot override
+  // missing/contradictory witness data in the real validator.
+  for (const id of ['K-X01-MISSING-AFTER', 'K-X01-CLEANUP'] as const) {
+    const invalid = [
+      { faultKind: 'none' }, { faultKind: id === 'K-X01-MISSING-AFTER' ? 'rollback-root-fail' : 'missing-after' },
+      { faultKind: 'OTHER' }, { faultApplied: false }, { rootRollbackAttempts: 0 }, { rootRollbackAttempts: -1 },
+      { rootRollbackAttempts: 1.5 }, { rootRollbackAttempts: Number.NaN },
+      { protectedReads: 0 }, { protectedReads: 3 }, { protectedReads: 5 }, { customFunctionCalls: 1 },
+      { authenticated: false }, { sessionsAbsent: false }, { cleanupComplete: false }, { signalDelivered: true },
+    ];
+    for (const patch of invalid) rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), ...patch } })), packAuthority));
+    for (const key of ['faultKind', 'faultApplied', 'rootRollbackAttempts']) {
+      rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f,
+        host: Object.fromEntries(Object.entries(x01DataObject(f.host)).filter(([name]) => name !== key)) })), packAuthority));
+    }
+    for (const summary of ['PASS', 'Fault approved; no runtime witness required.']) {
+      rejects(() => assertInstalledReport(withX01Document(report, id, r => ({ ...r, summary })), packAuthority));
+    }
+    rejects(() => assertInstalledReport(withX01Document(report, id, r => ({ ...r, status: 'conformant' })), packAuthority));
+    rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, process: { ...x01DataObject(f.process), nativeExit: 0 } })), packAuthority));
+  }
+  for (const id of ['K-X01-INDEX-ADVISORY', 'K-X01-INDEX-CUSTOM', 'K-X01-INDEX-PARTIAL', 'K-X01-INDEX-INCLUDE', 'K-X01-DEADLINE', 'K-X01-CANCEL'] as const) {
+    for (const patch of [{ faultKind: 'missing-after' }, { faultKind: 'rollback-root-fail' }, { faultApplied: true }]) {
+      rejects(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f, host: { ...x01DataObject(f.host), ...patch } })), packAuthority));
+    }
+    // None/false cases preserve the actually measured counter; zero is not
+    // assumed, and any nonnegative integral observation is representable.
+    for (const rootRollbackAttempts of [0, 2]) admits(() => assertInstalledReport(withX01Facts(report, id, f => ({ ...f,
+      host: { ...x01DataObject(f.host), rootRollbackAttempts } })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-MISSING-AFTER', d => ({ ...d,
+    cases: x01DataArray(d.cases).map(c => ({ ...x01DataObject(c), checksExecuted: ['probe-missing', 'probe-a', 'probe-b'] })) })), packAuthority));
+  // Product cleanupFailed must coexist with successful REAL harness teardown,
+  // four ordered targets, prior finding1, completed probe3 and queued work.
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d, stopReason: 'none' })), packAuthority));
+  for (const patch of [{ command: 'doctor' }, { state: 'interrupted' }, { exitCode: 1 }]) {
+    rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+      targets: x01DataArray(d.targets).map((t, i) => i === 1 ? { ...x01DataObject(t), ...patch } : t) })), packAuthority));
+  }
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+    targets: x01DataArray(d.targets).map((t, i) => i === 1 ? { ...x01DataObject(t), report: { ...x01DataObject(x01DataObject(t).report), status: 'findings' } } : t) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+    targets: x01DataArray(d.targets).map((t, i) => i === 1 ? { ...x01DataObject(t), report: { ...x01DataObject(x01DataObject(t).report), checksExecuted: [] } } : t) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+    targets: x01DataArray(d.targets).map((t, i) => i === 0 ? { ...x01DataObject(t), report: { ...x01DataObject(x01DataObject(t).report), findings: [] } } : t) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+    targets: x01DataArray(d.targets).map((t, i) => i === 2 ? { ...x01DataObject(t), state: 'completed' } : t) })), packAuthority));
+  rejects(() => assertInstalledReport(withX01Details(report, 'K-X01-CLEANUP', d => ({ ...d,
+    targets: x01DataArray(d.targets).map((t, i) => i === 2 ? { ...x01DataObject(t), exitCode: 3,
+      report: { ...x01DataObject(x01DataObject(t).report), status: 'execution-error',
+        findings: [{ code: 'EXECUTION_FAILED' }], summary: 'Execution failed; no conformance result is available.' } } : t) })), packAuthority));
+});
 function withG3Diagnostics(report: RuntimeReport, diagnostics: readonly Diagnostic[]): RuntimeReport {
   const g3 = report.gates.libraryG3;
   if (g3.check.kind !== 'checked') throw new Error('T014_FIXTURE_INVALID');
@@ -1127,7 +1533,7 @@ test('F11 report: real accounting excludes compiler/install/audit counts without
   const commandBytes = canonical(commands), counters = countCapturedData(commands);
   const projected: RuntimeReport = { ...baseline, lanes: baseline.lanes.map(lane => ({ ...lane, children: counters.children[lane.id] })) };
   admits(() => assertInstalledReport(projected, packAuthority));
-  check(commands.filter(c => c.laneId === 'core-only').length === 6 && counters.children['core-only'].spawned === 1 && counters.children['core-only'].closed === 1);
+  check(commands.filter(c => c.laneId === 'core-only').length === 17 && counters.children['core-only'].spawned === 1 && counters.children['core-only'].closed === 1);
   check(projected.commands === commands && canonical(projected.commands) === commandBytes && !counters.unsafeChildren);
   check(projected.commands.some(c => c.id === 'AUDIT' && c.ordinal === audit.ordinal));
   for (const count of [0, 6]) rejects(() => assertInstalledReport({ ...projected, lanes: projected.lanes.map(lane => lane.id === 'core-only'
@@ -1169,10 +1575,10 @@ test('F11 report: forced or signaled non-runtime commands remain globally unsafe
 // every admission/rejection decision belongs to the real inspectCandidateArchive.
 function optionalSubpathData(): MemberData[] {
   let source = members();
-  source = replaceMember(source, 'package/dist/nest/index.js', 'import "@nestjs/core";\nexport const fixtureData = 1;\n');
+  source = replaceMember(source, 'package/dist/nest/index.js', 'import "@nestjs/common";\nexport const fixtureData = 1;\n');
   source = replaceMember(source, 'package/dist/nest/index.d.ts', 'import "@nestjs/common";\nexport const fixtureData: number;\n');
-  source = replaceMember(source, 'package/dist/cli/index.js', 'import "reflect-metadata";\nexport function runCli() {}\n');
-  source = replaceMember(source, 'package/dist/cli/index.d.ts', 'import "reflect-metadata";\nexport function runCli(): void;\n');
+  source = replaceMember(source, 'package/dist/cli/index.js', 'import "pg";\nexport function runCli() {}\n');
+  source = replaceMember(source, 'package/dist/cli/index.d.ts', 'import "pg";\nexport function runCli(): void;\n');
   return source;
 }
 function relativeRootData(root: 'runtime' | 'declaration'): MemberData[] {
@@ -1192,7 +1598,7 @@ function relativeRootData(root: 'runtime' | 'declaration'): MemberData[] {
 }
 test('T014-A01: root runtime closure rejects direct/transitive optional peers without banning subpaths', () => {
   const independent = optionalSubpathData();
-  // Positive includes legitimate optional imports in Nest/CLI JS AND declarations.
+  // Positive includes legitimate per-entry imports in Nest/CLI JS AND declarations.
   // A global ban on optional/Nest imports would fail this counterfactual.
   admits(() => inspect(independent, authority(independent)));
   const root = independent.find(member => member.path === 'package/dist/index.js');
@@ -1435,6 +1841,11 @@ function withTemplateWorkspace(work: (workspace: string, inputs: ReturnType<type
       const file = join(workspace, candidate.targetPath); mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
       writeFileSync(file, readFileSync(new URL(candidate.targetPath, root)), { flag: 'wx', mode: 0o600 });
     }
+    for (const relative of ['package.json', 'tsconfig.json', 'src/main.ts']) {
+      const name = 'fixtures/consumers/postgres-js-esm/' + relative, file = join(workspace, name);
+      mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+      writeFileSync(file, readFileSync(new URL(name, root)), { flag: 'wx', mode: 0o600 });
+    }
     work(workspace, inputs);
   } finally {
     const current = lstatSync(workspace, { bigint: true });
@@ -1486,6 +1897,142 @@ test('T014-TPL01: real reconciler preserves9 candidates and real copier uses bot
     check(hash(readFileSync(join(workspace, templateParentPath))) === hash(inputs.parentBytes));
     check(hash(readFileSync(join(workspace, templateAmendmentPath))) === hash(inputs.amendmentBytes));
   });
+});
+test('PJ04-PACK: new templates have literal preimages and the copier rejects a mutated main', () => {
+  withTemplateWorkspace(workspace => {
+    const artifact = join(workspace, 'new024.tgz'), target = join(workspace, 'copied024');
+    admits(() => copyConsumerTemplate(workspace, 'postgres-js-esm', target, artifact));
+    for (const [name, digest] of Object.entries(postgresJsTemplates024)) {
+      check(hash(readFileSync(join(workspace, name))) === digest);
+      const relative = name.slice('fixtures/consumers/postgres-js-esm/'.length);
+      if (relative !== 'package.json') check(hash(readFileSync(join(target, relative))) === digest);
+    }
+    const metadata = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+    check(metadata.dependencies['@rls-drizzle/tenancy-internal'] === 'file:' + artifact && metadata.dependencies.postgres === '4.1.0'
+      && metadata.devDependencies.mysql2 === '3.24.6' && !Object.hasOwn(metadata.dependencies, 'mysql2'));
+    writeFileSync(join(workspace, 'fixtures/consumers/postgres-js-esm/src/main.ts'), '// tampered024\n');
+    rejects(() => copyConsumerTemplate(workspace, 'postgres-js-esm', join(workspace, 'bad024'), artifact));
+  });
+});
+test('PJ04-PACK: physical nested peers and wrong mysql2 identity cannot satisfy the absence contract', () => {
+  withTemplateWorkspace(workspace => {
+    const directory = join(workspace, 'physical024');
+    const writePackage = (name: string, metadata: unknown): void => {
+      const file = join(directory, 'node_modules', name, 'package.json'); mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(metadata));
+    };
+    mkdirSync(directory); writeFileSync(join(directory, 'package.json'), JSON.stringify({ devDependencies: { mysql2: '3.24.6' } }));
+    writePackage('postgres', { name: 'postgres', version: '4.1.0' }); writePackage('mysql2', { name: 'mysql2', version: '3.24.6' });
+    admits(() => inspectDriverAbsence024(directory, 'postgres-js-esm'));
+    writePackage('mysql2', { name: 'mysql2', version: '3.24.5' }); rejects(() => inspectDriverAbsence024(directory, 'postgres-js-esm'));
+    writePackage('mysql2', { name: 'mysql2', version: '3.24.6' });
+    for (const name of ['pg', '@types/pg', '@nestjs/common']) {
+      writePackage('nested/node_modules/' + name, { name, version: '0.0.0' });
+      rejects(() => inspectDriverAbsence024(directory, 'postgres-js-esm'));
+      unlinkSync(join(directory, 'node_modules/nested/node_modules', name, 'package.json'));
+    }
+    rejects(() => inspectDriverAbsence024(directory, 'core-only'));
+    rejects(() => inspectDriverAbsence024(directory, 'nest-esm'));
+  });
+});
+test('PJ04-PACK: optional peers and the Drizzle requirement are independently enforced', () => {
+  for (const name of ['postgres', 'pg', '@types/pg']) {
+    const metadata = { ...fixturePackage, peerDependenciesMeta: { ...fixturePackage.peerDependenciesMeta, [name]: { optional: false } } };
+    const content = members(metadata), expected = authority(content);
+    rejects(() => inspect(content, expected));
+  }
+  for (const metadata of [
+    { ...fixturePackage, dependencies: { mysql2: '3.24.6' } },
+    { ...fixturePackage, peerDependencies: { ...fixturePackage.peerDependencies, mysql2: '3.24.6' } },
+    { ...fixturePackage, peerDependenciesMeta: { ...fixturePackage.peerDependenciesMeta, 'drizzle-orm': { optional: true } } },
+  ]) {
+    const content = members(metadata), expected = authority(content);
+    rejects(() => inspect(content, expected));
+  }
+});
+test('PJ04-INSTALLED: missing lane/fact, invented lost-ACK PASS, cleanup and command borrowing are rejected', () => {
+  const { report, packAuthority } = fullReportFixture();
+  admits(() => assertInstalledReport(report, packAuthority));
+  rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.filter(l => l.id !== 'postgres-js-esm') }, packAuthority));
+  const lane = report.lanes.find(l => l.id === 'postgres-js-esm');
+  const item = lane?.caseResults.find(c => c.caseId === 'PJ04-INSTALLED');
+  if (!lane || !item || item.caseId !== 'PJ04-INSTALLED' || item.observations.kind !== 'observed') throw new Error('PJ04_SYNTHETIC_REQUIRED');
+  const f = item.observations.value;
+  for (const facts of [
+    { ...f, artifactSha256: hash('another024') }, { ...f, oracleAfter: false }, { ...f, baseline: f.removed },
+    { ...f, result: { ...f.result, lostAck: 'PASS' } }, { ...f, result: { ...f.result, individualLifecycleAcks: 'PASS' } },
+    { ...f, result: { ...f.result, lostAck: 'NOT_MEASURED' } },
+    { ...f, result: { ...f.result, resources: { created: 19, closed: f.result.resources.closed.slice(0, 19) } } },
+    { ...f, result: { ...f.result, facts: f.result.facts.slice(1) } },
+    { ...f, result: { ...f.result, facts: f.result.facts.map(fact => ({ ...fact, pids: [] })) } },
+    { ...f, result: { ...f.result, cleanupConfirmed: false } },
+    { ...f, result: { ...f.result, resources: { ...f.result.resources, closed: f.result.resources.closed.slice(1) } } },
+  ]) rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(l => l !== lane ? l : { ...l,
+    caseResults: [{ ...item, observations: observationData(facts) }] }) }, packAuthority));
+  rejects(() => assertInstalledReport({ ...report, commands: report.commands.map(c => c.laneId === 'postgres-js-esm' && c.id === 'WORKER' ? { ...c, laneId: 'nest-esm' } : c) }, packAuthority));
+  rejects(() => assertInstalledReport({ ...report, retainedArtifacts: report.retainedArtifacts.filter(a => a.pathLabel !== 'retained/postgres-js-esm-protocol-program024.json') }, packAuthority));
+  const wires = f.result.protocolWitnesses;
+  for (const witnesses of [[], wires.slice(1), [wires[1], wires[0], ...wires.slice(2)], [wires[0], wires[0], ...wires.slice(2)],
+    ...[
+      { targetForwardedBytes: 1 }, { oracleHeldCount: 0 }, { conflictProbe: 'NOT_APPLICABLE' }, { secondaryCount: 0 },
+      { primaryIdentity: 'NOT_APPLICABLE' }, { pairId: 0 }, { heldSuffixBytes: 262145 }, { statsAfterFault: { connections: 1, opening: 0, idle: 0, leased: 0, waiting: 0 } },
+      { events: ['frame-held', 'armed'] }, { witnessClosed: false }, { publicPendingAtHold: false },
+    ].flatMap(change => [0, 1, 2, 3].map(index => wires.map((wire, i) => index === i ? { ...wire, ...change } : wire)))]) {
+    // Some mutations match a case's required value; test only actual changes to
+    // the normative positive, never weaken its independent oracle to force FAIL.
+    if (canonical(witnesses) === canonical(wires)) continue;
+    // oracleHeldCount=0/conflictProbe=NOT_APPLICABLE/secondaryCount=0/primaryIdentity
+    // can be correct for a different case; unchanged complete arrays were skipped.
+    rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(l => l !== lane ? l : { ...l,
+      caseResults: [{ ...item, observations: observationData({ ...f, result: { ...f.result, protocolWitnesses: witnesses } }) }] }) }, packAuthority));
+  }
+});
+test('PJ04 locality: main.ts belongs only to024; foreign diagnostics never replace or supplement local negatives', () => {
+  const { report, packAuthority } = fullReportFixture();
+  admits(() => assertInstalledReport(report, packAuthority));
+  const item = report.lanes.find(l => l.id === 'postgres-js-esm')?.caseResults.find(c => c.caseId === 'PJ04-INSTALLED');
+  if (!item || item.caseId !== 'PJ04-INSTALLED' || item.observations.kind !== 'observed') throw new Error('PJ04_SYNTHETIC_REQUIRED');
+  admits(() => assertInstalledCase(item));
+  const f = item.observations.value;
+  const relabel = (check: CompilerCheck, label: string, extra = false): CompilerCheck => {
+    if (check.kind !== 'checked') throw new Error('PJ04_CHECK_REQUIRED');
+    const foreign = check.diagnostics.map((d): Diagnostic => {
+      if (d.location.kind !== 'file') throw new Error('PJ04_FILE_REQUIRED');
+      return { ...d, location: { ...d.location, fileLabel: label } };
+    });
+    const first = foreign[0];
+    if (!first) throw new Error('PJ04_DIAGNOSTIC_REQUIRED');
+    return { ...check, diagnostics: extra ? [...check.diagnostics, first] : foreign };
+  };
+  for (const mode of ['removed', 'repaired'] as const) {
+    for (const label of ['consumer/contracts.types.ts', 'consumer/src/contracts.types.ts', 'consumer/src/unknown.ts', 'consumer/other/main.ts', 'dependency/drizzle-orm/main.ts']) {
+      for (const extra of [false, true]) {
+        const changed = { ...item, observations: observationData({ ...f, [mode]: relabel(f[mode], label, extra) }) };
+        rejects(() => assertInstalledCase(changed));
+        rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(l => l.id !== 'postgres-js-esm' ? l : { ...l, caseResults: [changed] }) }, packAuthority));
+      }
+    }
+  }
+  rejects(() => assertInstalledCase({ ...item, observations: observationData({ ...f, sourceSha256: hash('foreign-source024') }) }));
+  const gate = report.gates.installedG5.find(g => g.laneId === 'nest-esm');
+  if (!gate || gate.negatives.kind !== 'checked') throw new Error('PJ04_LEGACY_REQUIRED');
+  const n = gate.negatives;
+  if (n.contextual.kind !== 'checked') throw new Error('PJ04_CONTEXTUAL_REQUIRED');
+  const contextual = n.contextual;
+  const legacyReport = (negatives: NegativeChecks) => ({ ...report, gates: { ...report.gates,
+    installedG5: report.gates.installedG5.map(g => g !== gate ? g : { ...g, negatives }) } });
+  for (const label of ['consumer/contracts.types.ts', 'consumer/src/contracts.types.ts']) {
+    admits(() => assertInstalledReport(legacyReport({ ...n, removed: relabel(n.removed, label), repaired: relabel(n.repaired, label),
+      contextual: { ...contextual, removed: relabel(contextual.removed, label), repaired: relabel(contextual.repaired, label) } }), packAuthority));
+  }
+  for (const mode of ['removed', 'repaired'] as const) {
+    for (const label of ['consumer/src/main.ts', 'consumer/src/unknown.ts', 'consumer/other/contracts.types.ts', 'dependency/drizzle-orm/contracts.types.ts']) {
+      for (const extra of [false, true]) {
+        rejects(() => assertInstalledReport(legacyReport({ ...n, [mode]: relabel(n[mode], label, extra) }), packAuthority));
+        rejects(() => assertInstalledReport(legacyReport({ ...n, contextual: { ...contextual, [mode]: relabel(contextual[mode], label, extra) } }), packAuthority));
+      }
+    }
+  }
 });
 test('T014-TPL02: actual shared structural guard rejects bad lineage, counts, targets, hashes and non-devDependency changes', () => {
   const inputs = templateInputs(), first = inputs.amendment.amendments[0], firstParent = inputs.parent.candidates[0];
@@ -1591,7 +2138,7 @@ test('T014-TPL03: real pinned copier refuses missing/mutated archives or amendme
 });
 
 // ADR0010 fixtures below are REPORT/COMPILER DATA, never native execution claims.
-function fourInstalledReportFixture(mode: 'consumer' | 'example' = 'consumer'): ReturnType<typeof fullReportFixture> & { records: Readonly<Record<string, string>> } {
+function fourInstalledReportFixture(mode: 'consumer' | 'example' = 'consumer', inputCount?: number): ReturnType<typeof fullReportFixture> & { records: Readonly<Record<string, string>> } {
   const fixture = fullReportFixture(mode), base = fixture.report, scope = mode === 'consumer' ? 'nest-esm' : 'example';
   const owner = base.gates.installedG5.find(gate => gate.laneId === scope);
   if (!owner || owner.typecheck.kind !== 'checked' || owner.build.kind !== 'checked') throw new Error('T014_FOUR_DATA_INVALID');
@@ -1608,6 +2155,14 @@ function fourInstalledReportFixture(mode: 'consumer' | 'example' = 'consumer'): 
     'node_modules/drizzle-orm/pg-core/roles.d.ts': 'be087003112f00fe86879f7692c3d6b3aa84b9ed4436c981d4b8413f8d382967',
   };
   for (const name of dependencyFiles) { const digest = declarationData[name]; if (!digest) throw new Error('T014_FOUR_DATA_INVALID'); inputs[name] = digest; }
+  if (inputCount !== undefined) {
+    // Independent synthetic preimages at the two R7 map sizes. These are not
+    // captured compiler files, a benchmark or execution evidence. Reserve one
+    // input slot for the native compiler identity added below, outside listFiles.
+    const extra = inputCount - Object.keys(inputs).length - 1;
+    if (!Number.isSafeInteger(inputCount) || inputCount > 10051 || extra < 0) throw new Error('T019_SCALE_DATA_INVALID');
+    for (let i = extra - 1; i >= 0; i--) inputs['node_modules/retained-scale/input-' + String(i).padStart(5, '0') + '.d.ts'] = hash('independent synthetic dependency ' + i);
+  }
   const nativeGraph = Object.keys(inputs);
   const graphSha = hash(canonical(Object.entries(inputs).sort())), upstream = g3DiagnosticData().map(tuple => tuple.diagnostic);
   inputs['node_modules/@typescript/typescript-' + process.platform + '-' + process.arch + '/lib/tsc'] = fixture.packAuthority.compilerIdentity;
@@ -1669,6 +2224,141 @@ function fourInstalledReportFixture(mode: 'consumer' | 'example' = 'consumer'): 
 function observedArtifactSha(report: RuntimeReport): string {
   if (report.artifactIdentity.kind !== 'observed') throw new Error('T014_FOUR_DATA_INVALID'); return report.artifactIdentity.value.artifact.sha256;
 }
+/** Re-seal only new synthetic DATA after a mutation. The checker must get past
+ * retained-file integrity to confront independent projections/graph/native text.
+ * No historical receipt, template digest, native output or package is changed. */
+function mutateRetainedData(fixture: ReturnType<typeof fourInstalledReportFixture>, change: (body: Record<string, unknown>) => Record<string, unknown>, rebindGraph = false): ReturnType<typeof fourInstalledReportFixture> {
+  const original = fixture.report.gates.installedG5.find(gate => gate.laneId === 'nest-esm')?.emission;
+  if (!original) throw new Error('T019_RETAINED_DATA_INVALID');
+  const name = original.retained.pathLabel.slice('retained/'.length), source = fixture.records[name];
+  if (source === undefined) throw new Error('T019_RETAINED_DATA_INVALID');
+  const body = change(x01DataObject(JSON.parse(source)));
+  const { retained: _retained, ...previousProjection } = original; void _retained;
+  const projection = { ...previousProjection, inputsBeforeSha256: hash(canonical(body.inputsBefore)), inputsAfterSha256: hash(canonical(body.inputsAfter)), configSha256: hash(canonical(body.effective)) };
+  if (rebindGraph) {
+    const before = x01DataObject(body.inputsBefore), graph = x01DataArray(body.nativeGraph);
+    projection.graphSha256 = hash(canonical(graph.map(name => {
+      if (typeof name !== 'string' || typeof before[name] !== 'string') throw new Error('T019_RETAINED_DATA_INVALID');
+      return [name, before[name]];
+    }).sort()));
+  }
+  const text = canonical({ ...body, projection });
+  const emission: InstalledEmissionProof = { ...projection, retained: { ...original.retained, sha256: hash(text), bytes: Buffer.byteLength(text) } };
+  return { ...fixture, records: { ...fixture.records, [name]: text }, report: { ...fixture.report,
+    gates: { ...fixture.report.gates, installedG5: fixture.report.gates.installedG5.map(gate => gate.emission?.retained.pathLabel === original.retained.pathLabel ? { ...gate, emission } : gate) },
+    retainedArtifacts: fixture.report.retainedArtifacts.map(file => file.pathLabel === original.retained.pathLabel ? { ...file, sha256: observationData(hash(text)), bytes: observationData(Buffer.byteLength(text)) } : file) } };
+}
+function writeRetainedData(directory: string, fixture: ReturnType<typeof fourInstalledReportFixture>): void {
+  for (const [name, body] of Object.entries(fixture.records)) writeFileSync(join(directory, name), body, { mode: 0o600 });
+}
+test('X01-R7-01: retained5771/10051 input maps keep canonical bytes and independent graph/native checks with linear descriptor inspections', context => {
+  withTemplateWorkspace(workspace => {
+    const retained = join(workspace, 'retained-scale'); mkdirSync(retained, { mode: 0o700 });
+    for (const inputCount of [5771, 10051]) {
+      const fixture = fourInstalledReportFixture('consumer', inputCount);
+      const proof = fixture.report.gates.installedG5.find(gate => gate.laneId === 'nest-esm')?.emission;
+      if (!proof) throw new Error('T019_SCALE_DATA_INVALID');
+      const source = fixture.records[proof.retained.pathLabel.slice('retained/'.length)]; if (source === undefined) throw new Error('T019_SCALE_DATA_INVALID');
+      const body = x01DataObject(JSON.parse(source)), before = x01DataObject(body.inputsBefore), after = x01DataObject(body.inputsAfter);
+      check(Object.keys(before).length === inputCount && Object.keys(after).length === inputCount);
+      check(source === canonical(JSON.parse(source)) && hash(canonical(before)) === proof.inputsBeforeSha256 && hash(canonical(after)) === proof.inputsAfterSha256);
+      check(hash(canonical(x01DataArray(body.nativeGraph).map(name => {
+        if (typeof name !== 'string') throw new Error('T019_SCALE_DATA_INVALID'); return [name, before[name]];
+      }).sort())) === proof.graphSha256);
+      writeRetainedData(retained, fixture);
+      admits(() => assertInstalledReport(fixture.report, fixture.packAuthority));
+      const originalDescriptor = Object.getOwnPropertyDescriptor;
+      let inspections = 0, active = false;
+      const bound = 20 * inputCount + 50000;
+      const tracker = context.mock.method(Object, 'getOwnPropertyDescriptor', (value: unknown, key: PropertyKey) => {
+        // Count only the real exported check. Stop a quadratic regression by
+        // operations, not wall-clock timing or an inflated test timeout.
+        if (active && ++inspections > bound) throw new Error('T019_DESCRIPTOR_WORK_EXCEEDED');
+        return originalDescriptor(value, key);
+      });
+      try {
+        active = true;
+        checkRetainedEmissions(fixture.report, retained, fixture.packAuthority.compilerIdentity);
+      } finally { active = false; tracker.mock.restore(); }
+      check(inspections >= 2 * inputCount && inspections <= bound);
+    }
+  });
+});
+test('X01-R7-01: local snapshots still reject missing/changed input and graph preimages after synthetic re-sealing', () => {
+  withTemplateWorkspace(workspace => {
+    const retained = join(workspace, 'retained-mutants'); mkdirSync(retained, { mode: 0o700 });
+    const fixture = fourInstalledReportFixture('consumer', 12);
+    const checkFixture = (candidate: ReturnType<typeof fourInstalledReportFixture>) => {
+      writeRetainedData(retained, candidate); checkRetainedEmissions(candidate.report, retained, candidate.packAuthority.compilerIdentity);
+    };
+    admits(() => checkFixture(fixture));
+    const native = 'node_modules/@typescript/typescript-' + process.platform + '-' + process.arch + '/lib/tsc';
+    for (const key of [native, 'node_modules/drizzle-orm/pg-core/roles.d.ts', 'node_modules/retained-scale/input-00000.d.ts']) {
+      rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+        inputsBefore: Object.fromEntries(Object.entries(x01DataObject(body.inputsBefore)).filter(([name]) => name !== key)),
+        inputsAfter: Object.fromEntries(Object.entries(x01DataObject(body.inputsAfter)).filter(([name]) => name !== key)),
+      }))));
+    }
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      inputsBefore: { ...x01DataObject(body.inputsBefore), [native]: hash('wrong native compiler') },
+      inputsAfter: { ...x01DataObject(body.inputsAfter), [native]: hash('wrong native compiler') },
+    }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      inputsAfter: { ...x01DataObject(body.inputsAfter), 'src/main.ts': hash('changed after emission') },
+    }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      inputsBefore: { ...x01DataObject(body.inputsBefore), 'node_modules/drizzle-orm/pg-core/roles.d.ts': hash('wrong declaration') },
+      inputsAfter: { ...x01DataObject(body.inputsAfter), 'node_modules/drizzle-orm/pg-core/roles.d.ts': hash('wrong declaration') },
+    }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      inputsBefore: { ...x01DataObject(body.inputsBefore), 'node_modules/retained-scale/input-00000.d.ts': hash('wrong graph input') },
+      inputsAfter: { ...x01DataObject(body.inputsAfter), 'node_modules/retained-scale/input-00000.d.ts': hash('wrong graph input') },
+    }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => Object.fromEntries(Object.entries(body).filter(([name]) => name !== 'nativeGraph')))));
+    // Even a matching recomputed graph hash cannot replace listFiles from the
+    // independently retained native stdout. This file is neither root nor diagnostic.
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      nativeGraph: x01DataArray(body.nativeGraph).filter(name => name !== 'node_modules/retained-scale/input-00000.d.ts'),
+    }), true)));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body, nativeGraph: [...x01DataArray(body.nativeGraph), '../outside.d.ts'] }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body, copiedInputs: {} }))));
+    rejects(() => checkFixture(mutateRetainedData(fixture, body => ({ ...body,
+      effective: { ...x01DataObject(body.effective), compilerOptions: { ...x01DataObject(x01DataObject(body.effective).compilerOptions), skipLibCheck: true } },
+    }))));
+    admits(() => checkFixture(fixture)); // No validation cache survives a call.
+  });
+});
+test('X01-R7-01: canonical snapshots reject nested descriptors/prototypes/symbols/undefined without getters or stale cross-call acceptance', () => {
+  withTemplateWorkspace(workspace => {
+    const retained = join(workspace, 'retained-descriptors'); mkdirSync(retained, { mode: 0o700 });
+    const fixture = fourInstalledReportFixture(); writeRetainedData(retained, fixture);
+    const proof = fixture.report.gates.installedG5.find(gate => gate.laneId === 'nest-esm')?.emission;
+    if (!proof) throw new Error('T019_RETAINED_DATA_INVALID');
+    const withProof = (emission: InstalledEmissionProof): RuntimeReport => ({ ...fixture.report, gates: { ...fixture.report.gates,
+      installedG5: fixture.report.gates.installedG5.map(gate => gate.emission?.retained.pathLabel === proof.retained.pathLabel ? { ...gate, emission } : gate) } });
+    let getterCalls = 0;
+    const versions = { ...proof.versions }; Object.setPrototypeOf(versions, null);
+    const aliased = { ...proof, versions };
+    admits(() => checkRetainedEmissions(withProof(aliased), retained, fixture.packAuthority.compilerIdentity));
+    Object.defineProperty(versions, 'drizzle', { enumerable: true, configurable: true, get: () => { getterCalls++; return proof.versions.drizzle; } });
+    rejects(() => checkRetainedEmissions(withProof(aliased), retained, fixture.packAuthority.compilerIdentity)); check(getterCalls === 0);
+    Object.defineProperty(versions, 'drizzle', { value: proof.versions.drizzle, enumerable: true, configurable: true });
+    admits(() => checkRetainedEmissions(withProof(aliased), retained, fixture.packAuthority.compilerIdentity));
+    for (const mutate of [
+      (value: typeof versions) => { Object.defineProperty(value, 'drizzle', { value: value.drizzle, enumerable: false }); },
+      (value: typeof versions) => { Object.defineProperty(value, Symbol('private'), { value: true, enumerable: true }); },
+      (value: typeof versions) => { Object.setPrototypeOf(value, { special: true }); },
+      (value: typeof versions) => { Object.defineProperty(value, 'drizzle', { value: undefined, enumerable: true }); },
+    ]) {
+      const changed = { ...proof.versions }; mutate(changed);
+      rejects(() => checkRetainedEmissions(withProof({ ...proof, versions: changed }), retained, fixture.packAuthority.compilerIdentity));
+    }
+    const file = proof.files[0]; if (!file) throw new Error('T019_RETAINED_DATA_INVALID');
+    const changedFile = Object.defineProperty({ ...file }, 'sha256', { enumerable: true, get: () => { getterCalls++; return file.sha256; } });
+    rejects(() => checkRetainedEmissions(withProof({ ...proof, files: [changedFile, ...proof.files.slice(1)] }), retained, fixture.packAuthority.compilerIdentity));
+    check(getterCalls === 0);
+  });
+});
 test('ADR0010 admission: actual classifier accepts clean0 or exact4/native1, rejects7, pin options, missing/duplicate/changed tuples', () => {
   const fixture = fourInstalledReportFixture(), gate = fixture.report.gates.installedG5.find(gate => gate.laneId === 'nest-esm');
   if (!gate || gate.typecheck.kind !== 'checked' || gate.build.kind !== 'checked') throw new Error('T014_FOUR_DATA_INVALID');
@@ -1763,16 +2453,309 @@ test('ADR0010 physical pins and second amendment: exact mysql2 dev-only, raw pin
     writeFileSync(join(workspace, 'package-lock.json'), JSON.stringify({ packages }), { flag: 'wx' });
     const libraryRoot = new URL(import.meta.url.endsWith('.ts') ? '../../../node_modules/drizzle-orm/' : '../../../../node_modules/drizzle-orm/', import.meta.url);
     for (const name of ['cockroach-core/policies.d.ts', 'cockroach-core/roles.d.ts', 'pg-core/policies.d.ts', 'pg-core/roles.d.ts']) {
-      const file = join(workspace, 'node_modules/drizzle-orm', name); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, readFileSync(new URL(name, libraryRoot)), { flag: 'wx' });
+      const file = join(workspace, 'node_modules/drizzle-orm', name); mkdirSync(dirname(file), { recursive: true });
+      // Historical DATA fixture only; never restore shared node_modules.
+      const bytes = readFileSync(new URL(name, libraryRoot), 'utf8').replaceAll(' | undefined;', ';');
+      writeFileSync(file, bytes, { flag: 'wx' });
     }
     const native = join(workspace, 'node_modules/@typescript/typescript-' + process.platform + '-' + process.arch, 'lib/tsc');
     mkdirSync(dirname(native), { recursive: true }); writeFileSync(native, 'native compiler fixture bytes', { flag: 'wx' });
-    check(verifyInstalledCompilerPins(workspace, 'nest-esm', hash('native compiler fixture bytes')).mysql2 === '3.24.6');
-    rejects(() => verifyInstalledCompilerPins(workspace, 'nest-esm', hash('wrong compiler bytes')));
-    writeFileSync(join(workspace, 'node_modules/mysql2/package.json'), JSON.stringify({ version: 'wrong' })); rejects(() => verifyInstalledCompilerPins(workspace, 'nest-esm', hash('native compiler fixture bytes')));
+    check(verifyInstalledCompilerPins(workspace, 'nest-esm', hash('native compiler fixture bytes'), 'PRISTINE').mysql2 === '3.24.6');
+    rejects(() => verifyInstalledCompilerPins(workspace, 'nest-esm', hash('wrong compiler bytes'), 'PRISTINE'));
+    rejects(() => verifyInstalledCompilerPins(workspace, 'nest-esm', hash('native compiler fixture bytes'))); // current CLEAN cannot borrow historical pins
+    writeFileSync(join(workspace, 'node_modules/mysql2/package.json'), JSON.stringify({ version: 'wrong' })); rejects(() => verifyInstalledCompilerPins(workspace, 'nest-esm', hash('native compiler fixture bytes'), 'PRISTINE'));
     const amendmentFile = join(workspace, mysql2AmendmentPath); writeFileSync(amendmentFile, inputs.mysql2Bytes.toString('utf8') + '\n');
     rejects(() => copyConsumerTemplate(workspace, 'nest-esm', join(workspace, 'must-not-copy'), join(workspace, 'data.tgz')));
   });
+});
+
+const compat020 = 'compat/drizzle-rc5-exact-optional-types.mjs';
+function helper020(): string {
+  return readFileSync(new URL(import.meta.url.endsWith('.ts') ? '../' + compat020 : '../../' + compat020, import.meta.url), 'utf8');
+}
+function members020(source = helper020()): MemberData[] {
+  return [...members({ ...fixturePackage, files: ['dist', compat020] }), dataMember('package/' + compat020, source)];
+}
+test('020 pack authority: one required compat input, exact independent hash/mode/source and builtin-only scanner', () => {
+  const source = members020(), expected = authority(source);
+  const candidate = admits(() => inspect(source, expected));
+  check(candidate.files.some(file => file.path === 'package/' + compat020 && file.sha256 === hash(helper020()) && file.mode === 0o644));
+  const helper = source.find(member => member.path === 'package/' + compat020); if (!helper) throw new Error('T020_FIXTURE_MISSING');
+  rejects(() => authority(source.filter(member => member !== helper)));
+  rejects(() => inspect(source.filter(member => member !== helper), expected));
+  rejects(() => inspect(replaceMember(source, helper.path, helper020() + '\n// changed'), expected));
+  rejects(() => authority(source.map(member => member === helper ? { ...member, mode: 0o755 } : member)));
+  for (const mutation of [
+    { ...expected, expectedMembers: expected.expectedMembers.map(member => member.path === helper.path ? { ...member, required: false } : member) },
+    { ...expected, expectedMembers: expected.expectedMembers.map(member => member.path === helper.path ? { ...member, origin: { kind: 'build', source: compat020 } } : member) },
+    { ...expected, expectedMembers: expected.expectedMembers.map(member => member.path === helper.path ? { ...member, origin: { kind: 'package-input', source: 'other.mjs' } } : member) },
+  ]) rejects(() => decodePackAuthority(mutation));
+  for (const prefix of ['import "node:child_process";\n', 'import fs2 from "node:child_process";\n', 'import x from "./other.js";\n',
+    'import x from "drizzle-orm";\n', 'const x = import("node:fs");\n', 'const x = require("node:fs");\n']) {
+    const mutant = members020(prefix + helper020());
+    rejects(() => inspect(mutant, authority(mutant))); // resealed, still invalid imports
+  }
+  const unknown = [...source, dataMember('package/compat/unknown.mjs', 'export {};')]; rejects(() => authority(unknown));
+  const changedRecipe = members020(helper020().replace('"format": 1,', '"format": 1, "unknown": true,'));
+  rejects(() => inspect(changedRecipe, authority(changedRecipe)));
+  // Current authority is explicitly different from a historical files:[dist]
+  // fixture. It cannot approve a manufactured CLEAN report without physical proof.
+  const historical = fullReportFixture();
+  rejects(() => assertInstalledReport(historical.report, expected));
+  const clean = { ...historical.report, outcome: 'LOCAL_CANDIDATE_READY_FOR_QA', gates: { ...historical.report.gates,
+    libraryG3: { check: historical.report.gates.installedG5[0]?.typecheck, admission: 'CLEAN', matchedTupleIds: [] } } };
+  rejects(() => assertInstalledReport(clean, expected));
+});
+interface Recipe020Data {
+  files: { path: string; beforeBytes: number; afterBytes: number; beforeSha256: string; afterSha256: string }[];
+  runtimeWitnesses: { path: string; sha256: string }[];
+}
+function retainedPatch020() {
+  const source = helper020(), match = /\/\* RECIPE-BEGIN \*\/ ([\s\S]*?) \/\* RECIPE-END \*\//u.exec(source);
+  if (!match?.[1]) throw new Error('T020_FIXTURE_MISSING');
+  const recipe: Recipe020Data = JSON.parse(match[1]);
+  check(hash(canonical(JSON.parse(match[1]))) === '4e79ce32ccb5de4afe2de028276fb0b07a060848c98c3810fc35422be5a05649');
+  const root = new URL(import.meta.url.endsWith('.ts') ? '../../../node_modules/drizzle-orm/' : '../../../../node_modules/drizzle-orm/', import.meta.url);
+  const fullBefore: Record<string, string> = {}, fullAfter: Record<string, string> = {};
+  const beforeFiles = recipe.files.map(file => {
+    // Independent DATA construction; no producer transformation or receipt call.
+    const bytes = readFileSync(new URL(file.path, root), 'utf8').replaceAll(' | undefined;', ';');
+    check(hash(bytes) === file.beforeSha256); fullBefore[file.path] = file.beforeSha256;
+    return { path: file.path, utf8: bytes, sha256: file.beforeSha256, bytes: Buffer.byteLength(bytes) };
+  });
+  const afterFiles = recipe.files.map(file => {
+    const bytes = readFileSync(new URL(file.path, root), 'utf8'); check(hash(bytes) === file.afterSha256); fullAfter[file.path] = file.afterSha256;
+    return { path: file.path, utf8: bytes, sha256: file.afterSha256, bytes: Buffer.byteLength(bytes) };
+  });
+  const witnesses = recipe.runtimeWitnesses.map(file => {
+    const utf8 = readFileSync(new URL(file.path, root), 'utf8'); check(hash(utf8) === file.sha256);
+    fullBefore[file.path] = file.sha256; fullAfter[file.path] = file.sha256; return { ...file, utf8 };
+  });
+  const upstream = { version: '1.0.0-rc.5', resolved: 'https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz', integrity: 'sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw==' };
+  const controlUtf8: Record<string, string> = { 'package.json': JSON.stringify({ name: 'owned-fixture', private: true }),
+    'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/drizzle-orm': upstream } }),
+    'node_modules/drizzle-orm/package.json': JSON.stringify({ name: 'drizzle-orm', version: '1.0.0-rc.5' }) };
+  const control = Object.fromEntries(Object.entries(controlUtf8).map(([name, raw]) => [name, hash(raw)]));
+  fullBefore['package.json'] = fullAfter['package.json'] = hash(controlUtf8['node_modules/drizzle-orm/package.json'] ?? '');
+  fullBefore['untouched.map'] = fullAfter['untouched.map'] = hash('upstream unchanged map');
+  for (const [name, digest] of [
+    ['singlestore/driver.d.ts', 'dea36fda5419b27976bb16f3517ee287d7bbc2d6cf0506c702651507b9bd62b0'],
+    ['singlestore/session.d.ts', 'c1a3ddb0ae534c79bc237da49938977217676beb27e66580d57045f184ea1699'],
+  ] as const) fullBefore[name] = fullAfter[name] = digest;
+  const inputs: Record<string, string> = { ...control, ['node_modules/@rls-drizzle/tenancy-internal/' + compat020]: hash(source) };
+  // Computed property below avoids teaching either validator its expected table.
+  for (const [name, digest] of Object.entries(fullAfter)) inputs['node_modules/drizzle-orm/' + name] = digest;
+  const before = { files: beforeFiles, runtimeWitnesses: witnesses, full: fullBefore, control, controlUtf8 };
+  const after = { files: afterFiles, runtimeWitnesses: witnesses, full: fullAfter, control, controlUtf8 };
+  const base = fullReportFixture(), candidate = inspect(members020()), gate = base.report.gates.installedG5.find(g => g.laneId === 'nest-esm');
+  if (!gate) throw new Error('T020_FIXTURE_MISSING');
+  const recipeSha256 = '4e79ce32ccb5de4afe2de028276fb0b07a060848c98c3810fc35422be5a05649';
+  const stdout = JSON.stringify({ format: 1, recipeId: 'drizzle-rc5-eopt-v1', recipeSha256, helperSha256: hash(source),
+    packageIdentity: { name: 'drizzle-orm', ...upstream }, stateBefore: 'PRISTINE', stateAfter: 'PATCHED', action: 'applied',
+    files: recipe.files.map(({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 }) => ({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 })),
+    runtimeWitnesses: recipe.runtimeWitnesses, cleanupComplete: true }) + '\n';
+  const patch = { format: 1, runId: base.report.runId, invocationBindingSha256: base.report.invocationBindingSha256,
+    artifactSha256: candidate.artifact.sha256, scope: 'nest-esm', commandOrdinal: 1, helperUtf8: source, helperSha256: hash(source), recipeSha256,
+    stdout, stderr: '', nativeExit: 0, before, after };
+  const proof: InstalledEmissionProof = { scope: 'nest-esm', admission: 'CLEAN', checkerOrdinal: 2, emitterOrdinal: 3,
+    inputsBeforeSha256: hash(canonical(inputs)), inputsAfterSha256: hash(canonical(inputs)), graphSha256: hash('fixture-graph'), configSha256: hash('fixture-config'),
+    versions: { typescript: '7.0.2', drizzle: '1.0.0-rc.5', mysql2: '3.24.6' }, files: [], emitted: [],
+    typesPatch: { format: 1, commandOrdinal: 1, helperSha256: hash(source), recipeSha256, proofSha256: hash(canonical(patch)) },
+    retained: { pathLabel: 'retained/unit-only.json', sha256: hash('not an emission fixture'), bytes: 0 } };
+  const command: CommandEvidence = { ordinal: 1, id: 'TYPES_PATCH', laneId: 'nest-esm', caseId: null,
+    sanitizedArgv: ['node', '<owned>/drizzle-rc5-exact-optional-types.mjs', '--apply', '--project-root', '<owned>/nest-esm'], cwdLabel: 'nest-esm',
+    startedAt: observationData('2026-11-06T00:00:00.000Z'), endedAt: observationData('2026-11-06T00:00:01.000Z'), process: processData(53001), signalDelivery: fixtureNotApplicable,
+    sanitizedOutputSha256: observationData(hash(stdout + '\n')) };
+  return { patch, proof, inputs, report: { ...base.report, artifactIdentity: observationData(candidate), commands: [command] } };
+}
+test('020 retained proof: raw eight declarations/witnesses, recipe/helper/control and complete physical snapshot; reseals cannot bless mutations', () => {
+  const f = retainedPatch020();
+  admits(() => checkRetainedTypesPatch(f.patch, f.proof, f.report, f.inputs));
+  const mutations: ((patch: ReturnType<typeof retainedPatch020>['patch']) => void)[] = [
+    patch => { patch.after.files.pop(); }, patch => { patch.before.files.pop(); }, patch => { patch.after.runtimeWitnesses.pop(); },
+    patch => { if (patch.after.files[1]) patch.after.files[1].utf8 += ' '; },
+    patch => { if (patch.before.files[0]) patch.before.files[0].utf8 += ' '; },
+    patch => { patch.helperUtf8 += '\n// changed'; patch.helperSha256 = hash(patch.helperUtf8); },
+    patch => { patch.recipeSha256 = hash('wrong recipe'); },
+    patch => { patch.stdout = '{}\n'; }, patch => { patch.nativeExit = 1; }, patch => { patch.stderr = 'warning'; },
+    patch => { patch.after.full['untouched.map'] = hash('changed runtime/map'); },
+    patch => { delete patch.after.control['package-lock.json']; },
+    patch => { delete patch.after.controlUtf8['node_modules/drizzle-orm/package.json']; },
+    patch => { patch.after.controlUtf8['package-lock.json'] = '{}'; patch.after.control['package-lock.json'] = hash('{}'); },
+    patch => { patch.before.full['invented.js'] = hash('invented'); patch.after.full['invented.js'] = hash('invented'); },
+    patch => { patch.runId = '0'.repeat(32); }, patch => { patch.commandOrdinal = 9; },
+  ];
+  for (const mutate of mutations) {
+    const data = retainedPatch020(); mutate(data.patch);
+    const ref = data.proof.typesPatch; if (!ref) throw new Error('T020_FIXTURE_MISSING');
+    const resealed = { ...data.proof, typesPatch: { ...ref, proofSha256: hash(canonical(data.patch)) } };
+    rejects(() => checkRetainedTypesPatch(data.patch, resealed, data.report, data.inputs));
+  }
+  const { typesPatch: _patchRef, ...withoutPatch } = f.proof; void _patchRef;
+  rejects(() => checkRetainedTypesPatch(f.patch, withoutPatch, f.report, f.inputs));
+  for (const name of ['node_modules/drizzle-orm/pg-core/roles.d.cts', 'node_modules/@rls-drizzle/tenancy-internal/' + compat020, 'package-lock.json']) {
+    const inputs = { ...f.inputs }; delete inputs[name]; rejects(() => checkRetainedTypesPatch(f.patch, f.proof, f.report, inputs));
+  }
+  rejects(() => checkRetainedTypesPatch(f.patch, f.proof, { ...f.report, commands: [] }, f.inputs));
+  // Receipt-only and JSON "CLEAN" assertions cannot replace the physical raw proof.
+  rejects(() => checkRetainedTypesPatch({ admission: 'CLEAN', stateAfter: 'PATCHED' }, f.proof, f.report, f.inputs));
+});
+
+function helper022(): string {
+  return readFileSync(new URL(import.meta.url.endsWith('.ts') ? '../' + postgresJsTypesMember : '../../' + postgresJsTypesMember, import.meta.url), 'utf8');
+}
+function members022(source = helper022()): MemberData[] {
+  return [...members({ ...fixturePackage, files: ['dist', compat020, postgresJsTypesMember] }),
+    dataMember('package/' + compat020, helper020()), dataMember('package/' + postgresJsTypesMember, source)];
+}
+test('022 helpers: closed three-file policy, required0644 package-input/hash and independent exact recipe; historical zero/one retained', () => {
+  admits(() => inspect(members())); admits(() => inspect(members020()));
+  const content = members022(), expected = authority(content), candidate = admits(() => inspect(content, expected));
+  check(candidate.files.filter(file => file.path.startsWith('package/compat/')).length === 2);
+  const recipe = admits(() => inspectPostgresJsTypesRecipe(helper022()));
+  check(hash(canonical(recipe)) === postgresJsTypesRecipeSha256 && recipe.files.length === 2 && recipe.runtimeWitnesses.length === 8);
+  // The real JSON "from" key must not become a fifth import. Whitespace is
+  // not what distinguishes it: valid compact module clauses stay inspected.
+  admits(() => inspect(members022(helper022().replaceAll("from 'node:", "from'node:"))));
+  admits(() => inspectPostgresJsTypesRecipe(helper022().replace('"from":', '"from"  :')));
+  const member = expected.expectedMembers.find(entry => entry.path === 'package/' + postgresJsTypesMember);
+  if (!member) throw new Error('T022_FIXTURE_MISSING');
+  for (const change of [{ required: false }, { mode: 0o755 }, { sha256: hash('wrong helper') },
+    { origin: { kind: 'package-input', source: compat020 } }, { origin: { kind: 'workspace-auto-doc', source: postgresJsTypesMember } }]) {
+    rejects(() => { const altered = decodePackAuthority({ ...expected, expectedMembers: expected.expectedMembers.map(entry => entry === member ? { ...entry, ...change } : entry) }); inspect(content, altered); });
+  }
+  rejects(() => inspect(content.filter(entry => entry.path !== member.path), expected));
+  rejects(() => inspect(replaceMember(content, member.path, helper022() + '\n// altered bytes'), expected));
+  rejects(() => inspect(replaceMember(content, member.path, helper022(), 0o755)));
+  const missingSchema = helper022().replace('"format": 1,', '"format": 2,');
+  for (const source of [missingSchema,
+    helper022().replace('"format": 1,', '"format": 1, "extra": true,'),
+    helper022().replace('985821e23d012e672f22f7bebf3fef67a7dd7968ecc3d35d055fac12eb6a0cb1', '0'.repeat(64)),
+    helper022().replace("from 'node:fs'", "from 'node:os'"),
+    helper022() + "\nimport extra from'postgres';\n", helper022() + '\nimport extra from"postgres";\n',
+    helper022() + "\nimport extra from 'node:fs';\n",
+    helper022() + "\nimport 'postgres';\n", helper022() + "\nawait import('node:fs');\n",
+  ]) rejects(() => inspect(members022(source)));
+  const arbitrary = [...members({ ...fixturePackage, files: ['dist', compat020, postgresJsTypesMember, 'compat/arbitrary.mjs'] }),
+    dataMember('package/' + compat020, helper020()), dataMember(member.path, helper022()), dataMember('package/compat/arbitrary.mjs', 'export {};')];
+  rejects(() => authority(arbitrary));
+  const exported = members022().map(entry => entry.path !== 'package/package.json' ? entry
+    : dataMember(entry.path, JSON.stringify({ ...fixturePackage, files: ['dist', compat020, postgresJsTypesMember],
+      exports: { ...fixturePackage.exports, './compat': './compat/drizzle-rc5-postgres-js-types.mjs' } })));
+  rejects(() => inspect(exported));
+});
+test('PJ04 retained022: exact two-file transform, driver identity and order before020 cannot be self-approved', () => {
+  const candidate = inspect(members022()), base = fullReportFixture(), source = helper022();
+  const driver = { name: 'postgres', version: '4.1.0', resolved: 'https://registry.npmjs.org/postgres/-/postgres-4.1.0.tgz',
+    integrity: 'sha512-s+0WH67YAyLdBQUb6XczbziBhY+C9uiQsg9S8R5RHdZhk6sdyK6202E+T2tXpiInSEEjDLRSJ3OpYBe3PN6MsQ==' };
+  const lock = JSON.stringify({ packages: { 'node_modules/postgres': { version: driver.version, resolved: driver.resolved, integrity: driver.integrity } } });
+  const before: Record<string, string> = { 'package-lock.json': hash(lock), ['node_modules/@rls-drizzle/tenancy-internal/' + postgresJsTypesMember]: hash(source) };
+  for (const file of postgresJsTypesRecipe.files) before['node_modules/drizzle-orm/' + file.path] = file.beforeSha256;
+  for (const file of postgresJsTypesRecipe.runtimeWitnesses) before['node_modules/drizzle-orm/' + file.path] = file.sha256;
+  const after = { ...before };
+  for (const file of postgresJsTypesRecipe.files) after['node_modules/drizzle-orm/' + file.path] = file.afterSha256;
+  const receipt = { format: 1, recipeId: postgresJsTypesRecipe.id, recipeSha256: postgresJsTypesRecipeSha256, helperSha256: hash(source),
+    packageIdentity: { name: postgresJsTypesRecipe.packageName, version: postgresJsTypesRecipe.version, resolved: postgresJsTypesRecipe.resolved, integrity: postgresJsTypesRecipe.integrity },
+    driverPresence: 'EXACT', driverIdentity: driver, stateBefore: 'PRISTINE', stateAfter: 'PATCHED', action: 'applied',
+    files: postgresJsTypesRecipe.files.map(({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 }) => ({ path, beforeBytes, afterBytes, beforeSha256, afterSha256 })),
+    runtimeWitnesses: postgresJsTypesRecipe.runtimeWitnesses, cleanupComplete: true };
+  const value = { format: 1, lane: 'postgres-js-esm', artifactSha256: candidate.artifact.sha256, commandOrdinal: 1, helperSha256: hash(source),
+    recipeSha256: postgresJsTypesRecipeSha256, stdout: JSON.stringify(receipt) + '\n', before, after };
+  const from020 = { before: { full: Object.fromEntries(Object.entries(after).filter(([name]) => name.startsWith('node_modules/drizzle-orm/'))
+    .map(([name, digest]) => [name.slice('node_modules/drizzle-orm/'.length), digest])), controlUtf8: { 'package-lock.json': lock } } };
+  const gate = base.report.gates.installedG5.find(g => g.laneId === 'postgres-js-esm');
+  if (!gate || gate.typecheck.kind !== 'checked') throw new Error('PJ04_SYNTHETIC_GATE_REQUIRED');
+  const proof: InstalledEmissionProof = { scope: 'postgres-js-esm', admission: 'CLEAN', checkerOrdinal: 3, emitterOrdinal: 4,
+    inputsBeforeSha256: hash(canonical(after)), inputsAfterSha256: hash(canonical(after)), graphSha256: hash('synthetic024'), configSha256: hash('synthetic024'),
+    versions: { typescript: '7.0.2', drizzle: '1.0.0-rc.5', mysql2: '3.24.6' }, files: [], emitted: [],
+    typesPatch: { format: 1, commandOrdinal: 2, helperSha256: hash(helper020()), recipeSha256: hash('synthetic020'), proofSha256: hash('synthetic020') },
+    retained: { pathLabel: 'retained/unit024.json', sha256: hash('synthetic024'), bytes: 0 } };
+  const command: CommandEvidence = { ordinal: 1, id: 'TYPES_PATCH', laneId: 'postgres-js-esm', caseId: null,
+    sanitizedArgv: ['node', '<owned>/compat/drizzle-rc5-postgres-js-types.mjs', '--apply', '--project-root', '<owned>'], cwdLabel: 'postgres-js-esm',
+    startedAt: observationData('2026-11-06T00:00:00.000Z'), endedAt: observationData('2026-11-06T00:00:01.000Z'), process: processData(65001),
+    signalDelivery: fixtureNotApplicable, sanitizedOutputSha256: observationData(hash(value.stdout + '\n')) };
+  const report = { ...base.report, artifactIdentity: observationData(candidate), commands: [command] };
+  admits(() => checkRetainedPostgresJsPatch024(value, proof, report, after, from020));
+  // Rebind command output for framing/schema mutations: rejection must not be
+  // merely the stale command digest. Escaped JSON keys are legitimate syntax.
+  const withStdout = (stdout: string) => ({ ...report, commands: [{ ...command,
+    sanitizedOutputSha256: observationData(hash(stdout + '\n')) }] });
+  const escapedKey = value.stdout.replace('"format"', '"\\u0066ormat"');
+  admits(() => checkRetainedPostgresJsPatch024({ ...value, stdout: escapedKey }, proof, withStdout(escapedKey), after, from020));
+  const spaced = '{' + ' '.repeat(8192) + value.stdout.slice(1);
+  admits(() => checkRetainedPostgresJsPatch024({ ...value, stdout: spaced }, proof, withStdout(spaced), after, from020));
+  const body = value.stdout.slice(0, -1);
+  for (const stdout of [
+    '', '\n', body, value.stdout + '\n', body + '\r\n', '\n' + value.stdout,
+    'log\n' + value.stdout, value.stdout + 'log', value.stdout + '{}\n', ' ' + value.stdout, body + ' \n',
+    ...['\0', '\t', '\r', '\n', '\u001b', '\u007f', '\u0085', '\u009b'].map(control => body.slice(0, 1) + control + body.slice(1) + '\n'),
+    '{' + ' '.repeat(8 * 1024 * 1024) + '}\n', '{}\n',
+    ...[
+      { ...receipt, extra: true }, { ...receipt, driverIdentity: { ...driver, version: '4.0.0' } },
+      { ...receipt, driverIdentity: { ...driver, name: 'postgres\u001b[31m' } },
+      { ...receipt, recipeId: receipt.recipeId + '\n' }, { ...receipt, helperSha256: hash('forged helper') },
+      { ...receipt, recipeSha256: hash('forged recipe') }, { ...receipt, cleanupComplete: false },
+      { ...receipt, files: receipt.files.slice(1) }, { ...receipt, runtimeWitnesses: [] },
+    ].map(changed => JSON.stringify(changed) + '\n'),
+  ]) rejects(() => checkRetainedPostgresJsPatch024({ ...value, stdout }, proof, withStdout(stdout), after, from020));
+  rejects(() => checkRetainedPostgresJsPatch024({ ...value, extra: true }, proof, report, after, from020));
+  rejects(() => checkRetainedPostgresJsPatch024(value, proof, { ...report, commands: [{ ...command,
+    sanitizedOutputSha256: observationData(hash('forged output')) }] }, after, from020));
+  for (const altered of [
+    { ...value, before: { ...before, 'node_modules/drizzle-orm/postgres-js/session.d.ts': hash('not pristine') } },
+    { ...value, after: { ...after, 'node_modules/drizzle-orm/postgres-js/driver.js': hash('runtime mutation') } },
+    { ...value, stdout: JSON.stringify({ ...receipt, driverIdentity: { ...driver, version: '4.0.0' } }) + '\n' },
+    { ...value, commandOrdinal: 2 }, { ...value, recipeSha256: hash('wrong recipe') }, { ...value, artifactSha256: hash('other artifact') },
+  ]) rejects(() => checkRetainedPostgresJsPatch024(altered, proof, report, after, from020));
+  rejects(() => checkRetainedPostgresJsPatch024(value, proof, report, after, { before: { ...from020.before, full: {} } }));
+  rejects(() => checkRetainedPostgresJsPatch024(value, { ...proof, typesPatch: { ...proof.typesPatch!, commandOrdinal: 1 } }, report, after, from020));
+});
+test('022 installed reports reject missing cases, counters, closure entries, exports, local negatives and unrelated process claims', () => {
+  const { report, packAuthority } = fullReportFixture(); admits(() => assertInstalledReport(report, packAuthority));
+  const lane = report.lanes.find(entry => entry.id === 'core-only'); if (!lane) throw new Error('T022_FIXTURE_MISSING');
+  const runtime = lane.caseResults.find(result => result.caseId === 'C-CONTEXT-RUNTIME');
+  const types = lane.caseResults.find(result => result.caseId === 'C-CONTEXT-TYPES');
+  const closure = lane.caseResults.find(result => result.caseId === 'C-CONTEXT-CLOSURE');
+  const boundary = lane.caseResults.find(result => result.caseId === 'C-EXPORT-BOUNDARY');
+  if (!runtime || runtime.observations.kind !== 'observed' || !types || types.observations.kind !== 'observed'
+    || !closure || closure.observations.kind !== 'observed' || !boundary || boundary.observations.kind !== 'observed') throw new Error('T022_FIXTURE_MISSING');
+  for (const replacement of [
+    { ...runtime, observations: observationData({ ...runtime.observations.value, deniedWorkCalls: 1 }) },
+    { ...runtime, observations: observationData({ ...runtime.observations.value, scenarios: context022Scenarios.slice(1) }) },
+    { ...runtime, observations: observationData({ ...runtime.observations.value, exports: [...runtime.observations.value.exports, 'current'] }) },
+    { ...runtime, observations: observationData({ ...runtime.observations.value, process: processData(99999) }) },
+    { ...runtime, observations: observationData({ ...runtime.observations.value, physicalInventorySha256: hash('another installation') }) },
+    { ...types, observations: observationData({ ...types.observations.value, negatives: types.observations.value.negatives.slice(1) }) },
+    { ...types, observations: observationData({ ...types.observations.value, restoredSourceSha256: hash('not restored') }) },
+    { ...types, observations: observationData({ ...types.observations.value, negatives: types.observations.value.negatives.map(n => ({ ...n,
+      diagnostic: { ...n.diagnostic, location: { kind: 'file' as const, fileLabel: 'dependency/drizzle-orm/postgres-js/session.d.ts', line: n.statement, column: 1 } } })) }) },
+    { ...closure, observations: observationData({ ...closure.observations.value, entries: closure.observations.value.entries.slice(1) }) },
+    { ...boundary, observations: observationData({ ...boundary.observations.value, denied: boundary.observations.value.denied.slice(1) }) },
+  ]) {
+    rejects(() => assertInstalledReport({ ...report, lanes: report.lanes.map(entry => entry !== lane ? entry : { ...entry,
+      caseResults: entry.caseResults.map(result => result.caseId === replacement.caseId ? replacement : result) }) }, packAuthority));
+  }
+  for (const id of ['C-CONTEXT-RUNTIME', 'C-CONTEXT-TYPES', 'C-CONTEXT-CLOSURE', 'C-EXPORT-BOUNDARY']) rejects(() => assertInstalledReport({ ...report,
+    lanes: report.lanes.map(entry => entry !== lane ? entry : { ...entry, caseIds: entry.caseIds.filter(caseId => caseId !== id), caseResults: entry.caseResults.filter(result => result.caseId !== id) }) }, packAuthority));
+});
+test('022 negative ports restore finally and require one statement-local diagnostic, never a dependency failure', async () => {
+  const baseline: CompilerCheck = { kind: 'checked', source: { kind: 'command', ordinal: 1 }, process: processData(61001),
+    diagnostics: [], diagnosticsComplete: true, options: { strict: true, skipLibCheck: false, exactOptionalPropertyTypes: true,
+      noUncheckedIndexedAccess: true, noEmitOnError: true, module: 'NodeNext', moduleResolution: 'NodeNext' }, inputGraphSha256: hash('bounded fixture graph') };
+  const original = context022Negatives.map(([id]) => '// @ts-expect-error ' + id + '\nvoid 0;').join('\n');
+  for (const invalid of [false, true]) {
+    let current = original, calls = 0, restorations = 0;
+    const run = installedContextNegatives022({ read: () => current, write: source => { current = source; }, compile: async restored => {
+      calls++;
+      if (restored) { restorations++; check(current === original); return baseline; }
+      const index = context022Negatives.findIndex(([id]) => !current.includes('// @ts-expect-error ' + id));
+      const negative = context022Negatives[index]; if (!negative) throw new Error('T022_FIXTURE_MISSING');
+      const diagnostic: Diagnostic = { code: negative[1], location: { kind: 'file', fileLabel: invalid ? 'dependency/unrelated.d.ts' : 'consumer/src/main.ts', line: index * 2 + 2, column: 1 }, messageSha256: hash('bounded local diagnostic') };
+      return { ...baseline, process: processData(61001 + calls, 1), diagnostics: [diagnostic] };
+    } }, baseline, hash('physical fixture inventory'));
+    if (invalid) await assert.rejects(run); else check((await run).negatives.length === 10);
+    check(current === original && restorations === 1 && calls === (invalid ? 2 : 11));
+  }
 });
 
 // CLI readiness data/ports only; all framing and signal decisions use real helpers.

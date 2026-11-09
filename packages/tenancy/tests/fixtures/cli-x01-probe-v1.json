@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "tableIndex": 0,
+      "contextA": { "tenant": "synthetic-scope-A" },
+      "contextB": { "tenant": "synthetic-scope-B" },
+      "expectedA": [["synthetic-scope-A"], ["synthetic-scope-A"]],
+      "expectedB": [["synthetic-scope-B"], ["synthetic-scope-B"]]
+    }
+  ]
+}

@@ -17,6 +17,8 @@
     "build": "npm run build --workspace=packages/tenancy",
     "test:rls-fixtures": "npm run test:rls-fixtures --workspace=packages/tenancy",
     "test:sql": "npm run test:sql --workspace=packages/tenancy",
+    "test:postgres-js-feasibility": "npm run test:postgres-js-feasibility --workspace=packages/tenancy",
+    "test:postgres-js-adapter": "npm run test:postgres-js-adapter --workspace=packages/tenancy",
     "test:http": "npm run test:http --workspace=packages/tenancy",
     "test:doctor": "npm run test:doctor --workspace=packages/tenancy",
     "test:consumer": "npm run test:consumer --workspace=packages/tenancy",

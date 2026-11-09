@@ -1,5 +1,66 @@
 # Segurança — fronteiras e evidências
 
+## Candidato024 — premissas, não garantias executadas
+
+O adapter postgres.js autorado exige Sql novo exclusivo consumer-owned. Sem root
+queries/listen/reserve/end paralelos, callbacks de driver que façam SQL, mutação
+de opções/codecs ou uso do mesmo Sql por múltiplas cópias do pacote. WeakMap/Pick
+não são sandbox. Auth externa precede gate; GUCs transacionais e ACK RowList são
+verificados antes do work. Falha mantém quarentena até callback/native drain e
+close/stats0; falha de cleanup é terminal, sem retry ou end implícito.
+
+Queries/builders já retidos não são revogados. Callback/close que nunca settle não
+têm drain finito prometido. O transporte TCP de fault é owned/opaco, não interpreta
+frames nem mede ACK individual. `lostAck: NOT_MEASURED` e
+`individualLifecycleAcks: NOT_EXPOSED` permanecem limites; timeout/cancel não
+prometem rollback universal nem resultado de COMMIT incerto. O corpus novo ainda
+não foi executado nesta autoria. [Matriz/limites024](implementation/024-postgres-js-adapter-delivery.md).
+
+## Core022 — recorte aprovado e limites preservados
+
+Runtime `/context` não executa nem protege SQL/filas/cache por si. Authorizer
+continua externo; snapshots não autenticam, não cancelam trabalho desanexado e não
+revogam handles já retidos. A mesma instância recusa reentry e nova entrada em
+ancestry fechada, não IO já iniciado.
+
+Recurso→DB usa contextos independentes e reautoriza no DB; igualdade canônica deve
+preceder a **query protegida**. BEGIN/preflight/LOCAL podem ocorrer antes do
+callback. Mismatch provoca erro/rollback, não deve ser capturado para continuar a
+query. Comparação não aceita metadata como access nem elimina revogação/TOCTOU
+após a nova autorização. Perfis distintos e omissão versus array vazio diferem.
+Não exportar principal/candidates/SQL/params/DSN/chaves de recurso em observação
+padrão; hooks de integridade internos não são observação best-effort.
+
+[QA R6](qa/022-shared-core-review-r6.md): composto local experimental aprovado,
+com recurso→SQL instalado em consumidor/exemplo e negações antes da query; SQL nas
+duas imagens e HTTP R5 retidos por impacto. Cleanup owned confirmado. Isso não é
+garantia decorrente apenas de tipos/autoria, nem cobertura universal. ACK
+transacional individual opaco/lost-ACK não medido; native0 do corpus SQL mantém
+`complete:false` e `fullG4Approved:false`. Provas nativas históricas retidas têm
+cadeia/alcance próprio. [Provas022 e freeze](implementation/022-shared-core-delivery.md).
+
+## Adendo X01 — aceite do recorte local experimental
+
+[QA R8](qa/019-cli-expansion-x01-review-r8.md) aprovou os32 casos X01
+por instalação do mesmo tgz, complementando doctor162/162 e PG X0153/53 da R4.
+Init/check não conectam/aplicam SQL; check regenera ambos os artefatos contra
+intenção externa. Probes leem somente após guards de role/policies/deps/tipos/heap/
+índices, com READ ONLY/LOCAL, oracle de conteúdo e missing-before/after; não seedam.
+Índices são advisory e batch não descobre targets. Cleanup real passou, inclusive
+deadline/cancel após autenticação, sem afirmar cancelamento de SQL já executando.
+
+Fault missing-after e fault de root rollback foram aplicados ao bin instalado
+nos dois modos, com witnesses reais e cleanup físico completo. O primeiro injeta
+uma resposta no proxy privado: **não é policy DB vazando fisicamente**. No segundo,
+global3/CLEANUP_FAILED preserva probe3, doctor interrompido5 e target não iniciado;
+erro de rollback reportado não significa falha de remoção de recursos do harness.
+Não houve dispensa de isolamento/cleanup ou certificação universal. READ ONLY não é sandbox,
+planos não autenticam principals e locks não congelam alterações administrativas.
+Limites FS confiável/sem writer concorrente, oracle stale e TEXT grande continuam
+explícitos. [Uso/pendências](implementation/019-cli-expansion-delivery.md).
+
+## Baseline anterior001–017
+
 Estado em 06/11/2026: executor011 e integração012 aceitos nos seus recortes;
 [QA final014](qa/014-cli-final-validation.md) validou o candidato local experimental
 instalado, PostgreSQL real/role efetiva, HTTP/CLI e exemplo no mesmo tgz. Esta

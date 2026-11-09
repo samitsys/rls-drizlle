@@ -1,11 +1,81 @@
 # RLS Drizzle
 
+[Índice e identidades das stories](docs/stories/README.md): CLI X01 é agora021;
+019 fica reservado ao Observe da frente principal. Evidências antigas mantêm os IDs originais.
+
 Biblioteca nova para contexto RLS tipado e multitenancy NestJS + Drizzle + PostgreSQL. O
 `nestjs-tenancy` é somente referência funcional, não código-base ou dependência.
 
 ## Estado atual
 
+### X02-04 / Story024 — autoria postgres.js, aguardando QA
+
+O candidato em autoria adiciona `/postgres-js` (duas factories e erro local),
+`postgres@4.1.0` como peer opcional e pg/@typespg opcionais nos mesmos pins.
+Sql novo, exclusivo e consumer-owned é obrigatório; uma root fail-fast, sem fila.
+`shutdown()` não chama `end()`; o consumidor encerra o Sql separadamente.
+[Entrega024](docs/implementation/024-postgres-js-adapter-delivery.md) registra
+corpus source/instalado, distribuição e limites. **Sem gates ou runtime executados
+por esta autoria; não é suporte, PASS ou conclusão da story.** Lost-ACK permanece
+`NOT_MEASURED`; integração Nest postgres.js pertence a outra story.
+
+### X02-01 / Story023 — prepared pg direto
+
+[Story023](docs/stories/023-pg-prepared-statements.md) Done no recorte source-only
+local experimental: [QA independente](docs/qa/023-pg-prepared-statements-review.md)
+aprovou24 casos (oito × text/uuid/override) e tipos, com cinco gates native0 e
+2187/2187 unidades. Inclui A/B/A, placeholders, auth, rollback/reuse, reconnect,
+DISCARD PLANS e DEALLOCATE. Não promete retry/LRU transparente, PgBouncer,
+postgres.js ou composição instalada. A sentinela instalada pertinente integra o
+candidato024 ainda sem execução; composição ampliada permanece ALL-01.
+
 Pacote privado `@rls-drizzle/tenancy-internal`, em `packages/tenancy/`.
+
+### Core comum022 — concluído e congelado no recorte B0–B5
+
+[Story022](docs/stories/022-shared-core-foundation.md) **Done**: `/context` autorizado
+não SQL, igualdade recurso→DB, seam Nest privado e cinco subpaths explícitos.
+Probe postgres.js4.1.0/DrizzleRC.5 passou focalmente com o patch mínimo de duas
+declarations autorizado, além do patch020. ESM/CJS native0 de tipos e PostgreSQL
+real nos dois modos de prepare; isso **não** entrega adapter postgres.js nem
+certifica suporte geral. [Provas e limites](docs/implementation/022-shared-core-delivery.md).
+[QA R6 independente](docs/qa/022-shared-core-review-r6.md): gates comuns native0,
+29/29 tooling,2187/2187 units e156/156 instalados (consumer81 +example75) pelo mesmo
+tgz físico novo. SQL/HTTP R5 retidos com análise de impacto, não reexecutados na R6.
+[Freeze e artefato](docs/implementation/evidence/022-core-closure.json):21 arquivos
+do core, sem alteração do executor `pg`; reabertura exige finding e validação.
+É aceite **local experimental**, não X02 completo, suporte geral ou publicação.
+Resultados020/021 abaixo permanecem históricos próprios.
+
+### Correção dos quatro TS2420 — concluída com patch explícito
+
+[Story020](docs/stories/020-drizzle-rc5-types-patch.md) e
+[ADR0013](docs/decisions/0013-drizzle-rc5-exact-optional-types-patch.md): patch de
+typings RC.5 explicitamente autorizado, sem alterar JavaScript/runtime ou relaxar
+TypeScript. [QA R2](docs/qa/020-drizzle-rc5-types-patch-review-r2.md): **typecheck e
+build native0/CLEAN**,21/21 tooling,1049/1049 units e152/152 casos instalados,
+incluindo64 X01/quatro faults. Negativos16+23+11 e flags rigorosas preservados.
+Story020 Done no recorte local PATCHED/CLEAN. A receita está no novo candidato e
+exige opt-in após cada install/ci que reinstale Drizzle; upstream sem patch continua
+distinto. [Aplicação e artefato atual](docs/implementation/020-types-patch-delivery.md).
+As evidências R8 abaixo permanecem históricas, com seus quatro diagnósticos admitidos.
+
+### Expansão CLI X01/story021 — validada no recorte local experimental
+
+`init`, `check`, `probe`, `indexes` e `batch` foram implementados no mesmo bin.
+[Uso, artefato e limites](docs/implementation/019-cli-expansion-delivery.md).
+[QA R8](docs/qa/019-cli-expansion-x01-review-r8.md): **1047/1047 units**; doctor162/162
+e PG X0153/53 da R4 reutilizados; **152/152 casos instalados PASS**, incluindo
+**64/64 X01** e os dois faults em cada instalação do mesmo tgz. Consumidor e
+exemplo finalizaram com **native0** e validação independente de emissões concluída.
+Story021 (antiga019/CLI) concluída no recorte aprovado. Sem TSC strict PASS nessa
+rodada histórica, suporte geral ou release; o patch020 tem sua prova própria acima.
+Faults de protocolo não são prova de vazamento físico de policy.
+Init/check são offline, nunca aplicam SQL; probes são opt-in/read-only e índices
+somente advisory. Configs/deps/pins e runtime root/Drizzle/Nest não mudaram.
+
+### Baseline001–017 — resultados anteriores preservados
+
 **Candidato local experimental validado em 06/11/2026**, incluindo executor
 PostgreSQL/Drizzle, integração NestJS, contexto tipado e CLI instalado.
 [QA independente](docs/qa/014-cli-final-validation.md): **988/988 testes**,
@@ -13,7 +83,7 @@ lint/build0 e **88/88 casos instalados** no consumidor e exemplo pelo mesmo tgz.
 Não é TSC/G5 strict PASS, suporte geral ou release publicada. Nome/licença de
 publicação e revisão jurídica continuam pendentes.
 
-**Evolução015–017 preservada e exercitada no pacote instalado, sem commit.**
+**Evolução015–017 preservada e exercitada no pacote instalado.**
 `defineRlsContext`, `createContextDatabase`, `TenancyModule.forContext/forContextAsync`
 e `CONTEXT_DATABASE` fazem parte do candidato. I-CONTEXT executou17 cenários e9
 HTTP em cada lane; isso não significa cobertura universal dos modos de falha.
@@ -39,9 +109,10 @@ Snapshots anteriores, sem reclassificação: [QA14](docs/qa/017-context-consumer
 | Superfície | Implementação | Evidência aceita no repositório |
 | --- | --- | --- |
 | Root | Contratos de autorização e `TenancyError`; sem DB ou bypass | Fundação e gates integrados |
+| `/context` | `createContextRuntime`, `createTenantRuntime`, `assertContextScopeEqual`; autorização não SQL explícita | [QA022 R6](docs/qa/022-shared-core-review-r6.md): core instalado,10 negativos e composição recurso→SQL |
 | `/drizzle` | `createTenantDatabase`, transação explícita e savepoints próprios | [011](docs/stories/011-tenant-sql-executor.md): SQL21, handoff, falhas nativas e sinais |
 | `/nest` | `TenancyModule`, `TENANT_DATABASE`, configuração síncrona/assíncrona | [012](docs/stories/012-nest-http-integration.md): DI29 e HTTP26 |
-| `/cli` e bin privado `tenancy-internal` | Help, `inventory` e `doctor` read-only | [QA instalado014](docs/qa/014-cli-final-validation.md):12 casos por lane, incluindo SIGINT tratado/native5 |
+| `/cli` e bin privado `tenancy-internal` | Legado `inventory`/`doctor`; X01 `init`/`check`/`probe`/`indexes`/`batch` | [QA X01 R8](docs/qa/019-cli-expansion-x01-review-r8.md):32 X01+12 legados PASS por instalação, incluindo faults e término normal0; recorte experimental |
 
 O tgz validado tem SHA256
 `08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2`:

@@ -1,5 +1,14 @@
 # Disposição e sequenciamento — perspectiva PO da Etapa 2
 
+**Atualização X01/story021 (antes019) — reconciliação07/11/2026:** o usuário autorizou a expansão da CLI no mesmo
+pacote/bin. Implementada e concluída com [QA PASS local experimental](../qa/019-cli-expansion-x01-review-r8.md):
+32 casos X01 PASS por instalação, incluindo dois faults de protocolo e cleanup
+físico; sem suporte geral ou autorização de publicação. [Entrega e limites](../implementation/019-cli-expansion-delivery.md).
+A classificação futura de X01 no corpo é baseline histórica; X02–X07 não foram
+autorizadas por essa implementação.
+[Identidades canônicas e alias históricos](../stories/README.md); numeração reconciliada
+não significa que as frentes já foram integradas.
+
 ## Política vigente — ponte das stories 007/008
 
 O [ADR 0004](../decisions/0004-drizzle-rc5-target.md) e a
@@ -114,6 +123,11 @@ Proposta de tooling inicial: inventário físico explícito e comando de auditor
 **Aceite:** CLI mínima inicial tem argv estrito/help/exit/output e nenhum efeito em erro de uso. Ao promover geração: plano coerente, zero DB/zero writes em dry-run, falha/recusa parcial não anuncia sucesso, quoting/limite de nome/collision verificados. Check só afirma seu subset e nunca “safe to apply”; não infere shared do mesmo SQL. Parser legado excluído com alternativa rastreada, não declarado adaptado. Riscos S04/S06/S10/S14. Origem: P3-01…15/17/20/22…37, P6-05, P3-M-P3-01…07/14.
 
 ### F09 — Transportes e recursos distribuídos (`AC-F09`)
+
+Planejamento complementar de07/11/2026: [X03–X05](x03-x05-conditional-roadmap.md),
+com [X03](x03-transports-proposal.md), [X04](x04-resources-proposal.md) e
+[X05](x05-observability-proposal.md). São propostas, **sem autorização de
+implementação**; não alteram as disposições históricas deste documento.
 
 HTTP S2S/Bull/BullMQ/Kafka/gRPC permanecem propostas opcionais por demanda. Execução programática fora de HTTP no núcleo **não significa suporte de worker/cron/framework**. GraphQL/WS/Rabbit/managed proxies e similares não recebem suporte por skip de guard ou shape estrutural. Mecanismo genérico de retry/exactly-once/idempotência de negócio não é requisito da biblioteca inicial.
 

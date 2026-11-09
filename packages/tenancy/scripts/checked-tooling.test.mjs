@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { packageRoot, installation, allowedDiagnostics, classify, digest, execute,
-  parseCompiler, snapshot, declaredHashes, sha256 } from './type-diagnostics.mjs';
+  parseCompiler, snapshot, declaredHashes, sha256, assertGraph } from './type-diagnostics.mjs';
 import { lease, leaseAsync, fixedPaths, verifyArtifacts, inventory, finalizeBuildBin, verifyBuildBin, verifyReceipt } from './compile-checked.mjs';
 import { captureBuildArtifact } from './run-consumer.mjs';
 
@@ -18,13 +18,19 @@ export function fixture() {
   fs.mkdirSync(path.join(pkg, 'tests'));
   const root = path.resolve(packageRoot, '../..');
   for (const name of ['package.json', 'package-lock.json', 'tsconfig.base.json', '.npmrc', '.nvmrc']) fs.copyFileSync(path.join(root, name), path.join(directory, name));
-  fs.symlinkSync(fs.realpathSync(path.join(root, 'node_modules')), path.join(directory, 'node_modules'), 'dir');
+  fs.mkdirSync(path.join(directory, 'node_modules'));
+  for (const name of fs.readdirSync(path.join(root, 'node_modules'))) {
+    if (name === 'drizzle-orm' || name === 'postgres') fs.cpSync(path.join(root, 'node_modules', name), path.join(directory, 'node_modules', name), { recursive: true });
+    else fs.symlinkSync(path.join(root, 'node_modules', name), path.join(directory, 'node_modules', name));
+  } // Patch targets and the exact driver must be physical owned copies, never links or patched here.
   for (const file of ['index.ts', 'contracts.ts', 'errors.ts']) fs.copyFileSync(path.join(packageRoot, 'src', file), path.join(pkg, 'src', file));
   fs.cpSync(path.join(packageRoot, 'src/context'), path.join(pkg, 'src/context'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'src/drizzle'), path.join(pkg, 'src/drizzle'), { recursive: true });
+  fs.cpSync(path.join(packageRoot, 'src/postgres-js'), path.join(pkg, 'src/postgres-js'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'src/nest'), path.join(pkg, 'src/nest'), { recursive: true });
   if (Object.hasOwn(JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).exports, './cli')) fs.cpSync(path.join(packageRoot, 'src/cli'), path.join(pkg, 'src/cli'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'scripts'), path.join(pkg, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(packageRoot, 'compat'), path.join(pkg, 'compat'), { recursive: true });
   for (const file of ['package.json', 'tsconfig.json', 'tsconfig.test.json', 'tsconfig.build.json', 'tsconfig.types.json']) fs.copyFileSync(path.join(packageRoot, file), path.join(pkg, file));
   fs.copyFileSync(path.join(packageRoot, 'tests/executor-contract.types.ts'), path.join(pkg, 'tests/executor-contract.types.ts'));
   return { directory, pkg,
@@ -102,6 +108,52 @@ test('identity: exact snapshot hashes, lock integrity, graph and config inputs a
     assert.throws(() => installation(f.pkg), /integrity/);
   } finally { f.dispose(); }
 });
+test('022 identity: CLEAN graph binds the separate helper, both declarations, witnesses and driver requirement', () => {
+  const identity = installation(), inputs = snapshot(packageRoot, identity);
+  const result = { graph: [path.join(packageRoot, 'src/index.ts')], admission: 'CLEAN' };
+  assertGraph(result, inputs, identity);
+  assert.equal(identity.postgresJsPatch.driverPresence, 'EXACT');
+  assert.equal(identity.postgresJsPatch.stateAfter, 'PATCHED');
+  assert.equal(identity.postgresJsRequirement, 'REQUIRED');
+  const paths = ['compat/drizzle-rc5-postgres-js-types.mjs'].map(name => path.join(packageRoot, name))
+    .concat(identity.postgresJsPatch.files.map(file => path.join(identity.drizzleRoot, file.path)),
+      identity.postgresJsPatch.runtimeWitnesses.map(file => path.join(identity.drizzleRoot, file.path)));
+  for (const name of paths) assert.throws(() => assertGraph(result, { ...inputs, [name]: '0'.repeat(64) }, identity), /022/);
+  for (const change of [
+    { postgresJsPatch: undefined }, { postgresJsRequirement: 'NOT_REQUIRED' },
+    { postgresJsPatch: { ...identity.postgresJsPatch, stateAfter: 'PRISTINE' } },
+    { postgresJsPatch: { ...identity.postgresJsPatch, files: [] } },
+    { postgresJsPatch: { ...identity.postgresJsPatch, runtimeWitnesses: [] } },
+  ]) assert.throws(() => assertGraph(result, inputs, { ...identity, ...change }), /022/);
+  const ts2344 = synthetic(identity, [['postgres-js/session.d.ts', 34, 30, 'TS2344', "Type 'TransactionSql' does not satisfy the constraint 'Sql'."]]);
+  assert.equal(classify(ts2344, identity).admission, 'BLOCKED');
+});
+test('022 identity: pristine is blocked with the exact physical driver, but ABSENT records NOT_REQUIRED without claiming PATCHED', () => {
+  const f = fixture();
+  try {
+    const orm = path.join(f.directory, 'node_modules/drizzle-orm');
+    for (const [name, expected] of [
+      ['postgres-js/session.d.ts', 'a6d59ed5446d25f2e71ad7c8be0210e44bb2f55be115415ee39ffabce99fad1b'],
+      ['postgres-js/session.d.cts', '33a572309cc708439ac3544ac424c2331545feec53a6d3096079b325bf10989f'],
+    ]) {
+      const file = path.join(orm, name), source = fs.readFileSync(file, 'utf8');
+      const pristine = source.replace('TSQL extends Sql | TransactionSql,', 'TSQL extends Sql,');
+      assert.equal(sha256(pristine), expected); fs.writeFileSync(file, pristine);
+    }
+    assert.throws(() => installation(f.pkg), /ADR0014 PATCHED/);
+    // Only the owned physical copy is removed, never a shared node_modules link.
+    const driver = path.join(f.directory, 'node_modules/postgres');
+    assert.equal(fs.lstatSync(driver).isSymbolicLink(), false); fs.rmSync(driver, { recursive: true });
+    assert.equal(fs.existsSync(driver), false);
+    const file = path.join(f.directory, 'package-lock.json'), lock = JSON.parse(fs.readFileSync(file, 'utf8'));
+    delete lock.packages['node_modules/postgres']; fs.writeFileSync(file, JSON.stringify(lock));
+    const identity = installation(f.pkg);
+    assert.equal(identity.postgresJsPatch.driverPresence, 'ABSENT');
+    assert.equal(identity.postgresJsPatch.stateAfter, 'PRISTINE');
+    assert.equal(identity.postgresJsRequirement, 'NOT_REQUIRED');
+    assertGraph({ graph: [path.join(f.pkg, 'src/index.ts')], admission: 'CLEAN' }, snapshot(f.pkg, identity), identity);
+  } finally { f.dispose(); }
+});
 test('lease/path: reject concurrent preparation, arbitrary target, parents and dangling symlinks', () => {
   const f = fixture();
   try {
@@ -141,15 +193,11 @@ test('config and identity regression: relaxed flags, omitted fixtures, duplicate
     assert.throws(() => installation(f.pkg), /Ambiguous/);
     fs.writeFileSync(lockFile, lockSource);
     const nodeModules = path.join(f.directory, 'node_modules');
-    const installed = fs.realpathSync(nodeModules);
-    fs.unlinkSync(nodeModules); fs.mkdirSync(nodeModules);
-    for (const name of ['typescript', '@typescript', 'mysql2']) fs.symlinkSync(path.join(installed, name), path.join(nodeModules, name), 'dir');
-    fs.cpSync(path.join(installed, 'drizzle-orm'), path.join(nodeModules, 'drizzle-orm'), { recursive: true });
     fs.appendFileSync(path.join(nodeModules, 'drizzle-orm/pg-core/roles.d.ts'), '\n// controlled tamper in disposable copy');
     // A fresh process avoids Node's legitimate require-resolution cache after
     // replacing the disposable node_modules symlink; no shared dependency edits.
     const changed = f.run('type-diagnostics.mjs', ['--native']);
-    assert.notEqual(changed.status, 0); assert.match(changed.stderr, /Changed upstream declaration/);
+    assert.notEqual(changed.status, 0); assert.match(changed.stderr, /Unknown\/partial Drizzle patch state/);
   } finally { f.dispose(); }
 });
 test('artifact inventory: missing, extra, escaping or symlink outputs never admit', () => {
@@ -180,20 +228,22 @@ test('cleanup regression: uncertain lease residue fails closed without deleting 
     assert.equal(fs.existsSync(path.join(f.pkg, '.checked-test-receipt.json')), false);
   } finally { f.dispose(); }
 });
-test('pipeline: real strict checker1/emitter2, contraproofs and current receipt runtime', () => {
+test('pipeline: real strict CLEAN checker0/emitter0, contraproofs and current receipt runtime', () => {
   const f = fixture();
   try {
     fs.writeFileSync(path.join(f.pkg, 'tests/current.test.ts'), "import {test} from 'node:test'; test('owned-runtime-marker', () => {});\n");
     const checked = f.run('type-diagnostics.mjs', ['--native']);
-    assert.equal(checked.status, 1, checked.stdout + checked.stderr);
-    assert.match(checked.stdout, /accepted=4; unexpected=0/);
+    assert.equal(checked.status, 0, checked.stdout + checked.stderr);
+    assert.match(checked.stdout, /accepted=0; unexpected=0/);
     const prepared = f.run('compile-checked.mjs', ['test']);
     assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
     const receipt = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-test-receipt.json')));
-    assert.equal(receipt.compilerExitCode, 1); assert.equal(receipt.emitterExitCode, 2);
+    assert.equal(receipt.compilerExitCode, 0); assert.equal(receipt.emitterExitCode, 0);
     const evidence = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-test-last.json')));
     assert.deepEqual(evidence.negatives.attempts.map(x => x.local.length), [16, 16]);
-    assert.equal(evidence.admission, 'WAIVER_APPLIED');
+    assert.equal(evidence.admission, 'CLEAN');
+    assert.equal(receipt.patch.stateAfter, 'PATCHED');
+    assert.equal(evidence.emitted.effective.compilerOptions.noEmitOnError, true);
     assert.equal(fs.existsSync(path.join(f.pkg, '.test-dist/tests/executor-contract.types.js')), false);
     const runtime = f.run('run-tests.mjs');
     assert.equal(runtime.status, 0, runtime.stdout + runtime.stderr);
@@ -252,7 +302,7 @@ test('output regression: stale suites, zero runtime tests, deleted build files a
     assert.equal(buildConfig.compilerOptions.declaration, true);
     success(f.run('compile-checked.mjs', ['build']));
     const buildReceipt = verifyReceipt(f.pkg, 'build');
-    assert.equal(buildReceipt.compilerExitCode, 1); assert.equal(buildReceipt.emitterExitCode, 2);
+    assert.equal(buildReceipt.compilerExitCode, 0); assert.equal(buildReceipt.emitterExitCode, 0);
     const buildEvidence = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-build-last.json'), 'utf8'));
     assert.deepEqual(buildEvidence.negatives.attempts.map(attempt => attempt.local.length), [16, 16]);
     assert.equal(Object.keys(buildReceipt.files).some(name => name.endsWith('.map')), false);
@@ -457,6 +507,15 @@ test('bin finalization: real BUILD promotes0755, preserves bytes/other modes and
         ...['../outside.js', './dist/cli/../main.js', '/dist/cli/main.js', './dist/other.js'].map(value => ({ ...manifest, bin: { 'tenancy-internal': value } })),
         { ...manifest, bin: { ...manifest.bin, extra: './dist/index.js' } },
         { ...manifest, exports: { ...manifest.exports, './cli': { types: './dist/cli/index.d.ts', import: './dist/index.js' } } },
+        { ...manifest, exports: Object.fromEntries(Object.entries(manifest.exports).filter(([key]) => key !== './context')) },
+        { ...manifest, exports: { ...manifest.exports, './context': { types: './dist/context/index.d.ts', import: './dist/index.js' } } },
+        { ...manifest, exports: { ...manifest.exports, './context': { types: './dist/index.d.ts', import: './dist/context/index.js' } } },
+        { ...manifest, exports: { ...manifest.exports, './unknown': { types: './dist/index.d.ts', import: './dist/index.js' } } },
+        { ...manifest, exports: { ...manifest.exports, './*': './dist/*.js' } },
+        { ...manifest, exports: Object.fromEntries(Object.entries(manifest.exports).filter(([key]) => key !== './postgres-js')) },
+        { ...manifest, exports: { ...manifest.exports, './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/index.js' } } },
+        { ...manifest, exports: { ...manifest.exports, './postgres-js': { types: './dist/index.d.ts', import: './dist/postgres-js/index.js' } } },
+        { ...manifest, exports: { ...manifest.exports, './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/postgres-js/index.js', require: './dist/postgres-js/index.js' } } },
       ];
       for (const value of invalidMetadata) {
         const changed = JSON.stringify(value); fs.writeFileSync(manifestPath, changed);

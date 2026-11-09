@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true },
+  "files": ["tests/postgres-js-feasibility.types.cts"]
+}
