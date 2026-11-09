@@ -2,7 +2,33 @@
 
 ## Status, objetivo e autoridade
 
-**Draft. PO GO_CONDITIONAL documental; runtime BLOCKED por preflight de imagem.**
+**Ready. Readiness de proveniência/entrypoint/UID-GID fechada; runtime ainda BLOCKED
+por preflight/falhas/cleanup a implementar.**
+
+Draft → Ready — coordenador, 09/11/2026: ownership024 liberado (story024/X02-04
+Done, QA R15 PASS pleno, mergeada em main `3fb2883`). Os quatro sub-itens de
+readiness exigidos por ADR0016/esta story antes de código foram fechados com
+evidência de fonte, registrados em
+[`docs/planning/pgbouncer-source-selection.json`](../planning/pgbouncer-source-selection.json):
+(1) proveniência da imagem por correlação de commit
+(`f0b69975ff`, "Bump pgbouncer to v1.26.1", não existe tag git correspondente —
+lacuna real do processo de release upstream, aceita explicitamente pelo usuário
+em 09/11/2026, não é atestação assinada/SBOM); (2) comportamento do
+`entrypoint.sh` (não gera config se `pgbouncer.ini` já existir, não toca
+UID/GID); (3) UID/GID do usuário `postgres` dentro da imagem = **70/70**,
+rastreado até `postgresql-common.pre-install` do Alpine 3.24 (não suposição);
+(4) implicação de permissões para os arquivos de credenciais montados (0600/0700
+owned por 70:70).
+
+**Isto NÃO é GO para runtime.** Dos quatro pré-requisitos do GO_CONDITIONAL em
+ADR0016, dois permanecem abertos: implementação real de preflight/falhas/cleanup
+(código, ainda não escrito) e aprovação formal da etapa após essa implementação.
+Ready libera o Dev para escrever **somente** os arquivos da allowlist fechada
+abaixo, dentro dos limites desta story; não libera execução de runtime/pull/SQL/
+Docker sem o preflight codificado e sem nova aprovação explícita do coordenador/
+usuário para a etapa de execução real.
+
+**Draft (histórico) — PO GO_CONDITIONAL documental; runtime BLOCKED por preflight de imagem.**
 ID025 reconferido livre. Nenhum AC de produto concluído, suporte ou aprovação QA.
 Como mantenedor, quero provar isolamento pg/Drizzle pelo PgBouncer **session** em
 configuração nominal finita, distinguindo cleanup LOCAL e reset no release do
@@ -212,14 +238,17 @@ source PASS não prova instalação, Nest/pooler ou postgres.js automaticamente.
 
 ## Checklist e parada
 
-- [ ] Coordenador vincular aceite/desenho/hash, liberar ownership024 e Ready.
-- [ ] Fechar preflight de proveniência/entrypoint/permissões/identidades reais.
+- [x] Coordenador vincular aceite/desenho/hash, liberar ownership024 e Ready.
+- [x] Fechar preflight de proveniência/entrypoint/permissões/identidades reais.
 - [ ] Implementar somente allowlist; confirmar catálogo/contraprovas e freeze.
 - [ ] QA independente validar ACs/config/role/oracle/cleanup, sem waiver segurança.
 - [ ] Coordenador consolidar limites e fechamento, sem aprovação do autor.
 
-**PO GO_CONDITIONAL documental**, runtime BLOCKED pelas lacunas declaradas; não
-aprovado por imagem/tag/docs ou23. Implementação de bootstrap não pode inventar
+**PO GO_CONDITIONAL documental mantido para RUNTIME** (execução real contra
+Docker/PgBouncer continua exigindo preflight/falhas/cleanup codificados e nova
+aprovação explícita), mas **Ready liberada** para autoria test-only dentro da
+allowlist fechada — não aprovado por imagem/tag/docs ou23 isoladamente, pela
+correlação registrada acima. Implementação de bootstrap não pode inventar
 pré-condição operacional. Nenhum gap de path novo identificado nesta leitura;
 necessidade futura reabre o ponto específico antes de editar.
 

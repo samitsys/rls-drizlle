@@ -14,6 +14,8 @@ próprios; não comprovam a composição dos artefatos.
 |022 | Preparação comum B0–B5 | [Story022](022-shared-core-foundation.md), worktree `x02` | Done local experimental, QA R6 PASS;21 fontes do core congeladas |
 |023 | Prepared pg direto / X02-01 | [Story023](023-pg-prepared-statements.md), worktree `x02` | Done source-only local experimental; QA R1 PASS24/24+tipos; composição instalada é ALL-01 |
 |024 | Adapter postgres.js dedicado exclusivo / X02-04 | [Story024](024-postgres-js-adapter.md), worktree `x02` | Done; QA R15 PASS pleno após 16 rodadas (R1–R15), `deliveryApproved: true`. AC10/lost-ACK individual no limite de design já aceito, sem regressão. [closure-key: 024:digest:889841964c2773ea02647bb91a81b2b5d4ce365afca5ef8d54a30124be6e2d6c] |
+|025 | PgBouncer session / X02-02 | [Story025](025-pgbouncer-session.md), worktree `x02` | Ready (09/11/2026); readiness de proveniência/entrypoint/UID-GID fechada (ver `docs/planning/pgbouncer-source-selection.json`). Runtime ainda BLOCKED — preflight/falhas/cleanup de código e aprovação de etapa pendentes. |
+|026 | PgBouncer transaction / X02-03 | [Story026](026-pgbouncer-transaction.md), worktree `x02` | Ready (09/11/2026); mesma readiness de025. Runtime ainda BLOCKED — preflight/falhas/cleanup de código e aprovação de etapa pendentes. |
 
 ## Alias e proveniência
 

@@ -2,7 +2,28 @@
 
 ## Status, objetivo e autoridade
 
-**Draft. PO GO_CONDITIONAL documental; runtime BLOCKED por preflight de imagem.**
+**Ready. Readiness de proveniência/entrypoint/UID-GID fechada; runtime ainda BLOCKED
+por preflight/falhas/cleanup a implementar.**
+
+Draft → Ready — coordenador, 09/11/2026: ownership024 liberado (story024/X02-04
+Done, QA R15 PASS pleno, mergeada em main `3fb2883`). Mesmos quatro sub-itens de
+readiness fechados documentados em Story025 e
+[`docs/planning/pgbouncer-source-selection.json`](../planning/pgbouncer-source-selection.json)
+(proveniência por correlação de commit `f0b69975ff`, aceita explicitamente pelo
+usuário em 09/11/2026 — não é atestação assinada/SBOM; comportamento do
+`entrypoint.sh`; UID/GID 70/70 do usuário `postgres`, rastreado até
+`postgresql-common.pre-install` do Alpine3.24; implicação de permissões 0600/0700
+para credenciais montadas). Aplicam-se igualmente aqui por compartilharem a
+mesma imagem/fixture.
+
+**Isto NÃO é GO para runtime.** Implementação real de preflight/falhas/cleanup
+(código) e aprovação formal da etapa após essa implementação continuam abertas.
+Ready libera o Dev **integrador único** (ver allowlist/DAG abaixo) para escrever
+somente os arquivos fechados desta story e de025; não libera runtime/pull/SQL/
+Docker sem o preflight codificado e nova aprovação explícita do coordenador/
+usuário para execução real.
+
+**Draft (histórico) — PO GO_CONDITIONAL documental; runtime BLOCKED por preflight de imagem.**
 ID026 reconferido livre. Nenhum AC de produto concluído ou suporte/QA presumido.
 Como mantenedor, quero provar transações tenant-aware pg/Drizzle através de
 PgBouncer transaction, incluindo churn causal e prepared protocol-level/LRU,
@@ -226,13 +247,14 @@ mesmo artefato; estas lanes source não provam Nest/pooler, postgres.js ou insta
 
 ## Checklist, parecer e parada
 
-- [ ] Coordenador vincular aceites/hash, liberar ownership024 e admitir Ready.
-- [ ] Resolver proveniência/entrypoint/permissões/identidades reais antes workload.
+- [x] Coordenador vincular aceites/hash, liberar ownership024 e admitir Ready.
+- [x] Resolver proveniência/entrypoint/permissões/identidades reais antes workload.
 - [ ] Implementar allowlist sem mudar frozen e fechar catálogo/configs/freeze.
 - [ ] QA independente executar ACs, contraprovas e cleanup, sem waiver segurança.
 - [ ] Coordenador fechar com limites e status corretos; sem autoaprovação.
 
-**PO GO_CONDITIONAL documental; runtime BLOCKED** pelos preflights declarados.
+**PO GO_CONDITIONAL documental mantido para RUNTIME; Ready liberada para autoria
+test-only** pelos preflights de código/aprovação de etapa ainda declarados.
 Pg-only não depende da aprovação funcional04, mas respeita freeze/QA024 ativa antes
 de tocar compartilhados. Não é entrega pooler por docs, tag ou source pg histórico.
 Novos paths/pins/infra não são inferidos deste parecer.

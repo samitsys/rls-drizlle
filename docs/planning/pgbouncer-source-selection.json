@@ -36,6 +36,26 @@
     "runtimeVersionVerified": false,
     "imagePulledHere": false
   },
+  "entrypointAndPermissionsPreflight": {
+    "observedAt": "2026-11-09",
+    "entrypointSource": "https://raw.githubusercontent.com/edoburu/docker-pgbouncer/f0b69975fffce835643f3b3a5b7cec5ed2c3adea/entrypoint.sh",
+    "entrypointHttpStatus": 200,
+    "entrypointBehavior": "Auto-generates /etc/pgbouncer/pgbouncer.ini from DATABASE_URL(S)/env vars ONLY if that file does not already exist(`if [ ! -f \"${PG_CONFIG_FILE}\" ]`); a pre-mounted own pgbouncer.ini bypasses this generation path entirely. The auth_file (userlist.txt) is only `touch`ed if missing, so a pre-mounted own userlist.txt is used as-is. No UID/GID manipulation, no chown, no setuid logic anywhere in the script; it ends with `exec \"$@\"` running the Dockerfile's CMD directly.",
+    "dockerfileSource": "https://raw.githubusercontent.com/edoburu/docker-pgbouncer/f0b69975fffce835643f3b3a5b7cec5ed2c3adea/Dockerfile",
+    "uidGidPreflight": {
+      "imageUser": "postgres",
+      "uid": 70,
+      "gid": 70,
+      "group": "postgres",
+      "home": "/var/lib/postgresql",
+      "shell": "/bin/sh",
+      "source": "Alpine 3.24-stable aports, main/postgresql-common/postgresql-common.pre-install (postgresql17 depends on postgresql-common, matching this image's base alpine:3.24 and apk postgresql-client dependency)",
+      "sourceUrl": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/postgresql-common/postgresql-common.pre-install",
+      "sourceQuote": "Fixed GID/UID values as this users was previously included in the default /etc/passwd as shipped by main/alpine-baselayout. addgroup -g 70 -S postgres; adduser -u 70 -S -D -H -h /var/lib/postgresql -g \"PostgreSQL user\" -s /bin/sh -G postgres postgres",
+      "implication": "Any bind-mounted secret file (pgbouncer.ini, userlist.txt with SCRAM credentials) readable only by its owner (0600/0700) must be owned by uid:gid 70:70 on the host side for the container's `USER postgres` process to read it without broadening permissions. Not an assumption carried from a different distro/image; traced to the exact Alpine package pinned by this image's Dockerfile dependency chain."
+    },
+    "readinessStatus": "CLOSED. All four readiness sub-items required by Story025/026 before writing bootstrap code (fonte/proveniência versionada, entrypoint, UID/GID, permissões/mounts) are now documented with source evidence, not assumption."
+  },
   "documentedDistinctions": {
     "session": "Server assigned until frontend disconnect;server_reset_query applies on release",
     "transaction": "Server assigned per transaction;server_reset_query not normally run;LOCAL setup and protected queries must stay in same transaction",
@@ -48,8 +68,26 @@
     "observedAt": "2026-11-08",
     "exactGitRefUrl": "https://api.github.com/repos/edoburu/docker-pgbouncer/git/ref/tags/v1.26.1-p0",
     "exactGitRefHttpStatus": 404,
-    "status": "BLOCKED_SOURCE_CORRELATION",
-    "meaning": "Exact image tag could not be correlated with this repository tag;not proof of a defective or malicious image. Registry metadata alone does not establish source commit or entrypoint contents. No fallback to latest/main/older release,no pull or runtime performed. Continue source correlation before fixture implementation."
+    "reconfirmedAt": "2026-11-09",
+    "reconfirmedTagList": "GET https://api.github.com/repos/edoburu/docker-pgbouncer/tags?per_page=50 still lists no v1.26.1-p0/v1.26.1 tag(newest tag is v1.26.0-p0);the gap is a real, persistent upstream release-process inconsistency(this project tags Docker images without always creating a matching git tag), not a transient 404 or search error.",
+    "status": "CORRELATED_BY_COMMIT_TIMESTAMP_NOT_BY_TAG",
+    "commitCorrelation": {
+      "commit": "f0b69975fffce835643f3b3a5b7cec5ed2c3adea",
+      "commitMessage": "Bump pgbouncer to v1.26.1 (#137)",
+      "commitAuthorDate": "2026-10-19T13:55:38Z",
+      "commitUrl": "https://api.github.com/repos/edoburu/docker-pgbouncer/commits/f0b69975fffce835643f3b3a5b7cec5ed2c3adea",
+      "diff": "Single-line Dockerfile change ARG VERSION=1.26.0 -> 1.26.1, plus the same line mirrored in two example docker-compose.yml files; +3/-3 total across 3 files. Matches the exact pattern of every prior version-bump commit in this repo's history (e.g. 2671d57bbf for 1.26.0, 05d636a0cb for 1.25.2).",
+      "imageLastUpdated": "2026-10-19T14:11:45.05763Z",
+      "timingGapMinutes": 16,
+      "parentCommit": "dae54b8f97 (Use Alpine 3.24, 2026-09-30)",
+      "upstreamConfirmation": "GitHub issue #138 ('PgBouncer v1.26.1'): a repository collaborator commented on 2026-10-19 that 'latest and v1.26.1-p0 are now available on dockerhub', same calendar day as commit f0b69975ff."
+    },
+    "meaning": "No exact git TAG exists for the Docker tag v1.26.1-p0 (confirmed absent on two separate dates), so a tag-based correlation is impossible and will remain impossible unless the upstream project retroactively tags it. Instead, the exact SOURCE COMMIT that produced this image version was identified with high confidence: a trivial, pattern-consistent version-bump commit, timestamped ~16 minutes before the registry's lastUpdated timestamp, corroborated by a maintainer's own comment on the same date. This is NOT equivalent to a signed/attested build (no SBOM, no Docker Scout attestation, no build-log cross-check was performed) and does not by itself prove the published binary was built from exactly this commit with no tampering in between. It is a meaningful upgrade from the prior BLOCKED state(no correlation at all) to a documented, independently-reproducible circumstantial correlation. Decision on whether this level of evidence is sufficient to proceed past GO_CONDITIONAL is left to the user/PO, not decided unilaterally here.",
+    "userAcceptance": {
+      "acceptedAt": "2026-11-09",
+      "decision": "User accepted commit-timestamp correlation as sufficient; no SBOM/Docker Scout attestation required as an additional gate.",
+      "scope": "This resolves ONLY the image-source-correlation sub-item of ADR0016's 'fechar cadeia operacional da imagem' prerequisite. It does NOT by itself lift runtime BLOCKED: preflight/failure/cleanup implementation and story-level approval remain open per ADR0016 §Fronteiras e condição de avanço."
+    }
   },
   "executionPrerequisites": [
     "Architect closes exact configs/matrix and physical ownership/lane integration",

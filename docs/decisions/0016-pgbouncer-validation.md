@@ -107,6 +107,27 @@ defaults durante um caso e reportar o resultado como sendo da configuração-bas
   Nenhuma garantia de isolamento pode ser aceita sem PostgreSQL real, role efetiva
   e QA independente com oracles/negativos descritos.
 
+### Adendo — correlação de proveniência da imagem, 09/11/2026
+
+Sub-item "fechar cadeia operacional da imagem" parcialmente resolvido. Não existe
+tag git `v1.26.1-p0` em `edoburu/docker-pgbouncer` (reconferido em duas datas
+distintas; é lacuna real e persistente do processo de release do projeto
+upstream, não erro de busca). Encontrada e aceita pelo usuário uma correlação
+por commit: `f0b69975ff` ("Bump pgbouncer to v1.26.1", 19/10/2026 13:55:38Z) é
+um diff trivial de 1 linha idêntico ao padrão de todos os bumps de versão
+anteriores do repositório, publicado no registry ~16 minutos depois, corroborado
+por comentário de colaborador do projeto na mesma data
+([docs/planning/pgbouncer-source-selection.json](../planning/pgbouncer-source-selection.json),
+campo `imageSourcePreflight`). **Não é atestação assinada/SBOM** — é correlação
+circunstancial aceita explicitamente pelo usuário, não uma garantia criptográfica.
+
+Story024/X02-04 está Done (QA R15 PASS pleno, mergeada em main), satisfazendo o
+sub-item "snapshot serializado após024".
+
+**Runtime permanece BLOCKED** pelos sub-itens ainda não resolvidos: implementação
+de preflight/falhas/cleanup do pooler e aprovação formal da etapa. Não é GO para
+execução; apenas um dos quatro pré-requisitos do GO_CONDITIONAL foi satisfeito.
+
 Memória consultada: sim — briefing/lista read-only e consulta PgBouncer; reaproveitado
 o contexto do coordenador sobre X02 aprovado,023 e freeze022. Consulta não forneceu
 contrato pooler prévio; handoffs de outras frentes não foram consumidos. Bibliotecas
