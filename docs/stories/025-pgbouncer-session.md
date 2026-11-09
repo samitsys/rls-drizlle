@@ -2,8 +2,10 @@
 
 ## Status, objetivo e autoridade
 
-**Ready. Readiness de proveniência/entrypoint/UID-GID fechada; runtime ainda BLOCKED
-por preflight/falhas/cleanup a implementar.**
+**Ready — QA independente aprovou com CONCERNS (não bloqueante) a autoria
+test-only dentro da allowlist; runtime de produção CONTINUA BLOCKED** (isto é
+17 casos test-only validados sob aprovação pontual, não a suíte completa de
+produção/pooler integrado).
 
 Draft → Ready — coordenador, 09/11/2026: ownership024 liberado (story024/X02-04
 Done, QA R15 PASS pleno, mergeada em main `3fb2883`). Os quatro sub-itens de
@@ -240,9 +242,9 @@ source PASS não prova instalação, Nest/pooler ou postgres.js automaticamente.
 
 - [x] Coordenador vincular aceite/desenho/hash, liberar ownership024 e Ready.
 - [x] Fechar preflight de proveniência/entrypoint/permissões/identidades reais.
-- [ ] Implementar somente allowlist; confirmar catálogo/contraprovas e freeze.
-- [ ] QA independente validar ACs/config/role/oracle/cleanup, sem waiver segurança.
-- [ ] Coordenador consolidar limites e fechamento, sem aprovação do autor.
+- [x] Implementar somente allowlist; confirmar catálogo/contraprovas e freeze.
+- [x] QA independente validar ACs/config/role/oracle/cleanup, sem waiver segurança.
+- [x] Coordenador consolidar limites e fechamento, sem aprovação do autor.
 
 **PO GO_CONDITIONAL documental mantido para RUNTIME** (execução real contra
 Docker/PgBouncer continua exigindo preflight/falhas/cleanup codificados e nova
@@ -373,3 +375,111 @@ sessão: story025/026, desenho025-026, ADR0016, source-selection.json,
 postgres-harness.ts e os exemplos de style postgres-js-*). Stop: autoria
 entregue dentro da allowlist; aguardando QA independente e, antes disso,
 decisão do coordenador sobre a pendência 6 (canal ASCII-only para `docker cp`).
+
+## QA Record — revisão independente, 09/11/2026
+
+**Veredito: CONCERNS** (não FAIL; não bloqueia a autoria test-only). Revisora
+não participou da implementação desta story; releu integralmente story025/026,
+ADR0016, `pgbouncer-source-selection.json`, os seis arquivos da allowlist e as
+três evidências gitignoradas (`preflight-r1.md`, `preflight-r2.md`,
+`session-full-r1.md`) antes de reverificar por conta própria.
+
+### Reconfirmação independente (não apenas leitura do self-report)
+
+- `npm run lint` (oxlint --deny-warnings) e `npm run typecheck`
+  (`TYPECHECK: CLEAN; nativeExit=0; accepted=0; unexpected=0; admission=CLEAN`)
+  reexecutados nesta sessão, Node `v26.13.0` via nvm — limpos.
+- Pull por digest exato (`edoburu/pgbouncer@sha256:3e89f38...4d14ed`), tag
+  local auxiliar criada, `docker image inspect` confirmando `Id`/`Os`/
+  `Architecture`/`User` batendo com `PGBOUNCER_PIN`.
+- Reexecução da **lane oficial completa**
+  (`node packages/tenancy/scripts/run-tests.mjs pg-bouncer-session`) contra
+  PostgreSQL+PgBouncer reais — escolhida em vez de uma amostra parcial por ser
+  o próprio comando autorizado pela story (sem script descartável adicional) e
+  dar cobertura máxima de reprodutibilidade numa única execução. Resultado:
+  **17/17 casos `ok:true`** (`identity.run="f860f4d4d468428af2479e0349e8fa34"`),
+  `RUNTIME_RESULT` exit 0, reproduzindo o relato de `session-full-r1.md`.
+- Cleanup verificado fisicamente após a execução própria:
+  `docker ps -a --filter label=dev.rls-drizzle.pooler-owner=...` e
+  `label=dev.rls-drizzle.owner=rls-drizzle-private-004` vazios,
+  `docker network ls` só com redes pré-existentes, zero containers/redes
+  residuais desta execução (os dois containers não relacionados já citados em
+  `session-full-r1.md` seguem intocados, fora de ownership). Tag local
+  auxiliar removida ao final.
+
+### Avaliação dos 7 critérios do projeto e do GO_CONDITIONAL (ADR0016)
+
+Code review, testes unitários (fixture/report), ACs session (16 linhas),
+ausência de regressão em core21/harness, segurança (role sem superuser/
+BYPASSRLS, cross-tenant write negado, sanitização do report sem DSN/senha/
+auth_file) e documentação (story/ADR/source-selection coerentes) — todos
+avaliados como satisfatórios. Performance não é alvo nesta etapa (sem
+benchmark prometido). Runtime de produção permanece corretamente **BLOCKED**
+por desenho (GO_CONDITIONAL do ADR0016 só cobre a etapa de autoria test-only
+aprovada aqui), o que é o escopo esperado, não um achado.
+
+### Pendências já divulgadas — confirmadas como escopo, não achados
+
+Casos `PB-T-*` (fora desta story), `imageId` não fixado por design fail-closed,
+matriz SIGINT/SIGTERM ainda não construída, perfis `uuid`/`override` não
+exercitados e o canal ASCII-only de `docker cp` (dado gerado nesta story é
+sempre ASCII; nenhum caractere >0x7F foi observado na execução real) — a
+leitura dos devs está correta: são pendências de escopo para rodadas futuras,
+não bloqueadores desta.
+
+### Achado novo (não bloqueante)
+
+**F025-QA-01 (low, CONCERNS):** o witness de `PB-S-PREFLIGHT` em
+`pgbouncer-cases.ts` só confirma que `SHOW CONFIG;` contém a substring
+`"session"` — não exercita `SHOW DATABASES`/`SHOW USERS`/`SHOW POOLS` nem prova
+"app não faz admin, controle não acessa alias" como o texto da AC da tabela
+exige. As identidades de imagem/binário/versão em si são verificadas de forma
+rigorosa e independente em `PoolerFixture.preflight()`/`ready()` (antes deste
+caso rodar), então o isolamento RLS provado nos outros 16 casos não é afetado;
+é uma lacuna pontual de cobertura, recomendada para fechamento antes do
+próximo preprovisionamento real. Ver gate para recomendação completa.
+Observação adicional sem severidade (`OBS025-QA-02`): `PB-S-CHURN` e
+`PB-S-RECONNECT` têm implementação idêntica; não é um erro, mas os dois ACs
+dependem do mesmo mecanismo sem diferenciação própria.
+
+### Gate
+
+`docs/qa/gates/025-pgbouncer-session.yml` — `gate: CONCERNS`,
+`integrated_verdict: CONCERNS`, sem waiver de segurança. Evidência completa
+(comandos, hashes, cleanup) no próprio gate e nos três `.md` de evidência já
+existentes; nenhuma prova antiga foi alterada.
+
+Memória consultada: não (contexto integral veio da leitura desta sessão —
+story025/026, ADR0016, source-selection.json, os seis arquivos da allowlist e
+as evidências gitignoradas). Stop: parecer entregue; transição para Done e
+consolidação de limites seguem sendo decisão exclusiva do coordenador.
+
+## Consolidação do coordenador, 09/11/2026
+
+Checklist fechado: os 5 itens desta story estão concluídos. Consolidação dos
+limites e do estado real, sem aprovação do autor (o fechamento é do
+coordenador, não dos devs/QA que executaram as rodadas):
+
+- **O que está realmente entregue:** autoria test-only completa dentro da
+  allowlist fechada (`PoolerFixture`, catálogo `SESSION_CASE_IDS`, report
+  sanitizado, unitários, `pgbouncer-session.integration.ts`, lane
+  `pg-bouncer-session`), com os 17 casos session (16 ACs + `PB-S-PREFLIGHT`)
+  executados e passando contra Docker real em duas rodadas independentes
+  (devs e QA), cleanup físico confirmado em todas elas. QA independente:
+  **CONCERNS**, sem waiver de segurança, achado `F025-QA-01` (low,
+  não bloqueante) registrado para fechamento futuro.
+- **O que isto NÃO é:** GO para runtime de produção. A suíte test-only
+  validada aqui foi sob aprovação pontual do usuário para esta etapa
+  específica, não autoriza preprovisionamento contínuo, pipeline oficial,
+  ou qualquer execução adicional sem nova aprovação explícita.
+- **Pendências herdadas para rodadas futuras** (não bloqueiam este
+  fechamento): `F025-QA-01` (witness `PB-S-PREFLIGHT` fraco), `imageId` do
+  PgBouncer não fixado (fail-closed por design, aceito), matriz
+  SIGINT/SIGTERM não construída, perfis `uuid`/`override` não exercitados,
+  story026 (transaction) sem allowlist própria escrita.
+- **Status final desta etapa:** Ready com QA CONCERNS fechado; story
+  permanece aberta para as pendências acima, que exigem nova rodada e nova
+  aprovação de escopo antes de execução real adicional.
+
+Memória consultada: sim, via resumo do coordenador desta sessão (handoff
+`PB-S-PREFLIGHT` R1/R2, autoria allowlist, QA independente).
