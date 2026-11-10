@@ -20,7 +20,7 @@ export function fixture() {
   for (const name of ['package.json', 'package-lock.json', 'tsconfig.base.json', '.npmrc', '.nvmrc']) fs.copyFileSync(path.join(root, name), path.join(directory, name));
   fs.mkdirSync(path.join(directory, 'node_modules'));
   for (const name of fs.readdirSync(path.join(root, 'node_modules'))) {
-    if (name === 'drizzle-orm' || name === 'postgres') fs.cpSync(path.join(root, 'node_modules', name), path.join(directory, 'node_modules', name), { recursive: true });
+    if (name === 'drizzle-orm' || name === 'postgres' || name === '@temporalio') fs.cpSync(path.join(root, 'node_modules', name), path.join(directory, 'node_modules', name), { recursive: true });
     else fs.symlinkSync(path.join(root, 'node_modules', name), path.join(directory, 'node_modules', name));
   } // Patch targets and the exact driver must be physical owned copies, never links or patched here.
   for (const file of ['index.ts', 'contracts.ts', 'errors.ts']) fs.copyFileSync(path.join(packageRoot, 'src', file), path.join(pkg, 'src', file));

@@ -303,3 +303,21 @@ Memória consultada: **sim** — resumo coordenador012/015–017/ADR0010, briefi
 listagem read-only e busca registry/claim; nenhum handoff de outra frente consumido.
 Bibliotecas/documentação reaproveitadas: NestJS common/core12.3.3, custom providers
 e lifecycle via grounded-docs da tarefa atual; nenhuma nova consulta externa.
+
+## Nota de divergência doc/código — 09/11/2026, coordenador
+
+A linha anterior ("implementação e prova dos testes A2 permanecem pendentes") está
+**desatualizada frente ao código atual**: `packages/tenancy/src/nest/module.ts`
+(símbolo `RESERVATION`, linhas ~121–236) já implementa a reserva eager independente
+das dependências async, e `packages/tenancy/tests/nest-module.test.ts` já cobre o
+cenário (casos `018 eager presence ...:reverse=...:proxied=...`, varrendo os sete
+companions de scope × reverse × proxied). Reexecução local confirmou
+**1085/1085 testes passando** (`node scripts/run-tests.mjs`, exit 0) e o fixture
+RLS real via Docker (`npm run test:rls-fixtures`) também fechou com exit 0 — este
+último se autodeclara `"claim":"private-rls-fixtures-only-not-executor-or-G4"`,
+ou seja, não é evidência de G4.
+
+Isso **não é um novo waiver, QA PASS nem transição de status de story**: nenhuma
+story própria para A2 foi aberta, e QA independente ainda não revisou este delta
+especificamente. Apenas corrige o texto para refletir o estado real verificado,
+por `git status`/`node scripts/run-tests.mjs` desta sessão, não por suposição.

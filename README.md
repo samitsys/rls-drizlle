@@ -6,6 +6,123 @@
 Biblioteca nova para contexto RLS tipado e multitenancy NestJS + Drizzle + PostgreSQL. O
 `nestjs-tenancy` é somente referência funcional, não código-base ou dependência.
 
+## O que a biblioteca faz
+
+Quatro superfícies públicas: raiz (`@rls-drizzle/tenancy-internal`), `/drizzle`,
+`/nest` e `/cli`. Nada abaixo prova isolamento por si só sem as policies/role
+reais descritas em [docs/security.md](docs/security.md); isto é um mapa de
+capacidades, não uma alegação de garantia.
+
+### Autorização de tenant (raiz)
+
+- `TenantAuthorizer.authorize(access): Promise<TenantResolution | null>` —
+  contrato de autorização fail-closed: `null` nega, nunca é tratado como
+  "sem filtro". `TenantAccessRequest`/`TenantMetadata` tipam a entrada/saída.
+- `TenancyError`, com um conjunto fechado de códigos (`TenancyErrorCode`) —
+  nunca serializa causas externas arbitrárias.
+- `defineRlsContext`: define um contexto RLS **multidimensional** tipado —
+  múltiplas dimensões nomeadas (ex.: `organization`, `subject`, `accounts`),
+  cada uma com seu `settingKey` (GUC) e `type` (`text`/`uuid`/`uuid[]`), e
+  **profiles** que declaram quais dimensões são `allowed`/`required` e como
+  tratar dimensão vazia (`empty: 'allow' | 'deny'` por dimensão). Um
+  `ContextAuthorizer` resolve `values` por profile; ausência, `null`,
+  `undefined`, string vazia e `[]` não são intercambiáveis.
+
+### Executor transacional Drizzle (`/drizzle`)
+
+- `createTenantDatabase` — modelo legado de uma dimensão (`{ tenantId }`),
+  construído sobre um `Pool` dedicado da aplicação.
+- `createContextDatabase` — modelo multidimensional, usando o contexto de
+  `defineRlsContext` (dimensões/profiles).
+- Ambos retornam uma factory tipada (`TenantDatabase`/`ContextDatabase`) que
+  nunca expõe o `Pool`/client bruto. O callback de transação recebe `tx.db`
+  (view de queries Drizzle nativas) e `tx.transaction(work)`/`tx.rollback()`
+  próprios da biblioteca — o lifecycle de transação/savepoint **não** é
+  delegado ao Drizzle.
+- O tenant é configurado via `set_config(key, valor, true)` (GUC `LOCAL`) na
+  **mesma transação/conexão** das queries; nunca uma variável de sessão
+  persistente num pool compartilhado.
+
+### Integração NestJS (`/nest`)
+
+- `TenancyModule.forRoot`/`forRootAsync` (modelo legado de uma dimensão) e
+  `TenancyModule.forContext`/`forContextAsync` (modelo multidimensional).
+- Tokens de DI `TENANT_DATABASE` e `CONTEXT_DATABASE`.
+- Registro privado: o binding não fica diretamente navegável pelo container
+  Nest, resistindo a scope bubbling entre múltiplos registros/contexts
+  ([ADR0011](docs/decisions/0011-private-nest-registration.md)). Os métodos
+  instrumentáveis (`reserve`/`register`/hooks/`transaction`) são expostos por
+  **accessors readonly** — ferramentas de observabilidade (ex.: Observe) podem
+  envolver o método retornado em wrappers sem conseguir substituir o método
+  original nem quebrar o freeze do objeto (story 019).
+
+### CLI (`tenancy-internal` + `/cli`)
+
+Dois comandos, ambos read-only — sem `init`/`check`/migração:
+
+- `inventory` — valida um documento de inventário de schema (JSON) contra o
+  formato esperado. Não conecta a nenhum banco.
+- `doctor` — conecta a um PostgreSQL real (DSN nunca aceito por argv; só o
+  **nome** de uma variável de ambiente via `--connection-env`, lida
+  internamente) e compara `catalog-roles`/`catalog-tables`/`catalog-policies`/
+  `catalog-grants` contra o inventário declarado, reportando `CATALOG_DRIFT`
+  quando diverge. Limitações sempre declaradas no output: `INVENTORY_ONLY`,
+  `DECLARED_SCHEMAS_ONLY`, `CATALOG_ONLY`, `NO_ISOLATION_PROOF` (não prova
+  isolamento real em runtime), `POLICY_RECOGNITION_PENDING`,
+  `INCOMPLETE_EXECUTION`.
+
+### Infraestrutura interna / em desenvolvimento (não pública)
+
+Não fazem parte da API pública consumível — nenhum pacote externo os importa
+hoje. Listados por transparência, não como capacidade pronta para uso.
+
+- **Contrato de transporte** (`src/transport/`, não exportado em
+  `package.json#exports`): `TenantTransportAdapter<TEnvelope>` — interface
+  opcional/segregada (`extractContext`/`injectContext`), e
+  `deliverWithAuthorization` — despachante único que reautoriza via o mesmo
+  `TenantAuthorizer` existente antes de entregar a um handler, fail-closed se
+  o contexto estiver ausente ou a autorização for negada/revogada. Define o
+  contrato que um futuro adapter real (Kafka/Bull/gRPC) deve respeitar;
+  **nenhum desses adapters existe ainda** ([ADR0018](docs/decisions/0018-temporal-authorization-and-redis-harness.md),
+  [story 028](docs/stories/028-transport-authorization-contract.md)).
+- **Harness Redis descartável** (`packages/tenancy/tests/support/redis-harness.ts`):
+  infraestrutura de teste privada — cria container/rede Docker novos por
+  execução, sem volume persistente, porta loopback dinâmica, cleanup
+  verificado por ownership. Existe para viabilizar testes de um futuro
+  adapter que use Redis; **não é um adapter de cache da biblioteca**
+  ([story 027](docs/stories/027-redis-disposable-harness.md)). Rodar com
+  `npm run test:redis-harness --workspace=packages/tenancy` (exige Docker
+  Desktop local).
+- **Adapter Temporal** (`src/transport/temporal.ts`, não exportado):
+  `TenantActivityEnvelope`/`temporalWorkflowInput`/`withTenantAuthorization` —
+  encaixa no contrato de transporte acima para que uma Activity Temporal
+  nunca rode sem reautorizar via o mesmo `TenantAuthorizer`, mesmo em retry
+  após o Workflow ter iniciado há muito tempo. Validado com o SDK real
+  (`@temporalio/testing`), não mock, em quatro cenários: autorizado, negado,
+  **workflow multi-etapa** (duas Activities encadeadas, cada uma
+  reautorizando independentemente) e **`ScheduleClient` real** — uma Schedule
+  cujo `action` embute o mesmo `TenantAccessRequest` e é repetido a cada
+  disparo ainda reautoriza de verdade a cada trigger, falhando fechado se
+  revogado entre um disparo e outro
+  ([ADR0019](docs/decisions/0019-temporal-sdk-type-admission.md),
+  [story 029](docs/stories/029-temporal-adapter.md)). Requer devDependencies
+  `@temporalio/*@1.25.0`; `npm run test:temporal --workspace=packages/tenancy`
+  (usa `TestWorkflowEnvironment.createLocal()` — o modo time-skipping não
+  implementa `CreateSchedule`). **Sem Workflow/Activity de negócio real da
+  aplicação** — as fixtures existem para provar o adapter, não são produto.
+
+### Modelo de segurança (resumo)
+
+- Fail-closed por padrão: contexto ausente/authorizer negando nunca executa
+  sem filtro.
+- Sem bypass implícito: nenhuma opção da biblioteca desliga RLS no banco.
+- RLS exige policies e role runtime reais — o contexto por si só (ALS/GUC)
+  não isola dados sem elas.
+- Autenticação/autorização do principal são responsabilidade da aplicação;
+  a biblioteca nunca aceita um `tenantId`/`profile` do cliente como prova.
+- Modelo de ameaças completo, limites explícitos e o que RLS **não** cobre
+  (filas, cache, `TRUNCATE`, etc.): [docs/security.md](docs/security.md).
+
 ## Estado atual
 
 ### X02-04 / Story024 — autoria postgres.js, aguardando QA
@@ -134,6 +251,15 @@ Veja [compatibilidade](docs/compatibility.md), [segurança](docs/security.md) e
   `mysql2@3.24.6` exato foi instalado no desenvolvimento e nas fixtures Nest/exemplo;
   os três TS2307 desapareceram. `npm run typecheck` conserva **native1**:
   não é TSC/G3/G5 strict PASS. MySQL não é runtime nem suporte do pacote.
+  O waiver é **target-aware**: `tsconfig.test.json`/`tsconfig.json` admitem
+  as quatro tuplas Drizzle; `tsconfig.build.json` (src-only) nunca as alcança.
+  Três diagnósticos TS2344 upstream do SDK Temporal (`@temporalio/client`,
+  `@temporalio/worker`) foram eliminados por **patch físico declaration-only**
+  (mesmo padrão hash-verificado do patch Drizzle), não por waiver — admissão
+  CLEAN/native0 real, sem tupla tolerada
+  ([ADR0019](docs/decisions/0019-temporal-sdk-type-admission.md)).
+  Dependências devDependencies-only não entram automaticamente no waiver —
+  cada uma exige seu próprio ADR.
 - Emissão local é condicionada ao pipeline do
   [ADR0006](docs/decisions/0006-waiver-aware-artifact-emission.md), sem alterar
   `strict:true`, `exactOptionalPropertyTypes:true` ou `skipLibCheck:false`.
@@ -350,4 +476,3 @@ Não usar seus resultados como evidência de qualidade ou isolamento da bibliote
 O planejamento e os probes em `docs/planning/` não substituem testes do produto.
 O progresso integrado está em [stories](docs/stories/) e no
 [plano de execução](docs/planning/integrated-execution-waves.md).
-# rls-drizlle
