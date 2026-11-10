@@ -1,0 +1,151 @@
+schema: 1
+story: '030'
+gate: CONCERNS
+delivery: CONCERNS_LIB_RUNTIME_SCOPE_ONLY
+integrated_verdict: CONCERNS
+status_reason: >
+  Primeira implementação desta story (lane nova pg-bouncer-tenancy-runtime,
+  exercitando createTenantDatabase — API pública real — através dos
+  companions S-BASE/T-BASE já existentes de 025/026) reexecutada de forma
+  independente contra Docker real: lane rodada 2x, ambas
+  {"S-BASE":{"ok":true},"T-BASE":{"ok":true}}, exit 0, zero resíduo físico em
+  ambas as execuções, nenhuma limpeza manual necessária. Gates completos
+  (lint/typecheck/pretest/build/test:tooling/npm test) reexecutados do zero,
+  todos limpos, 37/37 e 2261/2261 sem regressão. Diff confirmado restrito à
+  allowlist (docs/compatibility.md, docs/stories/README.md,
+  packages/tenancy/scripts/run-tests.mjs, mais o arquivo de teste novo);
+  nenhum arquivo frozen tocado (pgbouncer-fixture.ts, pgbouncer-cases.ts,
+  postgres-harness.ts, src/). Guard de SQLSTATE confirmado por leitura como
+  equivalente ao padrão sqlstate() já estabelecido em
+  sql-executor.integration.ts, não tautológico. 2 achados low, não
+  bloqueantes: a claim de "reuso de conexão" (AC4) é demonstrada quanto ao
+  resultado de segurança (ausência de vazamento cross-tenant) mas não
+  testemunhada via PID como em 025/026 (F030-QA-01); e um gap de ordenação de
+  cleanup em runVariant que poderia, em teoria, deixar o companion órfão se
+  pool.end() lançar (F030-QA-02, nunca observado em execução real). Nenhum
+  achado bloqueante de segurança ou regressão.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-10'
+story_status_changed: true
+top_issues:
+  - id: F030-QA-01
+    severity: low
+    category: tests
+    description: >
+      AC4 ("reuso de conexão pelo pooler... sem vazamento") é demonstrada
+      quanto ao resultado de segurança (ausência de vazamento de contexto
+      entre as 4 transações sequenciais A/B/A/B) mas não quanto ao mecanismo
+      de reuso em si: o teste não captura pg_backend_pid() para provar
+      positivamente que a mesma conexão/backend foi reutilizada, diferente
+      dos casos dedicados PB-S-REUSE/PB-S-ABA/PB-T-REUSE/PB-T-ABA em
+      025/026. max:2 (em vez de max:1) não invalida a prova de isolamento
+      entregue, mas deixa a alegação específica de "reuso" como inferência,
+      não evidência direta.
+    recommendation: >
+      Capturar pg_backend_pid() dentro de cada tx (mesmo padrão de 025/026)
+      e/ou fixar max:1 em rodada futura, para transformar a inferência em
+      prova direta.
+    blocking: false
+  - id: F030-QA-02
+    severity: low
+    category: code
+    description: >
+      Em runVariant, o finally executa `await pool.end(); await
+      pooler.cleanup();` em sequência; se pool.end() lançar, pooler.cleanup()
+      nunca roda e o companion PgBouncer pode ficar órfão. Não observado em
+      nenhuma das duas execuções reais desta revisão.
+    recommendation: >
+      Isolar pool.end() em seu próprio try/catch para garantir que
+      pooler.cleanup() sempre rode independentemente do resultado de
+      pool.end().
+    blocking: false
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 10/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'npm run build'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'docker image inspect edoburu/pgbouncer@sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+    - 'X02_PGBOUNCER_IMAGE_ID=sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed node packages/tenancy/scripts/run-tests.mjs pg-bouncer-tenancy-runtime (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls005-pb-c / docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (após cada execução)'
+  scope_chosen: >
+    Lane oficial completa (único comando autorizado pela story) rodada 2x
+    para confirmar idempotência, mais verificação física de resíduo após
+    cada rodada.
+  result: >
+    S-BASE e T-BASE ambos ok:true em ambas as execuções da lane; zero resíduo
+    Docker em ambas; nenhuma limpeza manual necessária.
+  reused_vs_new: >
+    Imagem PgBouncer já estava pull'ada localmente (nenhum pull novo
+    necessário); todo o código reexecutado é o diff local não commitado
+    desta rodada.
+real_pgbouncer:
+  tag: 'edoburu/pgbouncer:v1.26.1-p0'
+  image_id: 'sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+  index_digest: 'sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624'
+  platform_manifest_digest: 'sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+  platform: linux/arm64
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  variants_exercised: ['S-BASE', 'T-BASE']
+  new_variants_added: 0
+  profile: 'text'
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: partially_demonstrated_see_F030_QA_01
+    AC5: demonstrated
+    AC6: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver de segurança nesta rodada; CONCERNS por 2 achados low não bloqueantes.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+limits:
+  - 'NÃO é GO para runtime de produção: preprovisionamento oficial contínuo, integração Nest/pooler e perfis uuid/override através do pooler continuam fora deste parecer.'
+  - 'Não cobre matriz de sinais SIGINT/SIGTERM (já validada separadamente para o pooler em 025/026).'
+  - 'Source PASS não prova instalação, integração Nest/pooler ou ALL-01.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/030-pgbouncer-tenancy-runtime.md (seção "QA Record — revisão independente, 10/11/2026")
+  - docs/stories/025-pgbouncer-session.md
+  - docs/stories/026-pgbouncer-transaction.md
+  - docs/compatibility.md (seção "PgBouncer — integração real da lib de tenancy")
+  - packages/tenancy/tests/sql-executor.integration.ts (padrão sqlstate() de referência)
+remediation:
+  performed_by: 'autor da implementação (não a QA independente), a pedido do coordenador, 10/11/2026'
+  note: >
+    Veredito CONCERNS acima preserva o registro histórico da rodada de QA
+    independente; esta seção documenta a correção aplicada depois, não uma
+    nova rodada de QA. Nenhuma nova verificação externa foi despachada —
+    ambos achados eram low/não bloqueantes e a correção é mecânica.
+  items:
+    - id: F030-QA-01
+      outcome: fixed
+      evidence: >
+        pg_backend_pid() agora capturado em cada uma das 4 transações
+        A/B/A/B (tx.db.execute(sql`SELECT pg_backend_pid() AS pid`)), com
+        assert new Set(pids).size<=2. Execução real 2x: todos os 4 PIDs
+        idênticos em cada modo (rodada1 S-BASE:[162,162,162,162]
+        T-BASE:[163,163,163,163]; rodada2 S-BASE:[136,136,136,136]
+        T-BASE:[137,137,137,137]) — reuso testemunhado diretamente.
+    - id: F030-QA-02
+      outcome: fixed
+      evidence: >
+        finally de runVariant isolado: try { await pool.end(); } finally {
+        await pooler.cleanup(); } — cleanup do companion agora roda mesmo se
+        pool.end() lançar.
+  reverified:
+    - 'npm run lint / typecheck / build — limpos'
+    - 'lane real pg-bouncer-tenancy-runtime 2x contra Docker — ok:true ambos modos, zero resíduo'

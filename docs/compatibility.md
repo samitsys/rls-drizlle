@@ -93,6 +93,30 @@ A fixture aceita011 utilizou Docker29.6.1 e imagem PostgreSQL18.6 linux/arm64,
 digest `sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5`.
 Isso não estabelece suporte a outras imagens/builds/arquiteturas ou PgBouncer.
 
+## PgBouncer — integração real da lib de tenancy (story030/X02-09)
+
+**10/11/2026.** `createTenantDatabase` (API pública real, não SQL cru) foi
+executado através de PgBouncer1.26.1 nos dois modos de pooling (`session`
+pool_mode, `transaction` pool_mode), contra PostgreSQL18.6 real com RLS
+ativo. Perfil `text` apenas; os perfis uuid/override já foram cobertos
+separadamente pela lib (Postgres direto, `sql-executor.integration.ts`) e
+pelo comportamento do bouncer isolado (stories025/026). Confirmado por
+execução real, duas rodadas idênticas, zero resíduo Docker:
+
+- Isolamento A/B/A/B via transações reais da lib através de conexão
+  reutilizada pelo pooler, sem vazamento de `set_config` residual entre
+  leases, em ambos os modos.
+- Escrita cross-tenant rejeitada pela policy RLS (SQLSTATE `42501`) através
+  da API gerenciada da lib, não apenas via SQL cru.
+- CRUD próprio do tenant (insert/select/delete) funciona ponta a ponta pela
+  lib através do pooler.
+
+**Limites explícitos:** não cobre perfis uuid/override através do pooler,
+matriz de sinais (já validada separadamente para o pooler em025/026), Nest,
+cache, filas ou qualquer transporte fora de SQL direto. Não é aprovação de
+deploy em produção — GO_CONDITIONAL do ADR0016 continua sem aprovação formal
+dessa etapa. [Story030](stories/030-pgbouncer-tenancy-runtime.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)
