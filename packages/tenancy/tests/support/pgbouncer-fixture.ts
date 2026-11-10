@@ -261,8 +261,8 @@ export class PoolerFixture {
 
   /** Correlaciona a rede owned do PG por inspect (membership único) antes de
    * criar o companion; nunca cria/segunda-rede no PG. */
-  private async verifyPgNetwork(expectPoolerMember: boolean): Promise<string> {
-    const net = one(await this.text('pb-network-inspect', ['network', 'inspect', this.snapshot.network]));
+  private async verifyPgNetwork(expectPoolerMember: boolean, cleanup = false): Promise<string> {
+    const net = one(await this.text('pb-network-inspect', ['network', 'inspect', this.snapshot.network], cleanup));
     check(net.Id === this.snapshot.network, 'NETWORK_MISMATCH');
     const containers = object(net.Containers);
     check(Object.hasOwn(containers, this.snapshot.pgContainer), 'PG_NETWORK_MEMBER_MISSING');
@@ -275,7 +275,7 @@ export class PoolerFixture {
   }
   private async verifyContainer(running: boolean, cleanup = false): Promise<void> {
     check(this.containerId, 'UNKNOWN_CONTAINER');
-    await this.verifyPgNetwork(this.started);
+    await this.verifyPgNetwork(this.started, cleanup);
     const container = one(await this.text('pb-container-inspect', ['container', 'inspect', this.containerId], cleanup));
     const config = object(container.Config);
     this.labels(config.Labels);
@@ -351,11 +351,29 @@ export class PoolerFixture {
     throw new PoolerError('READINESS_DEADLINE');
   }
   async showConfig(): Promise<string> { return this.console('SHOW CONFIG;'); }
+  async showDatabases(): Promise<string> { return this.console('SHOW DATABASES;'); }
+  async showUsers(): Promise<string> { return this.console('SHOW USERS;'); }
+  async showPools(): Promise<string> { return this.console('SHOW POOLS;'); }
   async reconnect(): Promise<void> { await this.console(`RECONNECT ${this.dbAlias};` as ConsoleCommand); }
   async endpoint(): Promise<PoolerEndpoint> {
     await this.verifyContainer(true);
     check(this.port, 'UNSAFE_ENDPOINT');
     return { host: '127.0.0.1', port: this.port, database: this.dbAlias, user: 'fixture_app', password: this.appPassword };
+  }
+  /** Control identity through the app's own alias (not the admin console db).
+   * Story025 §PB-S-PREFLIGHT: the control user is bouncer-local only and must
+   * never resolve as a real backend role — connecting here must fail. */
+  async controlEndpoint(): Promise<PoolerEndpoint> {
+    await this.verifyContainer(true);
+    check(this.port, 'UNSAFE_ENDPOINT');
+    return { host: '127.0.0.1', port: this.port, database: this.dbAlias, user: this.adminUser, password: this.adminPassword };
+  }
+  /** The admin console db itself (`pgbouncer`), as the non-admin app user.
+   * Story025 §PB-S-PREFLIGHT: proves the app identity cannot reach admin. */
+  async adminDatabaseEndpoint(): Promise<PoolerEndpoint> {
+    await this.verifyContainer(true);
+    check(this.port, 'UNSAFE_ENDPOINT');
+    return { host: '127.0.0.1', port: this.port, database: 'pgbouncer', user: 'fixture_app', password: this.appPassword };
   }
 
   private async listed(value: string): Promise<string[]> {

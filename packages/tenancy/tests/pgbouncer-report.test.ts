@@ -22,11 +22,18 @@ test('buildPoolerReport is incomplete until every catalog case is present and ok
   assert.equal(full.format, REPORT_FORMAT);
 });
 
-test('buildPoolerReport rejects an unknown case id and a duplicate case id', () => {
+test('buildPoolerReport rejects an unknown case id and a duplicate (caseId, profile) pair', () => {
   assert.throws(() => buildPoolerReport(IDENTITY, [caseEntry('PB-S-UNKNOWN')], { companionAbsent: true, pgAbsent: true }, CATALOG),
     (error: unknown) => error instanceof ReportError && error.code === 'UNKNOWN_CASE_ID');
   assert.throws(() => buildPoolerReport(IDENTITY, [caseEntry('PB-S-AUTH'), caseEntry('PB-S-AUTH')], { companionAbsent: true, pgAbsent: true }, CATALOG),
     (error: unknown) => error instanceof ReportError && error.code === 'DUPLICATE_CASE_ID');
+});
+
+test('buildPoolerReport accepts the same caseId recurring once per distinct profile variant', () => {
+  const report = buildPoolerReport(IDENTITY,
+    [caseEntry('PB-S-AUTH', { profile: 'text' }), caseEntry('PB-S-AUTH', { profile: 'uuid' }), caseEntry('PB-S-AUTH', { profile: 'override' })],
+    { companionAbsent: true, pgAbsent: true }, CATALOG);
+  assert.equal(report.cases.length, 3);
 });
 
 test('buildPoolerReport rejects a missing/malformed PID and a malformed SQLSTATE', () => {

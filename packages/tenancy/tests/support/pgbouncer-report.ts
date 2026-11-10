@@ -62,14 +62,17 @@ export function buildPoolerReport(identity: PoolerReportIdentity, cases: readonl
   assertNoForbiddenContent(identity); assertNoForbiddenContent(cases);
   check(/^[a-f0-9]{32,64}$/.test(identity.run), 'INVALID_RUN');
   check(/^[a-f0-9]{64}$/.test(identity.configHash), 'INVALID_CONFIG_HASH');
-  const ids = cases.map(entry => entry.caseId);
-  check(new Set(ids).size === ids.length, 'DUPLICATE_CASE_ID');
-  check(ids.every(caseId => catalog.includes(caseId)), 'UNKNOWN_CASE_ID');
+  // A caseId may legitimately recur once per profile variant (text/uuid/override,
+  // story025 §ACs); only a repeat of the same (caseId, profile) pair is a duplicate.
+  const keys = cases.map(entry => `${entry.caseId}\u0000${entry.profile ?? ''}`);
+  check(new Set(keys).size === keys.length, 'DUPLICATE_CASE_ID');
+  check(cases.every(entry => catalog.includes(entry.caseId)), 'UNKNOWN_CASE_ID');
   for (const entry of cases) {
     check(entry.pids.every(pid => Number.isSafeInteger(pid) && pid > 0), 'INVALID_PID');
     check(entry.sqlStates.every(state => /^[0-9A-Z]{5}$/.test(state)), 'INVALID_SQLSTATE');
   }
-  const complete = catalog.every(caseId => ids.includes(caseId)) && cases.every(entry => entry.ok)
+  const presentIds = cases.map(entry => entry.caseId);
+  const complete = catalog.every(caseId => presentIds.includes(caseId)) && cases.every(entry => entry.ok)
     && cleanup.companionAbsent && cleanup.pgAbsent;
   return Object.freeze({ format: REPORT_FORMAT, identity, cases: Object.freeze([...cases]), cleanup, complete });
 }
@@ -79,9 +82,9 @@ export function validatePoolerReport(report: unknown, catalog: readonly string[]
   const value = report as PoolerReport;
   check(value.format === REPORT_FORMAT, 'UNSUPPORTED_FORMAT');
   check(Array.isArray(value.cases), 'INVALID_RESPONSE');
-  const ids = value.cases.map(entry => entry.caseId);
-  check(new Set(ids).size === ids.length, 'DUPLICATE_CASE_ID');
-  check(ids.every(caseId => catalog.includes(caseId)), 'UNKNOWN_CASE_ID');
+  const keys = value.cases.map(entry => `${entry.caseId}\u0000${entry.profile ?? ''}`);
+  check(new Set(keys).size === keys.length, 'DUPLICATE_CASE_ID');
+  check(value.cases.every(entry => catalog.includes(entry.caseId)), 'UNKNOWN_CASE_ID');
   assertNoForbiddenContent(value);
   return value;
 }

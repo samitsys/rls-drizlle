@@ -25,6 +25,11 @@ export interface SessionCaseContext {
   readonly profile: RlsProfile;
   readonly baseline: readonly RlsRow[];
   readonly showConfig: () => Promise<string>;
+  readonly showDatabases: () => Promise<string>;
+  readonly showUsers: () => Promise<string>;
+  readonly showPools: () => Promise<string>;
+  readonly controlEndpoint: () => Promise<PoolerEndpoint>;
+  readonly adminDatabaseEndpoint: () => Promise<PoolerEndpoint>;
   readonly reconnect: () => Promise<void>;
   /** 10s/ação por budget fechado (desenho §2). */
   readonly actionDeadlineMs: number;
@@ -67,9 +72,37 @@ export async function runSessionCase(caseId: SessionCaseId, context: SessionCase
   const key = profile.key;
   switch (caseId) {
     case 'PB-S-PREFLIGHT': {
-      const config = await context.showConfig();
-      for (const line of [`pool_mode = session`]) assert.ok(config.includes(line.split(' = ')[1]!) || config.includes(line));
-      return evidence(caseId, { profile: profile.name, phases: ['console-show-config'] });
+      // F025-QA-01: structured rows compared against a closed template, never
+      // a success-text substring; plus the two cross-role boundaries the AC
+      // names explicitly (app never admin, control never the app's alias).
+      const rows = (text: string): string[][] => text.split('\n').filter(line => line.length > 0).map(line => line.split('|'));
+      const configMap = new Map(rows(await context.showConfig()).map(row => [row[0], row[1]]));
+      assert.equal(configMap.get('pool_mode'), 'session');
+      assert.equal(configMap.get('auth_type'), 'scram-sha-256');
+      assert.equal(configMap.get('listen_port'), '6432');
+
+      const control = await context.controlEndpoint();
+      const users = new Set(rows(await context.showUsers()).map(row => row[0]));
+      assert.deepEqual(users, new Set(['fixture_app', control.user, 'pgbouncer']));
+
+      const databases = rows(await context.showDatabases());
+      const appDatabase = databases.find(row => row[0] === endpoint.database);
+      assert.ok(appDatabase && appDatabase[3] === 'fixture');
+      assert.ok(databases.some(row => row[0] === 'pgbouncer'));
+      assert.deepEqual(new Set(databases.map(row => row[0])), new Set([endpoint.database, 'pgbouncer']));
+
+      // Before any app frontend has connected, only the control console's own
+      // (bouncer-internal) pool may exist — never a foreign/unexpected one.
+      const pools = rows(await context.showPools()).map(row => `${row[0]}:${row[1]}`);
+      assert.deepEqual(pools, ['pgbouncer:pgbouncer']);
+
+      // App não faz admin.
+      await expectConnectFailure(await context.adminDatabaseEndpoint(), {});
+      // Controle não acessa alias: bouncer-local identity, not a real backend role.
+      await expectConnectFailure(control, {});
+
+      return evidence(caseId, { profile: profile.name,
+        phases: ['console-show-config', 'console-show-databases', 'console-show-users', 'console-show-pools', 'app-denied-admin-db', 'control-denied-app-alias'] });
     }
     case 'PB-S-AUTH': {
       await expectConnectFailure(endpoint, { password: 'deliberately-wrong-owned-fixture' });

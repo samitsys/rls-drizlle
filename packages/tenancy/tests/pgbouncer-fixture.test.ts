@@ -26,7 +26,10 @@ class FakePoolerDocker implements Docker {
   }
   private network(): Record<string, unknown> {
     const containers: Record<string, unknown> = { [PG_CID]: { Name: PG_ALIAS } };
-    if (this.container) containers[PB_CID] = {};
+    // Real Docker only lists a container as a network member after `container
+    // start`, never at `container create --network` (see PoolerFixture.started
+    // comment) — gate on `running`, not on mere container existence.
+    if (this.running) containers[PB_CID] = {};
     return { Id: PG_NID, Containers: containers };
   }
   async call(command: Command): Promise<CommandResult> {

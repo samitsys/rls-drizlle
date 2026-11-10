@@ -2,10 +2,14 @@
 
 ## Status, objetivo e autoridade
 
-**Ready — QA independente aprovou com CONCERNS (não bloqueante) a autoria
-test-only dentro da allowlist; runtime de produção CONTINUA BLOCKED** (isto é
-17 casos test-only validados sob aprovação pontual, não a suíte completa de
-produção/pooler integrado).
+**Done — QA independente rodada 2 aprovou com PASS a autoria test-only
+dentro da allowlist (F025-QA-01 fechado, matriz SIGINT/SIGTERM construída,
+perfis uuid/override exercitados, 2 bugs reais de produção corrigidos);
+nenhuma pendência bloqueante remanescente. Runtime de produção CONTINUA
+BLOCKED por desenho, não por pendência** (isto é 31 execuções de caso
+test-only validadas sob aprovação pontual — 17 caseIds distintos, 7 com três
+variantes de perfil — não a suíte completa de produção/pooler integrado).
+Ver "Consolidação do coordenador — rodada 2" ao final do arquivo.
 
 Draft → Ready — coordenador, 09/11/2026: ownership024 liberado (story024/X02-04
 Done, QA R15 PASS pleno, mergeada em main `3fb2883`). Os quatro sub-itens de
@@ -483,3 +487,196 @@ coordenador, não dos devs/QA que executaram as rodadas):
 
 Memória consultada: sim, via resumo do coordenador desta sessão (handoff
 `PB-S-PREFLIGHT` R1/R2, autoria allowlist, QA independente).
+
+## QA Record — revisão independente rodada 2, 10/11/2026
+
+**Veredito: PASS.** Revisora não participou desta rodada de autoria; releu
+integralmente story025 (histórico completo, incluindo QA rodada 1/CONCERNS e
+achado F025-QA-01), ADR0016, desenho025-026 e os seis arquivos da allowlist
+antes de reexecutar tudo por conta própria. Nenhuma claim do autor desta
+rodada foi aceita sem reverificação direta.
+
+### Diff real desta rodada (nada commitado)
+
+`git status --porcelain` confirmou exatamente os 6 arquivos esperados da
+allowlist modificados (`pgbouncer-fixture.ts`, `pgbouncer-cases.ts`,
+`pgbouncer-report.ts`, `pgbouncer-fixture.test.ts`, `pgbouncer-report.test.ts`,
+`pgbouncer-session.integration.ts`); nenhum arquivo fora da allowlist tocado.
+`git diff --stat`: 260 inserções/37 deleções. Cada diff foi lido linha a
+linha antes de qualquer reexecução.
+
+### Reconfirmação independente de cada claim
+
+- **Bug do Docker fake corrigido** (`pgbouncer-fixture.test.ts`): confirmado
+  por leitura — o fake agora gateia membership de rede em `this.running`
+  (setado só em `container start`), não na mera existência do container,
+  espelhando o comportamento real documentado no próprio `PoolerFixture`
+  (`started`). Teste `cleanup removes the companion and proves absence; a
+  foreign label is rejected` passou.
+- **F025-QA-01 fechado**: `pgbouncer-cases.ts` agora parseia `SHOW CONFIG`
+  estruturado (`pool_mode`/`auth_type`/`listen_port` como pares chave-valor,
+  não substring), valida `SHOW USERS`/`SHOW DATABASES`/`SHOW POOLS` contra o
+  conjunto esperado de linhas, e prova as duas asserções textuais da AC via
+  `expectConnectFailure` em `adminDatabaseEndpoint()` (app como `fixture_app`
+  tentando abrir a db console `pgbouncer`) e `controlEndpoint()` (usuário
+  admin tentando abrir o alias de dados) — ambas rejeitadas na execução real
+  contra Docker. Não são tautológicas: a asserção de pools antes de qualquer
+  frontend conectar (`['pgbouncer:pgbouncer']`) e os dois `assert.rejects`
+  foram confirmados ambos `ok:true` na lane real.
+- **Matriz SIGINT/SIGTERM/setup-failure** (`pgbouncer-session.integration.ts`):
+  confirmado o padrão `fork`/child process análogo a
+  `postgres-harness.integration.ts`, com os três modos (`--pb-sigint-child`,
+  `--pb-sigterm-child`, `--pb-setup-failure-child`) e `independentAbsence`
+  verificado via `docker ... ls --filter id=...` após cada child terminar.
+- **Loop de perfis uuid/override**: confirmado em `runAllCases` — `VARIANT_CASES`
+  contém exatamente os 7 IDs do mandato (AUTH/ROLE-CRUD/ABA/RAW-MISSING/
+  ROLLBACK/OVERLAP/LEASE), e só esses iteram sobre `RLS_PROFILES` (3 perfis);
+  os demais 10 IDs usam somente o perfil `text`. Confirmado empiricamente no
+  JSON real: 17 caseIds distintos, os 7 esperados aparecendo 3× cada, os
+  outros 10 aparecendo 1× cada = 31 entradas totais.
+- **Dedup por `(caseId, profile)`** (`pgbouncer-report.ts`): confirmado por
+  leitura e pelo novo teste unitário `buildPoolerReport accepts the same
+  caseId recurring once per distinct profile variant`; `DUPLICATE_CASE_ID`
+  continua rejeitando repetição do mesmo par exato.
+- **2 bugs reais pré-existentes corrigidos**:
+  (a) `verifyPgNetwork` agora recebe e repassa `cleanup` em todos os call
+  sites relevantes — confirmado por grep: único call site com `cleanup=true`
+  é `verifyContainer(false, true)` dentro de `cleanup()`, e `verifyContainer`
+  repassa `cleanup` para `verifyPgNetwork` corretamente; os demais call sites
+  (acquire/console/endpoint/etc.) usam `cleanup=false` por design (não são
+  caminho de cleanup). Sem omissão.
+  (b) Ordem confirmada no diff de `pgbouncer-session.integration.ts`:
+  `await pooler.cleanup(); await pg.oracleRls(); await pg.cleanup();` — todas
+  as três chamadas ocorrem **antes** de `buildPoolerReport(...)`. `indexDigest`/
+  `platformManifestDigest` no report vêm de `PGBOUNCER_PIN.indexDigest`/
+  `PGBOUNCER_PIN.platformManifestDigest` (constantes fechadas), não mais de
+  `pooler.evidence.image.repoDigests[0]`/`.platform`.
+
+### Reexecução própria, do zero
+
+Todos os comandos abaixo foram rodados por esta revisora, Node `v26.13.0`
+via nvm (não reaproveitando nenhum output do autor):
+
+1. `npm run lint` — limpo (oxlint --deny-warnings, 0 ocorrências).
+2. `npm run typecheck` — `TYPECHECK: CLEAN; nativeExit=0; accepted=0;
+   unexpected=0; admission=CLEAN`.
+3. `npm run pretest` — `TYPECHECK: CLEAN`, `ADMISSION: CLEAN`, `EMISSION:
+   nativeExit=0; artifacts=125`, `PREPARE: wrapperExit=0`.
+4. `node --test .test-dist/tests/pgbouncer-fixture.test.js
+   .test-dist/tests/pgbouncer-report.test.js` — **16/16 passando**, nomes
+   confirmam cobertura alegada (ownership/config/falhas/cleanup no fixture;
+   dedup por perfil/negativos no report).
+5. `npm run build` — `TYPECHECK: CLEAN`, `EMISSION: nativeExit=0;
+   artifacts=102`.
+6. `npm run test:tooling` — **37/37 passando**.
+7. `npm test` (suíte default completa) — **2261/2261 passando**, exit 0,
+   `RUNTIME_RESULT` com `exit:0`.
+8. `docker image inspect
+   edoburu/pgbouncer@sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed`
+   — imagem já pull'ada localmente; `Id`/`Os`/`Architecture`/`User` batem
+   exatamente com `PGBOUNCER_PIN` (`linux`/`arm64`/`postgres`) e com o digest
+   usado como `X02_PGBOUNCER_IMAGE_ID`.
+9. **Lane real contra Docker**, rodada 1:
+   `X02_PGBOUNCER_IMAGE_ID=sha256:3e89f38...4d14ed node
+   packages/tenancy/scripts/run-tests.mjs pg-bouncer-session` — exit 0.
+   JSON parseado programaticamente: `complete:true`,
+   `cleanup:{companionAbsent:true,pgAbsent:true}`, **31 entradas em
+   `cases[]`, todas `ok:true`**, **exatamente 17 `caseId` distintos**, com os
+   7 esperados (AUTH/ROLE-CRUD/ABA/RAW-MISSING/ROLLBACK/OVERLAP/LEASE)
+   aparecendo 3× cada e os outros 10 aparecendo 1× cada, zero chave
+   `(caseId,profile)` duplicada. `negatives[]` com os 3 modos: setup-failure
+   (`exit:1`, `acquiredBeforeFault:false`), SIGINT (`exit:130`,
+   `acquiredBeforeFault:true`), SIGTERM (`exit:143`,
+   `acquiredBeforeFault:true`), todos com `independentAbsence:true`.
+10. Verificação física de resíduo pós-lane: `docker ps -a --filter
+    name=rls005-pb-c`, `docker ps -a --filter name=rls004-c`, `docker
+    network ls --filter name=rls004-n-` — **todos vazios**. Nenhuma limpeza
+    manual foi necessária.
+11. **Lane real rodada 2** (idempotência/flakiness): mesmo comando repetido
+    — resultado idêntico (`complete:true`, 31/31 `ok:true`, mesmos 3
+    negativos com `independentAbsence:true`) e resíduo zero novamente após a
+    segunda execução.
+
+### Achados desta rodada
+
+Nenhum achado bloqueante. Observações não bloqueantes, herdadas e ainda
+válidas (não pioraram nem foram reintroduzidas por esta rodada):
+
+- `OBS025-QA-02` (info, já conhecida): `PB-S-CHURN` e `PB-S-RECONNECT`
+  continuam com implementação idêntica no catálogo — não é erro, apenas
+  ausência de diferenciação própria entre os dois ACs.
+- Pendências de escopo já divulgadas e ainda corretas, não bloqueantes desta
+  rodada: casos `PB-T-*` (story026, não escritos por decisão explícita),
+  `imageId` do PgBouncer não fixado por design fail-closed (aceito), canal
+  ASCII-only de `docker cp` ainda não exercitado contra bytes >0x7F reais
+  (dado gerado nesta story continua sempre ASCII).
+
+### Avaliação dos 7 critérios do projeto
+
+Code review (diff linha a linha dos 6 arquivos), testes unitários (16/16 +
+37/37 tooling + 2261/2261 suíte default), ACs session (31 execuções de caso
+contra Docker real, 2 rodadas idênticas), ausência de regressão (suíte
+completa 2261/2261 sem nenhuma falha nova), segurança (role sem
+superuser/BYPASSRLS confirmada nos casos ROLE-CRUD/PREFLIGHT, cross-tenant
+write negado, app não acessa console admin, controle não acessa alias de
+dados, report sanitizado sem DSN/senha/auth_file), documentação (story/ADR/
+desenho coerentes com o código) — todos satisfatórios. Performance não é
+alvo nesta etapa. Runtime de produção permanece corretamente **BLOCKED** por
+desenho (fora do escopo desta autoria test-only), o que é esperado, não um
+achado.
+
+### Gate
+
+`docs/qa/gates/025-pgbouncer-session.yml` atualizado com um novo documento
+YAML (`---`) para esta rodada — `gate: PASS`, `integrated_verdict: PASS`,
+sem waiver de segurança. Histórico da rodada 1 preservado no mesmo arquivo,
+sem alteração.
+
+Memória consultada: não (contexto integral veio da leitura desta sessão —
+story025 completa incluindo histórico, ADR0016, desenho025-026, os seis
+arquivos da allowlist e suas reexecuções). Stop: parecer entregue; transição
+de status e consolidação de limites seguem sendo decisão exclusiva do
+coordenador, registradas aqui apenas como reflexo do veredito desta QA.
+
+## Consolidação do coordenador — rodada 2, 10/11/2026
+
+Checklist original (5 itens, fechado na rodada 1) permanece válido. Das
+pendências herdadas listadas na consolidação da rodada 1
+("F025-QA-01, imageId não fixado, matriz SIGINT/SIGTERM não construída,
+perfis uuid/override não exercitados, story026 sem allowlist própria"),
+quatro das cinco foram endereçadas nesta rodada; a quinta nunca foi
+pendência desta story:
+
+- **F025-QA-01 — fechado.** `PB-S-PREFLIGHT` valida `SHOW CONFIG/DATABASES/
+  USERS/POOLS` estruturados e prova as duas negações cross-role exigidas
+  pela AC. QA independente confirmou por leitura de código, não só output.
+- **Matriz SIGINT/SIGTERM — construída.** 3 modos (setup-failure/SIGINT/
+  SIGTERM) em `pgbouncer-session.integration.ts`, mesmo padrão de
+  `postgres-harness.integration.ts`, verificados 2× contra Docker real com
+  ausência independente de resíduo em ambas as execuções.
+- **Perfis uuid/override — exercitados.** 7 dos 17 `caseId` rodam 3× (uma
+  vez por perfil); os outros 10 continuam `text`-only por design da story.
+- **2 bugs reais de produção, nunca antes executados, encontrados e
+  corrigidos nesta rodada** (não eram pendência conhecida, surgiram ao
+  construir a matriz de sinais): `verifyPgNetwork` não repassava `cleanup`,
+  quebrando o próprio cleanup sob sinal abortado; e o report era montado
+  antes de `pg.cleanup()` rodar, zerando `pgAbsent`/`complete` sempre.
+- **story026 (transaction) sem allowlist própria** — permanece correta e
+  deliberadamente fora de escopo desta story; pertence ao autor de 026.
+
+**Status final desta etapa: Done** para o recorte test-only dentro da
+allowlist fechada. Isto **continua não sendo GO para runtime de produção**
+— o GO_CONDITIONAL do ADR0016 cobriu exclusivamente a autoria test-only
+provada aqui (31 execuções de caso contra Docker real, 2 rodadas QA
+independentes, PASS pleno na segunda); preprovisionamento contínuo oficial,
+pipeline integrado ou qualquer execução adicional além da already-approved
+exige nova aprovação explícita do usuário, inalterado desde a rodada 1.
+Nenhuma pendência bloqueante remanescente desta story; `OBS025-QA-02`
+(PB-S-CHURN/PB-S-RECONNECT idênticos) e as limitações de escopo já
+divulgadas (`PB-T-*`, imageId fail-closed, canal ASCII-only não testado
+contra bytes >0x7F) seguem como notas informativas, não achados.
+
+Memória consultada: sim, via todo o histórico desta sessão (pivô
+Temporal/patch físico, renumeração ADR/stories, merge do PR#8, e esta
+rodada 2 de story025 do início ao fim, incluindo o despacho do subagente de
+QA independente e seu veredito PASS).

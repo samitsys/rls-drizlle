@@ -99,3 +99,88 @@ evidence:
   - docs/stories/025-pgbouncer-session.md
   - docs/decisions/0016-pgbouncer-validation.md
   - docs/planning/pgbouncer-source-selection.json
+---
+schema: 1
+story: '025'
+gate: PASS
+delivery: PASS_TEST_ONLY_RUNTIME_BLOCKED
+integrated_verdict: PASS
+round: 2
+status_reason: >
+  Rodada 2 de autoria test-only dentro da mesma allowlist fechada (motivo:
+  fechar F025-QA-01 da rodada 1, construir a matriz SIGINT/SIGTERM, exercitar
+  perfis uuid/override, corrigir 2 bugs reais pré-existentes nunca antes
+  executados). QA independente desta rodada não participou da autoria,
+  releu story025 completa (incluindo histórico da rodada 1) e reexecutou do
+  zero: lint/typecheck/pretest/build/test:tooling/npm test limpos
+  (16/16 + 37/37 + 2261/2261), lane real contra Docker rodada 2x
+  (idempotência), 31/31 casos ok:true (17 caseIds distintos, 7 com 3
+  variantes de perfil cada), complete:true, cleanup físico sem resíduo em
+  ambas as execuções, 3 negativos de sinal/falha com independentAbsence:true
+  e exit codes corretos. F025-QA-01 fechado: PB-S-PREFLIGHT agora valida
+  SHOW CONFIG/DATABASES/USERS/POOLS estruturados contra template e prova as
+  duas negações de conexão cross-role exigidas pela AC. Nenhum achado
+  bloqueante nesta rodada.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta rodada 2'
+updated: '2026-11-10'
+story_status_changed: false
+top_issues: []
+carried_over_non_blocking:
+  - id: OBS025-QA-02
+    severity: info
+    summary: >
+      PB-S-CHURN e PB-S-RECONNECT continuam com implementação idêntica no
+      catálogo; não é erro, apenas ausência de diferenciação própria.
+    blocking: false
+  - summary: 'Casos PB-T-* (story026) continuam não escritos por decisão explícita, fora do escopo desta story.'
+    blocking: false
+  - summary: 'imageId do PgBouncer continua não fixado por design fail-closed (aceito).'
+    blocking: false
+  - summary: 'Canal ASCII-only de docker cp continua não exercitado contra bytes >0x7F reais (dado gerado nesta story é sempre ASCII).'
+    blocking: false
+independent_reexecution:
+  performed_by: 'QA independente rodada 2, 10/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'node --test .test-dist/tests/pgbouncer-fixture.test.js .test-dist/tests/pgbouncer-report.test.js'
+    - 'npm run build'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'docker image inspect edoburu/pgbouncer@sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed'
+    - 'X02_PGBOUNCER_IMAGE_ID=sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed node packages/tenancy/scripts/run-tests.mjs pg-bouncer-session (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls005-pb-c / docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (pós ambas as execuções)'
+  scope_chosen: >
+    Reexecução completa de todos os gates do projeto mais a lane oficial
+    rodada 2x (idempotência/flakiness), em vez de amostra parcial: cobre
+    exatamente o comando autorizado pela story e detecta flakiness que uma
+    única execução não revelaria.
+  result: '16/16 + 37/37 + 2261/2261 unit/tooling/suite; lane real 31/31 ok:true em ambas as execuções; zero resíduo Docker em ambas'
+  reused_vs_new: 'Imagem PgBouncer já estava pull-ada localmente (nenhum pull novo necessário); todo o código reexecutado é o diff local não commitado desta rodada.'
+cases:
+  mandate_total: 16
+  mandate_passed: 16
+  plus_preflight_reaffirmed: 1
+  total_case_entries: 31
+  distinct_case_ids: 17
+  variant_case_ids: ['PB-S-AUTH', 'PB-S-ROLE-CRUD', 'PB-S-ABA', 'PB-S-RAW-MISSING', 'PB-S-ROLLBACK', 'PB-S-OVERLAP', 'PB-S-LEASE']
+  lru_classification: NOT_APPLICABLE
+  profiles_exercised: ['text', 'uuid', 'override']
+waiver:
+  active: false
+  scope: 'Sem waiver de segurança nesta rodada; PASS pleno, sem achado bloqueante nem não bloqueante novo.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+limits:
+  - 'NÃO é GO para runtime de produção: preprovisionamento oficial contínuo, integração Nest/pooler e story026/PB-T-* continuam fora deste parecer.'
+  - 'postgres.js permanece CONDITIONAL/NOT_MEASURED para pooler; esta rodada é pg direto apenas.'
+  - 'Source PASS não prova instalação, integração Nest/pooler ou ALL-01.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/025-pgbouncer-session.md (seção "QA Record — revisão independente rodada 2, 10/11/2026")
+  - docs/decisions/0016-pgbouncer-validation.md
+  - docs/implementation/025-026-pgbouncer-design.md
