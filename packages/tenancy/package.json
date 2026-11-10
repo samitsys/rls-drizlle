@@ -34,6 +34,10 @@
     "./postgres-js": {
       "types": "./dist/postgres-js/index.d.ts",
       "import": "./dist/postgres-js/index.js"
+    },
+    "./postgres-js/nest": {
+      "types": "./dist/postgres-js/nest/index.d.ts",
+      "import": "./dist/postgres-js/nest/index.js"
     }
   },
   "files": [

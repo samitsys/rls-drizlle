@@ -255,6 +255,7 @@ export function finalizeBuildBin(pkg, staging, owner, files, manifestHash) {
       './nest': { types: './dist/nest/index.d.ts', import: './dist/nest/index.js' },
       './cli': { types: './dist/cli/index.d.ts', import: './dist/cli/index.js' },
       './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/postgres-js/index.js' },
+      './postgres-js/nest': { types: './dist/postgres-js/nest/index.d.ts', import: './dist/postgres-js/nest/index.js' },
     }), 'Unauthorized private bin/exports');
   const binRelative = 'cli/main.js', bin = path.join(staging, binRelative);
   requireThat(Object.hasOwn(files, binRelative), 'Missing inventoried bin');

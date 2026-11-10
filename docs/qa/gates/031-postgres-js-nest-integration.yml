@@ -1,0 +1,175 @@
+schema: 1
+story: '031'
+gate: CONCERNS
+delivery: CONCERNS_NEW_PUBLIC_API_SURFACE
+integrated_verdict: CONCERNS
+status_reason: >
+  Primeira implementação desta story (módulo Nest novo PostgresJsTenancyModule
+  em src/postgres-js/nest/, análogo ao TenancyModule pg existente, reaproveitando
+  syncRegistration/asyncRegistration de src/nest/registration.ts sem
+  modificação) reexecutada de forma independente do zero. Diff confirmado
+  restrito a 3 arquivos modificados (package.json: novo export; 
+  compile-checked.mjs: entrada de allowlist; run-tests.mjs: entrada de lane) 
+  mais os 4 artefatos novos declarados; git diff --stat dos arquivos frozen
+  (src/nest/, src/drizzle/, src/postgres-js/{capture,executor,contracts,
+  errors,ownership,transaction}.ts) vazio — nenhum tocado. Gates completos
+  (lint/typecheck/pretest/build/test:tooling/npm test) reexecutados do zero
+  em Node v26.13.0, todos limpos: 37/37 e 2266/2266 sem regressão (+5 exatos
+  dos testes unitários novos). Teste de regressão real do achado 3 (allowlist
+  de exports): build falha com "Unauthorized private bin/exports" sem a
+  correção, limpo com ela — confirmado por git stash/pop real, não apenas
+  descrição. Lane real postgres-js-nest rodada 2x contra Docker, ambas
+  result.ok:true, zero resíduo físico em ambas as execuções (containers e
+  redes), nenhum processo pendurado ao final. Isolamento A/B/A/B via
+  PostgresJsTenancyModule + db.transaction real, cross-tenant write
+  rejeitado, CRUD próprio ponta a ponta, driver postgres.js real (não pg),
+  PostgreSQL real com RLS. Achado 1 (capture round-trip) e achado 2
+  (shutdown não exposto via DI) confirmados corretos e razoáveis por leitura
+  linha a linha comparando com o módulo pg equivalente. 2 achados low, não
+  bloqueantes, ambos de precisão de cobertura de teste (não de comportamento
+  incorreto): a claim do achado 4 sobre "teste dedicado" de compartilhamento
+  de registry pg/postgres-js overclaims o que o teste realmente cobre
+  (F031-QA-01); AC4 (duplicate registration) só tem teste explícito para
+  forRoot, não para forContext (F031-QA-02). Ausência de cobertura formal de
+  "pacote instalado" para o novo subpath (./postgres-js/nest) é um limite de
+  escopo explícito e coerente com a própria story, não um achado.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-10'
+story_status_changed: true
+top_issues:
+  - id: F031-QA-01
+    severity: low
+    category: tests
+    description: >
+      O Dev Agent Record do achado 4 afirma que o compartilhamento de
+      registry entre TenancyModule (pg) e PostgresJsTenancyModule
+      (postgres.js) está "confirmado com um teste dedicado (duplicate
+      registration)". O teste dedicado existente
+      (postgres-js-nest-module.test.ts, caso "duplicate registration within
+      the module") registra duas instâncias de PostgresJsTenancyModule.forRoot
+      — não exercita a combinação cross-driver (pg + postgres.js no mesmo
+      app) que o achado descreve. A conclusão arquitetural em si (REGISTRY/
+      MARKER/RESERVATION são símbolos module-level únicos em
+      src/nest/registration.ts, compartilhados por qualquer módulo que os
+      importe) está correta por leitura do código, mas não há prova e2e
+      direta dessa combinação específica em nenhum teste do repositório.
+    recommendation: >
+      Adicionar um teste explícito que registre TenancyModule.forRoot (pg) e
+      PostgresJsTenancyModule.forRoot (postgres.js) no mesmo app Nest e
+      confirme a rejeição TENANT_NEST_DUPLICATE_REGISTRATION, transformando a
+      inferência arquitetural em prova direta.
+    blocking: false
+  - id: F031-QA-02
+    severity: low
+    category: tests
+    description: >
+      AC4 ("registro duplicado no mesmo container é rejeitado") só tem teste
+      explícito para forRoot. forContext herda a mesma lógica de
+      registration() (compartilhada por syncRegistration/asyncRegistration),
+      e o módulo pg já cobre duplicata envolvendo forContext em seu próprio
+      teste — então o mecanismo subjacente está bem testado em geral — mas
+      não existe um teste específico de PostgresJsTenancyModule.forContext
+      duplicado.
+    recommendation: >
+      Adicionar um caso de teste de duplicate registration via
+      PostgresJsTenancyModule.forContext (ou forContext × forRoot) para
+      fechar a cobertura simétrica com o módulo pg.
+    blocking: false
+non_blocking_notes:
+  - >
+    tests/support/supported-subpaths.ts e o fixturePackage sintético de
+    package-content.test.ts não foram atualizados para incluir
+    ./postgres-js/nest — confirmado por leitura, consistente com o escopo
+    "Fora" declarado pela própria story (sem testes de instalação formal
+    para este subpath). Não é um achado; é um limite de escopo aceito.
+independent_reexecution:
+  performed_by: 'QA independente, 10/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'npm run build'
+    - 'git stash push -- scripts/compile-checked.mjs && npm run build (regressão do achado 3, falha esperada) && git stash pop && npm run build (restaurado, limpo)'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'node --test .test-dist/tests/postgres-js-nest-module.test.js'
+    - 'node packages/tenancy/scripts/run-tests.mjs postgres-js-nest (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (baseline e após cada execução)'
+    - 'ps aux | grep -i "run-tests\|npm test" (confirmação de ausência de processo pendurado ao final)'
+  scope_chosen: >
+    Gates completos do zero, teste de regressão real do achado mais crítico
+    (guard de build), lane oficial rodada 2x para confirmar idempotência,
+    mais verificação física de resíduo Docker e de processos após cada
+    execução.
+  result: >
+    Todos os gates limpos; build falha corretamente sem a correção do
+    achado 3 e passa com ela; 37/37 e 2266/2266 sem regressão; lane real
+    ok:true nas duas rodadas; zero resíduo Docker e nenhum processo
+    pendurado em nenhum momento.
+  reused_vs_new: >
+    Todo o código reexecutado é o diff local não commitado desta rodada;
+    nenhum resultado do autor foi reaproveitado sem reexecução própria.
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  variants_exercised: ['forRoot', 'forRootAsync', 'forContext']
+  new_variants_added: 0
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: partially_demonstrated_see_F031_QA_02
+    AC5: demonstrated
+    AC6: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver de segurança nesta rodada; CONCERNS por 2 achados low não bloqueantes de cobertura de teste.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+limits:
+  - 'NÃO é GO para runtime de produção: esta story valida a integração de API nova (DI, tokens, registro), não aprova deploy.'
+  - 'Não cobre HTTP E2E completo (guards/decorators/interceptors), batch/pipeline (X02-06), novas query shapes (X02-07) ou views (X02-08) — explicitamente fora de escopo.'
+  - 'Não cobre instalação formal de pacote (pack real/consumidor externo) para o novo subpath ./postgres-js/nest — limite de escopo aceito, ver non_blocking_notes.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/031-postgres-js-nest-integration.md (seção "QA Record — revisão independente, 10/11/2026" e "Dev Agent Record — remediação dos achados F031-QA-01/02")
+  - packages/tenancy/src/nest/module.ts (módulo pg usado como referência de comparação)
+  - packages/tenancy/src/nest/registration.ts (seam privada compartilhada, intocada)
+  - packages/tenancy/src/postgres-js/capture.ts (origem do achado 1)
+  - packages/tenancy/tests/postgres-js-nest-module.test.ts
+  - packages/tenancy/tests/postgres-js-nest.integration.ts
+remediation:
+  performed_by: 'autor da implementação (não a QA independente), a pedido do coordenador, 10/11/2026'
+  note: >
+    Veredito CONCERNS acima preserva o registro histórico da rodada de QA
+    independente; esta seção documenta a correção aplicada depois, não uma
+    nova rodada de QA. Nenhuma nova verificação externa foi despachada —
+    ambos achados eram low/não bloqueantes e a correção é puramente adição
+    de cobertura de teste, sem mudança de comportamento em src/.
+  items:
+    - id: F031-QA-01
+      outcome: fixed
+      evidence: >
+        Novo teste "X02-05/cross-driver duplicate registration: pg
+        TenancyModule + PostgresJsTenancyModule share the same registry" —
+        registra TenancyModule.forRoot (pg, pg.Pool inerte via novo helper
+        inertPool()) e PostgresJsTenancyModule.forRoot (postgres.js) no
+        mesmo app, confirma TENANT_NEST_DUPLICATE_REGISTRATION. Prova direta
+        do cenário cross-driver, não mais só inferência de leitura.
+    - id: F031-QA-02
+      outcome: fixed
+      evidence: >
+        Novo teste "X02-05/duplicate registration via forContext is
+        rejected" — mesmo padrão do teste forRoot já existente, usando
+        PostgresJsTenancyModule.forContext dos dois lados.
+  reverified:
+    - 'npm run lint / typecheck / build — limpos (artifacts=110, inalterado)'
+    - 'npm run test:tooling — 37/37'
+    - 'npm test — 2268/2268 (+2 exatos dos testes novos, era 2266)'
+    - 'node --test .test-dist/tests/postgres-js-nest-module.test.js — 7/7 (eram 5)'
+    - 'node packages/tenancy/scripts/run-tests.mjs postgres-js-nest — result.ok:true, zero resíduo'
