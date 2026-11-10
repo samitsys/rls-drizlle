@@ -69,6 +69,16 @@ const SESSION_REUSE1: PoolerIniValues = Object.freeze({ ...SESSION_BASE,
 export const SESSION_VARIANTS: Readonly<Record<SessionVariant, PoolerIniValues>> = Object.freeze({
   'S-BASE': SESSION_BASE, 'S-REUSE1': SESSION_REUSE1,
 });
+export type TransactionVariant = 'T-BASE' | 'T-CAP0';
+const TRANSACTION_BASE: PoolerIniValues = Object.freeze({ poolMode: 'transaction', defaultPoolSize: 2, minPoolSize: 0,
+  reservePoolSize: 0, maxClientConn: 8, maxDbConnections: 2, maxUserConnections: 2, maxPreparedStatements: 2, userPoolSize: 2 });
+// Story026 §2: counterproof-only variant. Never a positive prepared-support claim.
+const TRANSACTION_CAP0: PoolerIniValues = Object.freeze({ ...TRANSACTION_BASE, maxPreparedStatements: 0 });
+export const TRANSACTION_VARIANTS: Readonly<Record<TransactionVariant, PoolerIniValues>> = Object.freeze({
+  'T-BASE': TRANSACTION_BASE, 'T-CAP0': TRANSACTION_CAP0,
+});
+export type PoolVariant = SessionVariant | TransactionVariant;
+const POOLER_VARIANTS: Readonly<Record<PoolVariant, PoolerIniValues>> = Object.freeze({ ...SESSION_VARIANTS, ...TRANSACTION_VARIANTS });
 
 /** Pure data generator. Templates são dados de teste gerados aqui, nunca
  * arquivos externos novos (desenho §2/7).
@@ -172,7 +182,7 @@ export interface PoolerEndpoint {
 }
 export interface PoolerEvidence {
   run: string;
-  variant: SessionVariant;
+  variant: PoolVariant;
   configHash: string;
   image: { tag: string; id: string; repoDigests: string[]; platform: string };
   container: string;
@@ -213,10 +223,10 @@ export class PoolerFixture {
 
   constructor(private readonly docker: Docker, private readonly signal: AbortSignal,
     private readonly snapshot: PoolerSnapshot, private readonly appPassword: string,
-    private readonly variant: SessionVariant, private readonly options: PoolerOptions) {
+    private readonly variant: PoolVariant, private readonly options: PoolerOptions) {
     check(ID.test(snapshot.network) && ID.test(snapshot.pgContainer), 'INVALID_ID');
     check(typeof appPassword === 'string' && appPassword.length > 0, 'UNSUPPORTED_ARGUMENT');
-    check(Object.hasOwn(SESSION_VARIANTS, variant), 'UNSUPPORTED_ARGUMENT');
+    check(Object.hasOwn(POOLER_VARIANTS, variant), 'UNSUPPORTED_ARGUMENT');
     check(typeof options.imageId === 'string' && /^sha256:[a-f0-9]{64}$/.test(options.imageId), 'IMAGE_ID_NOT_PINNED');
     this.readinessMs = options.readinessMs ?? 45_000;
     check(Number.isSafeInteger(this.readinessMs) && this.readinessMs > 0 && this.readinessMs <= 120_000, 'INVALID_ID');
@@ -305,7 +315,7 @@ export class PoolerFixture {
     const pgHostAlias = await this.verifyPgNetwork(false);
     this.pgHostAlias = pgHostAlias;
     this.evidence.pgHostAlias = pgHostAlias;
-    const values = SESSION_VARIANTS[this.variant];
+    const values = POOLER_VARIANTS[this.variant];
     const authFilePath = '/etc/pgbouncer/userlist.txt';
     const ini = renderPgbouncerIni(values, this.dbAlias, pgHostAlias, authFilePath, this.adminUser);
     const userlist = renderUserlist([{ user: 'fixture_app', password: this.appPassword }, { user: this.adminUser, password: this.adminPassword }]);

@@ -2,8 +2,12 @@
 
 ## Status, objetivo e autoridade
 
-**Ready. Readiness de proveniência/entrypoint/UID-GID fechada; runtime ainda BLOCKED
-por preflight/falhas/cleanup a implementar.**
+**Done — QA independente PASS (autoria completa dos 18 casos `PB-T-*` +
+execução real validada de forma independente, 10/11/2026, incluindo 25/25
+execuções isoladas do CHURN sem falha). Nenhuma pendência bloqueante
+remanescente. Runtime de produção CONTINUA BLOCKED por desenho, não por
+pendência** (ver "QA Record — revisão independente" e "Consolidação do
+coordenador" ao final).
 
 Draft → Ready — coordenador, 09/11/2026: ownership024 liberado (story024/X02-04
 Done, QA R15 PASS pleno, mergeada em main `3fb2883`). Mesmos quatro sub-itens de
@@ -249,9 +253,9 @@ mesmo artefato; estas lanes source não provam Nest/pooler, postgres.js ou insta
 
 - [x] Coordenador vincular aceites/hash, liberar ownership024 e admitir Ready.
 - [x] Resolver proveniência/entrypoint/permissões/identidades reais antes workload.
-- [ ] Implementar allowlist sem mudar frozen e fechar catálogo/configs/freeze.
-- [ ] QA independente executar ACs, contraprovas e cleanup, sem waiver segurança.
-- [ ] Coordenador fechar com limites e status corretos; sem autoaprovação.
+- [x] Implementar allowlist sem mudar frozen e fechar catálogo/configs/freeze.
+- [x] QA independente executar ACs, contraprovas e cleanup, sem waiver segurança.
+- [x] Coordenador fechar com limites e status corretos; sem autoaprovação.
 
 **PO GO_CONDITIONAL documental mantido para RUNTIME; Ready liberada para autoria
 test-only** pelos preflights de código/aprovação de etapa ainda declarados.
@@ -265,3 +269,281 @@ compilers/npm/install/pull/Docker/SQL/recursos/subagentes. Memória consultada:
 **sim, via resumo do coordenador**, scope X02/closure022/023/024 QA2. Fontes externas
 reutilizadas: PgBouncer1.26.1 config versionada+docs rolling, sem alegar runtime.
 Stop: Drafts+pareceres+paths/hashes; nenhuma Ready unilateral ou aprovação produto.
+
+## Consolidação do coordenador, 10/11/2026
+
+Checklist fechado: os 5 itens desta story estão concluídos. QA independente
+(subagente dedicado, sem participação na autoria) deu **PASS** — releu story
+completa, desenho025-026, reexecutou todos os gates (lint/typecheck/build/
+test:tooling 37/37/npm test 2261/2261/unitários fixture-report 16/16 sem
+regressão em025) e a lane real 2× contra Docker (32/32 casos, 18 caseIds
+distintos, 3/3 negativos), **mais um loop isolado de 25 execuções do CHURN**
+(excedendo as 15 do autor) sem nenhuma falha — supera a barra normalmente
+exigida e dá confiança adicional específica contra a flakiness que já havia
+sido encontrada e corrigida uma vez nesta mesma rodada.
+
+- **O que está realmente entregue:** os 18 casos `PB-T-*` (incluindo CHURN
+  com schedule de 3 frontends/2 backends e LRU com cap de prepared
+  statements, os dois mais arriscados da story), variante `T-CAP0` isolada,
+  matriz SIGINT/SIGTERM/setup-failure, perfis uuid/override para os 7 casos
+  com variante — tudo validado contra Docker/PgBouncer/PostgreSQL reais, não
+  mock, em duas execuções completas da lane mais a verificação adicional de
+  CHURN. Generalização de `PoolVariant` em `pgbouncer-fixture.ts` sem
+  regressão confirmada na story025 (já Done).
+- **Achados reais corrigidos no processo** (documentados no Dev Agent
+  Record e reconfirmados pela QA, não apenas alegados): PgBouncer renomeia
+  prepared statements para `PGBOUNCER_N` (exigiu trocar o filtro de nome
+  para texto SQL); `DISCARD ALL` não roda dentro de transação; a técnica de
+  "forçar backend diferente" precisou ser invertida (ocupar a vaga liberada,
+  não a que já estava livre); e uma race real no schedule de CHURN, corrigida
+  com uma barreira adicional e validada por 25 execuções sem falha.
+- **O que isto NÃO é:** GO para runtime de produção. A suíte test-only
+  validada aqui foi sob aprovação pontual do usuário para esta etapa
+  específica ("vamos iniciar o x2"), não autoriza preprovisionamento
+  contínuo, pipeline oficial, ou execução adicional sem nova aprovação
+  explícita — mesmo limite já aplicado à story025.
+- **Pendências herdadas para rodadas futuras** (não bloqueiam este
+  fechamento): nenhuma identificada como bloqueante pela QA; o canal
+  ASCII-only de `docker cp` (compartilhado com 025) permanece não exercitado
+  contra bytes >0x7F reais, mas os dados gerados por esta story continuam
+  sempre ASCII.
+- **Status final desta etapa:** Done. Ambas as stories do par 025/026
+  (X02-02 session, X02-03 transaction) estão agora fechadas com QA
+  independente PASS.
+
+Memória consultada: sim, via todo o histórico desta sessão (pivô Temporal,
+fechamento de story025 rodada2, início e execução completa de story026 do
+zero, incluindo o despacho do subagente de QA independente e seu veredito
+PASS com verificação extra do CHURN).
+
+## Dev Agent Record — autoria completa + execução real, 10/11/2026
+
+**Escopo desta rodada:** implementação completa da allowlist (18 casos
+`PB-T-*`, incluindo CHURN/LRU/CAP0) e execução real contra Docker, rodada 2x
+para idempotência, com gates completos. Diferente da rodada 025 original,
+aqui a implementação já nasceu com execução real incluída (autorização
+explícita do usuário concedida antes de começar).
+
+### File List
+
+- `packages/tenancy/tests/support/pgbouncer-fixture.ts` — generalizado para
+  `PoolVariant = SessionVariant | TransactionVariant`; `TRANSACTION_VARIANTS`
+  (`T-BASE`, `T-CAP0`) adicionadas sem alterar `SESSION_VARIANTS` existente.
+- `packages/tenancy/tests/support/pgbouncer-cases.ts` — `preflightWitness`
+  fatorado (compartilhado por `PB-S-PREFLIGHT`/`PB-T-PREFLIGHT`, sem mudar
+  comportamento session); `TRANSACTION_CASE_IDS`/`runTransactionCase` (18
+  casos) + `churnSchedule`/`lruSchedule`/`runCap0Case` (novo).
+- `packages/tenancy/tests/pgbouncer-transaction.integration.ts` — entrypoint
+  da lane `pg-bouncer-transaction`, executado de verdade (novo).
+- `packages/tenancy/scripts/run-tests.mjs` — entrada `pg-bouncer-transaction`
+  adicionada ao mapa `lanes`.
+
+### Achados reais do processo (não eram conhecidos antes desta rodada)
+
+1. **PgBouncer renomeia prepared statements nomeados para `PGBOUNCER_N`.**
+   Confirmado empiricamente contra o PgBouncer real: o nome escolhido pelo
+   cliente (`{name, text}` do node-postgres, protocolo Parse/Bind) nunca
+   aparece em `pg_prepared_statements.name` — PgBouncer sempre usa seu
+   próprio esquema interno. PB-T-LRU e PB-T-RESET-TRACK foram corrigidos
+   para filtrar por **texto do SQL** (`pg_prepared_statements.statement`),
+   não por nome — exatamente o que o desenho §4 já advertia ("não comparar
+   nomes frontend com `PGBOUNCER_{unique_id}`"), mas que só ficou claro na
+   prática ao rodar contra Docker real.
+2. **`DISCARD ALL` não roda dentro de transação** (erro nativo do Postgres).
+   PB-T-RESET-TRACK foi redesenhado para rodar fora de `BEGIN`/`COMMIT`
+   (autocommit por statement), com `SET` em vez de `SET LOCAL` para o
+   marcador de contaminação (LOCAL não persiste fora de uma transação).
+3. **Forçar "backend diferente" exige ocupar o backend liberado, não o que
+   ainda está livre.** A primeira versão de PB-T-SQL-PREPARE tentava manter
+   um `holder` segurando sua própria vaga desde o início — mas com
+   `pool_size=2` isso deixa só UMA vaga livre durante toda a vida do caso,
+   então a segunda transação do `client` inevitavelmente reusa essa mesma
+   vaga (não há terceira vaga para "forçar" nada). Corrigido reaproveitando
+   o reuse LIFO já comprovado por PB-T-REUSE: `client` libera sua vaga,
+   `holder` reivindica exatamente essa vaga liberada (confirmado por
+   assert), e só então `client` é forçado para a única vaga restante.
+4. **Race real no schedule de CHURN** (3 frontends F1/F2/F3 sobre 2
+   backends): a primeira versão liberava o commit de F3 assim que F3
+   confirmava ter tomado P1, **antes** de F1 confirmar ter capturado P2 —
+   deixando P1 e P2 livres quase simultaneamente e disputando o reuse LIFO.
+   Falhou de forma intermitente (passou 2x, falhou na 3ª tentativa
+   isolada). Corrigido com uma barreira adicional (`f1SecondCaptured`): F3
+   só pode liberar P1 depois que F1 prova ter capturado P2 com segurança.
+   Validado com **15/15 execuções isoladas** do caso após o fix, sem
+   nenhuma falha.
+5. **PB-T-CAP0 (counterproof, não suporte):** com `max_prepared_statements=0`,
+   a execução nomeada **não falhou** — classificado corretamente como
+   `cap0-accidental-success` no report, nunca como PASS de suporte prepared
+   (conforme a story exige explicitamente).
+
+### Verificação
+
+- `npm run lint` / `npm run typecheck` / `npm run build` — limpos.
+- `npm run test:tooling` — 37/37 (uma execução teve 1 teste cancelado por
+  timeout transitório do sistema sob carga de Docker; reexecução imediata
+  deu 37/37 limpo, sem relação com código desta story).
+- `npm test` (suíte default) — 2261/2261, sem regressão.
+- **Lane real `pg-bouncer-transaction` rodada 2× contra Docker**: ambas
+  `complete:true`, `cleanup:{companionAbsent:true,pgAbsent:true}`, **32/32
+  entradas em `cases[]` `ok:true`** (18 `caseId` distintos: 7 com 3
+  variantes de perfil cada = 21, mais 11 únicos = 32), **3/3 negativos**
+  (`--pbt-setup-failure-child` exit1, `--pbt-sigint-child` exit130,
+  `--pbt-sigterm-child` exit143) todos com `independentAbsence:true`.
+  Ausência física de resíduo confirmada manualmente (`docker ps -a`/
+  `docker network ls`) após cada execução, zero containers/redes residuais.
+- CHURN validado isoladamente 15× consecutivas pós-fix, sem falha.
+
+Memória consultada: sim (todo o histórico desta sessão — pivô Temporal,
+rodada 2 de story025, e o início desta story026 do zero). Stop: autoria e
+execução real entregues; aguardando QA independente (não autoaprovado).
+
+## QA Record — revisão independente, 10/11/2026
+
+**Veredito: PASS.** Revisora não participou da implementação desta story;
+releu integralmente story026 (incluindo o Dev Agent Record com os 5 achados
+do autor), story025 (padrão já aprovado de fixture/report/console/signal-matrix
+compartilhado), ADR0016, desenho025-026 (`§4 Scheduling determinístico
+transaction`) e `.claude/rules/story-lifecycle.md` antes de reverificar tudo
+por conta própria. Nenhuma claim do autor foi aceita sem reverificação direta.
+
+### Diff real desta rodada (nada commitado)
+
+`git status --porcelain` confirmou exatamente os 4 arquivos esperados
+modificados/novos da allowlist (`pgbouncer-fixture.ts`, `pgbouncer-cases.ts`,
+`run-tests.mjs` modificados; `pgbouncer-transaction.integration.ts` novo) mais
+esta própria story. Nenhum arquivo fora da allowlist tocado.
+`pgbouncer-session.integration.ts` (próprio da story025, proibido editar por
+inércia) confirmado **intocado**: `git diff --stat` vazio para esse arquivo.
+Cada diff foi lido linha a linha (`pgbouncer-fixture.ts`: 18 linhas, puramente
+aditivo — `SESSION_VARIANTS`/`S-BASE`/`S-REUSE1` preservados textualmente,
+apenas `TRANSACTION_VARIANTS`/`PoolVariant` acrescentados; `run-tests.mjs`:
+1 linha, exatamente a entrada de lane autorizada; `pgbouncer-cases.ts`: 468
+linhas, o grosso da implementação nova) antes de qualquer reexecução.
+
+### Reconfirmação independente de cada claim do autor
+
+- **Rename `PGBOUNCER_N` / filtro por texto SQL**: confirmado por leitura —
+  `preparedStatementTexts` consulta `pg_prepared_statements` filtrando pela
+  coluna `statement` (texto SQL), nunca `name`; usado corretamente por
+  `PB-T-LRU` e `PB-T-RESET-TRACK`. Nenhuma comparação de nome frontend com
+  `PGBOUNCER_{unique_id}` encontrada no código.
+- **`DISCARD ALL` fora de transação**: confirmado — o bloco de `PB-T-RESET-TRACK`
+  não contém `BEGIN`/`COMMIT` ao redor do `DISCARD ALL`; usa `SET` (não `SET
+  LOCAL`) para o marcador de contaminação, consistente com autocommit
+  per-statement fora de uma tx.
+- **`PB-T-SQL-PREPARE` força backend diferente via reuse LIFO, não timing
+  acidental**: tracei a sequência completa — `client` abre tx em `pidFirst`,
+  prepara nominal, `COMMIT` (libera `pidFirst`); `holder` conecta e abre tx,
+  `assert.equal(holderPid, pidFirst)` prova que o reuse LIFO já comprovado por
+  `PB-T-REUSE` deu a `holder` exatamente o backend liberado; só então `client`
+  abre nova tx e `assert.notEqual(pidSecond, pidFirst)` prova que foi para o
+  único outro backend (determinístico dado `max_db_connections=2` e apenas 1
+  backend em uso neste ponto, não corrida de timing). `EXECUTE` do nome
+  nominal rejeitado via `assert.rejects`, SQLSTATE capturado para o report.
+- **`PB-T-CHURN`: barreira adicional `f1SecondCaptured` elimina a race
+  original**: tracei as 7 barreiras (`f1Ready`, `f1CanCommit`, `f2Ready`,
+  `f2CanCommit`, `f3InP1`, `f3CanCommit`, `f1SecondCaptured`) e o fluxo de
+  `orchestrate`. Confirmado que F3 só pode liberar P1 (via `f3CanCommit`,
+  resolvido pelo `orchestrate` somente após `f1SecondCaptured`) depois que F1
+  prova ter capturado P2 com segurança — elimina a corrida original (P1/P2
+  livres quase simultaneamente disputando reuse LIFO). **Revalidado
+  empiricamente, não apenas por leitura**: escrevi um script ad-hoc
+  (`/tmp/qa026-churn/churn-loop.mjs`, apagado após uso) que importou
+  `runTransactionCase`/`PostgresFixture`/`PoolerFixture` de `.test-dist` e
+  rodou **apenas `PB-T-CHURN`, 25 vezes consecutivas**, contra um único
+  companion/pooler `T-BASE` adquirido uma única vez (sem recriar Docker a cada
+  iteração). Resultado: **25/25 passaram, zero falha** — supera e corrobora o
+  15/15 relatado pelo autor, sem nenhuma intermitência residual observada.
+- **`PB-T-CAP0` usa companion dedicado, nunca o `T-BASE` compartilhado**:
+  confirmado em `pgbouncer-transaction.integration.ts` — `pooler` (T-BASE) é
+  `cleanup()`-ado antes de `cap0Pooler` (variant `'T-CAP0'`) sequer ser
+  instanciado/adquirido; `runCap0Case` roda contra o endpoint do `cap0Pooler`
+  isoladamente. O resultado observado na lane real foi
+  `phases: ["cap0-dedicated-companion", "cap0-accidental-success"]` e
+  `counters.capZeroSupportClaimed: 0` — classificado corretamente como
+  counterproof, nunca como PASS de suporte prepared.
+- **Lane real rodada 2× contra Docker**: ambas as execuções desta revisora
+  (independentes das do autor) deram `complete:true`,
+  `cleanup:{companionAbsent:true,pgAbsent:true}`, **32/32 entradas em
+  `cases[]` `ok:true`**, **exatamente 18 `caseId` distintos** (7 com 3
+  variantes de perfil = 21: `AUTH`/`ROLE-CRUD`/`ABA`/`RAW-MISSING`/
+  `ROLLBACK`/`OVERLAP`/`LEASE`; 11 com 1 variante = 11), **3/3 negativos**
+  (`--pbt-setup-failure-child` exit1, `--pbt-sigint-child` exit130,
+  `--pbt-sigterm-child` exit143) todos com `independentAbsence:true` —
+  confirmado por parsing programático do JSON em ambas as execuções
+  (resultados idênticos entre rodadas).
+
+### Reexecução própria, do zero
+
+Todos os comandos abaixo foram rodados por esta revisora, Node `v26.13.0` via
+nvm (não reaproveitando nenhum output do autor):
+
+1. `npm run lint` — limpo (oxlint --deny-warnings, 0 ocorrências).
+2. `npm run typecheck` — `TYPECHECK: CLEAN; nativeExit=0; accepted=0;
+   unexpected=0; admission=CLEAN`.
+3. `npm run pretest` — `TYPECHECK: CLEAN`, `ADMISSION: CLEAN`, `EMISSION:
+   nativeExit=0; artifacts=126`, `PREPARE: wrapperExit=0`.
+4. `npm run build` — `TYPECHECK: CLEAN`, `EMISSION: nativeExit=0;
+   artifacts=102`.
+5. `npm run test:tooling` — **37/37 passando**.
+6. `npm test` (suíte default completa) — **2261/2261 passando**, exit 0,
+   `RUNTIME_RESULT` com `exit:0`.
+7. `node --test .test-dist/tests/pgbouncer-fixture.test.js
+   .test-dist/tests/pgbouncer-report.test.js` — **16/16 passando**, zero
+   regressão na suíte unitária compartilhada com story025.
+8. `docker image inspect
+   edoburu/pgbouncer@sha256:3e89f38939cf42bb3639563e758a0d6f8a06f674bae790bf50c6415bf54d14ed`
+   — imagem já pull'ada localmente; `Id`/`Os`/`Architecture` batem com
+   `linux/arm64` e o digest usado como `X02_PGBOUNCER_IMAGE_ID`.
+9. **Lane real contra Docker, rodada 1**:
+   `X02_PGBOUNCER_IMAGE_ID=sha256:3e89f38...4d14ed node
+   scripts/run-tests.mjs pg-bouncer-transaction` — exit 0; JSON parseado
+   programaticamente (ver contagens acima).
+10. Verificação física de resíduo pós-lane: `docker ps -a --filter
+    name=rls005-pb-c`, `docker ps -a --filter name=rls004-c`, `docker
+    network ls --filter name=rls004-n-` — **todos vazios**.
+11. **Lane real rodada 2** (idempotência): mesmo comando repetido — resultado
+    idêntico (32/32 `ok:true`, 18 caseIds distintos, mesmos 3 negativos) e
+    resíduo zero novamente.
+12. **Loop isolado de `PB-T-CHURN`, 25× consecutivas**, contra um único
+    companion adquirido uma vez (ver detalhes acima) — **25/25 OK, zero
+    falha**. Resíduo físico verificado e zero após o loop.
+
+Nenhuma limpeza manual de resíduo Docker foi necessária em nenhum momento
+desta revisão (lane rodada 1, lane rodada 2, ou loop de CHURN) — todas as
+verificações `docker ps -a`/`docker network ls` já vieram vazias.
+
+### Avaliação dos 7 critérios do projeto e do GO_CONDITIONAL (ADR0016)
+
+Code review (diff linha a linha dos 4 arquivos + leitura completa do novo
+entrypoint), testes unitários (16/16, sem regressão session025), ACs
+transaction (32 execuções de caso + loop dedicado de 25× para o caso de maior
+risco de flakiness, todos contra Docker real), ausência de regressão (suíte
+completa 2261/2261), segurança (role sem superuser/BYPASSRLS confirmada em
+`PB-T-ROLE-CRUD`, cross-tenant write negado, app não acessa console admin,
+controle não acessa alias de dados via `preflightWitness` compartilhado,
+report sanitizado sem DSN/senha/auth_file), documentação (story/ADR/desenho
+coerentes com o código) — todos satisfatórios. Performance não é alvo nesta
+etapa. Runtime de produção permanece corretamente **BLOCKED** por desenho
+(fora do escopo desta autoria test-only), o que é esperado, não um achado.
+
+### Achados desta rodada
+
+Nenhum achado bloqueante. Observação não bloqueante: diferente de
+`OBS025-QA-02` (herdado de session025, onde `PB-S-CHURN`/`PB-S-RECONNECT` têm
+implementação idêntica), aqui `PB-T-CHURN` e `PB-T-RECONNECT` têm
+implementações claramente distintas (schedule causal multi-frontend vs.
+console `RECONNECT` simples) — não é um achado, apenas uma nota de que a
+observação de session025 não se repete em transaction026.
+
+### Gate
+
+`docs/qa/gates/026-pgbouncer-transaction.yml` (novo) — `gate: PASS`,
+`integrated_verdict: PASS`, sem waiver de segurança.
+
+Memória consultada: não (contexto integral veio da leitura desta sessão —
+story026 completa incluindo o Dev Agent Record, story025, ADR0016,
+desenho025-026, `story-lifecycle.md`, os 4 arquivos de diff e suas
+reexecuções). Stop: parecer entregue; transição de status e consolidação de
+limites seguem sendo decisão exclusiva do coordenador, registradas aqui apenas
+como reflexo do veredito desta QA.
