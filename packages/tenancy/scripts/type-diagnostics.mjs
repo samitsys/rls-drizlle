@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { inspect, recipe, recipeSha256 } from '../compat/drizzle-rc5-exact-optional-types.mjs';
 import { inspect as inspect022, recipe as recipe022, recipeSha256 as recipeSha256022 } from '../compat/drizzle-rc5-postgres-js-types.mjs';
+import { inspect as inspectTemporal, recipe as recipeTemporal, recipeSha256 as recipeSha256Temporal } from '../compat/temporal-1.25.0-exact-optional-types.mjs';
 
 export const packageRoot = fileURLToPath(new URL('../', import.meta.url)).replace(/\/$/, '');
 export const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -89,6 +90,8 @@ export function installation(pkg = packageRoot) {
   requireThat(postgresJsPatch.driverPresence !== 'EXACT' || postgresJsPatch.stateAfter === 'PATCHED',
     'postgres4.1.0 requires explicit ADR0014 PATCHED identity');
   const postgresJsRequirement = postgresJsPatch.driverPresence === 'EXACT' ? 'REQUIRED' : 'NOT_REQUIRED';
+  const temporalPatch = inspectTemporal(root);
+  requireThat(temporalPatch.stateAfter === 'PATCHED', 'Temporal PATCHED identity required; explicitly apply temporal helper after npm ci');
   for (const [file, expected] of Object.entries(declaredHashes).filter(([file]) => file.startsWith('singlestore/'))) {
     requireThat(sha256(fs.readFileSync(path.join(drizzleRoot, file))) === expected, `Changed upstream declaration: ${file}`);
   }
@@ -101,7 +104,7 @@ export function installation(pkg = packageRoot) {
   const version = execute([process.execPath, cli, '--version'], pkg);
   requireThat(version.exit === 0 && version.error === null && version.signal === null
     && version.stderr === '' && version.stdout === 'Version 7.0.2\n', 'Compiler identity process failed');
-  return { root, pkg, drizzleRoot, version: orm.version, integrity: entry.integrity, cli, native, patch, postgresJsPatch, postgresJsRequirement,
+  return { root, pkg, drizzleRoot, version: orm.version, integrity: entry.integrity, cli, native, patch, postgresJsPatch, postgresJsRequirement, temporalPatch,
     compilerVersion: version, nativeSha256: sha256(fs.readFileSync(native)) };
 }
 export function snapshot(pkg, identity) {
@@ -109,6 +112,7 @@ export function snapshot(pkg, identity) {
   for (const name of ['src', 'tests', 'scripts']) for (const file of walk(path.join(pkg, name))) files.add(fs.realpathSync(file));
   files.add(path.join(pkg, 'compat/drizzle-rc5-exact-optional-types.mjs'));
   files.add(path.join(pkg, 'compat/drizzle-rc5-postgres-js-types.mjs'));
+  files.add(path.join(pkg, 'compat/temporal-1.25.0-exact-optional-types.mjs'));
   for (const name of fs.readdirSync(pkg).filter(n => /^tsconfig(?:\.[\w-]+)?\.json$/.test(n)).concat('package.json')) files.add(path.join(pkg, name));
   for (const name of ['package.json', 'package-lock.json', 'tsconfig.base.json', '.npmrc', '.nvmrc']) {
     const file = path.join(identity.root, name); if (fs.existsSync(file)) files.add(file);
@@ -216,6 +220,19 @@ export function assertGraph(result, inputs, identity) {
     }
     requireThat(digest(patch022.runtimeWitnesses) === digest(recipe022.runtimeWitnesses), 'Changed022 witness receipt');
     for (const entry of recipe022.runtimeWitnesses) requireThat(inputs[path.join(identity.drizzleRoot, entry.path)] === entry.sha256, 'Changed022 runtime witness snapshot');
+    const temporalPatch = identity.temporalPatch;
+    requireThat(temporalPatch?.recipeSha256 === recipeSha256Temporal && temporalPatch.cleanupComplete === true && temporalPatch.action === 'inspect', 'Missing Temporal physical receipt');
+    requireThat(temporalPatch.stateBefore === temporalPatch.stateAfter && temporalPatch.stateAfter === 'PATCHED', 'Invalid Temporal physical state');
+    requireThat(inputs[path.join(identity.pkg, 'compat/temporal-1.25.0-exact-optional-types.mjs')] === temporalPatch.helperSha256, 'Unbound Temporal helper snapshot');
+    requireThat(temporalPatch.files.length === recipeTemporal.files.length, 'Missing Temporal receipt targets');
+    for (const entry of recipeTemporal.files) {
+      const root = path.join(identity.root, 'node_modules', entry.package);
+      const actual = temporalPatch.files.find(file => file.package === entry.package && file.path === entry.path);
+      requireThat(inputs[path.join(root, entry.path)] === entry.afterSha256 && actual?.afterSha256 === entry.afterSha256
+        && actual.beforeBytes === entry.afterBytes && actual.afterBytes === entry.afterBytes, 'Unbound Temporal target receipt/snapshot');
+    }
+    requireThat(digest(temporalPatch.runtimeWitnesses) === digest(recipeTemporal.runtimeWitnesses), 'Changed Temporal witness receipt');
+    for (const entry of recipeTemporal.runtimeWitnesses) requireThat(inputs[path.join(identity.root, 'node_modules', entry.package, entry.path)] === entry.sha256, 'Changed Temporal runtime witness snapshot');
   }
 }
 export function printRecord(result) {

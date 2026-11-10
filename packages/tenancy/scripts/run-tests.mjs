@@ -9,6 +9,8 @@ import { fixedPaths, leaseAsync, verifyReceipt } from './compile-checked.mjs';
 
 const lanes = Object.freeze({
   'harness': 'postgres-harness.integration.js',
+  'redis-harness': 'redis-harness.integration.js',
+  'temporal': 'temporal-transport.integration.js',
   'rls-fixtures': 'rls-fixtures.integration.js',
   'sql': 'sql-executor.integration.js',
   'sql-context': 'sql-executor.integration.js',
