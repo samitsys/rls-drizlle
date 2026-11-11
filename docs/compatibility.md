@@ -251,6 +251,22 @@ pacotes reais via `await import()` com um especificador **alargado**
 o grafo de declaração quebrado (confirmado empírico: `npm run typecheck`
 fica `CLEAN`, zero diagnóstico, sem waiver). [Story038](stories/038-nats-jetstream-adapter.md).
 
+## Adapter gRPC unary (story039/X03-05)
+
+**11/11/2026.** `withTenantAuthorization` (`src/transport/grpc.ts`), sobre
+o contrato028, validado real contra `@grpc/grpc-js@1.14.7` (peer opcional)
++ `@grpc/proto-loader@0.8.1` (dev-only) + um Server/Client gRPC real (TCP
+loopback, sem Docker próprio) + PostgreSQL+RLS real (reaproveita
+`postgres-harness.ts`). Contexto em metadata (`x-tenant-access`). Confirma:
+chamada sem metadata rejeitada fail-closed (`UNAUTHENTICATED`); chamada
+negada rejeitada (`PERMISSION_DENIED`); chamadas concorrentes com tenants
+diferentes não se misturam; revogação entre duas chamadas sequenciais nega
+a segunda; deadline/cancelamento nativo do gRPC propaga corretamente
+(`DEADLINE_EXCEEDED`) sem exceção não tratada no wrapper. Diferente de
+`@nats-io/nats-core` (story038), `@grpc/grpc-js` não tem bug de
+`exactOptionalPropertyTypes` — import estático normal, typecheck limpo sem
+isolamento especial. [Story039](stories/039-grpc-unary-adapter.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)

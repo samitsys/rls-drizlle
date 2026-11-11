@@ -1,0 +1,14 @@
+syntax = "proto3";
+package tenancyProbe;
+
+service TenantProbe {
+  rpc Call(ProbeRequest) returns (ProbeResponse);
+}
+
+message ProbeRequest {
+  string value = 1;
+}
+
+message ProbeResponse {
+  int32 rows = 1;
+}

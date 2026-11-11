@@ -1,0 +1,65 @@
+schema: 1
+story: '041'
+gate: PASS
+delivery: PASS_TYPE_DOCUMENTARY_CLAIM_INDEPENDENTLY_VERIFIED
+integrated_verdict: PASS
+status_reason: >
+  Story puramente documental (sem código novo). Alegação central (HTTP S2S
+  já coberto pela infraestrutura HTTP existente e testada) verificada por
+  leitura direta de `tests/support/nest-http-app.ts`, não aceita pela
+  prosa da story: `FixtureGuard.canActivate` extrai
+  `Authorization: Bearer <token>` + header `X-Tenant`, resolve o principal
+  via mapa de credenciais e falha fechado (`UnauthorizedException`/
+  `BadRequestException`) antes de gravar o `TenantAccessRequest` resolvido
+  na requisição — exatamente o padrão header-based/fail-closed/
+  reautorizado-por-requisição que a story alega, estruturalmente igual ao
+  formato de envelope dos adapters Kafka/NATS/gRPC já aprovados. A decisão
+  de fechar sem código novo é razoável e não uma forma de evitar trabalho:
+  o TSV já classifica X03-07 como condicional, e não distinguir origem
+  (client externo vs serviço interno) é consistente com o desenho de
+  contexto já estabelecido nas demais stories de transporte. WS/GraphQL/
+  cron/Rabbit corretamente documentados como inventário não implementado,
+  sem suporte implícito reivindicado.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 040/041/042/043/044)'
+  commands:
+    - 'leitura completa de tests/support/nest-http-app.ts (FixtureGuard, extração de Authorization/X-Tenant, fail-closed)'
+    - 'nenhuma reexecução de nest-http.integration.ts exigida — sem mudança de comportamento, puramente documental'
+  scope_chosen: >
+    Verificação cética da alegação central por leitura direta do guard
+    real, em vez de aceitar a narrativa da story; avaliação explícita de
+    se "fechar sem código novo" é decisão razoável ou atalho.
+  result: >
+    Alegação central sustentada pelo código real. Decisão de fechamento
+    sem código novo considerada razoável e bem fundamentada, não um
+    atalho para evitar trabalho necessário.
+  reused_vs_new: >
+    Leitura do guard feita do zero por esta revisão; nenhuma claim aceita
+    por transcrição.
+real_infra:
+  node: 'v26.13.0'
+  mode: 'Nenhuma reexecução de infraestrutura nova; verificação por leitura de código já existente/testado em stories anteriores.'
+cases:
+  variants_exercised: ['Leitura do guard HTTP real (FixtureGuard)']
+  acs: {}
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 0
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — story sem código novo, nenhum arquivo de produção alterado.'
+limits:
+  - 'WS/GraphQL/cron/Rabbit permanecem não implementados por decisão explícita do TSV (discovery/condicional); qualquer demanda futura exige story própria.'
+evidence:
+  - docs/stories/041-http-s2s-and-other-transports.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/tests/support/nest-http-app.ts

@@ -1,0 +1,109 @@
+schema: 1
+story: '046'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `tsMatches`/`tsRank` (src/search/postgres-fts.ts) confirmados corretos:
+  ambos recebem `textColumn: SQLWrapper` (tipo Drizzle, nunca `string`
+  crua) e interpolam via tagged template `sql`, que parametriza
+  automaticamente o driver — não há concatenação de identificador ou valor
+  SQL crus em nenhum dos dois helpers; risco de injeção por via de coluna
+  NÃO existe aqui. `git diff --stat` sobre
+  `tests/support/{postgres-harness,sql-test-schema}.ts` e
+  `doctor-fixture-cases.ts` confirmado vazio por esta revisora — reaproveita
+  a tabela `parents` já congelada sem DDL novo.
+
+  **Achado de processo do autor (asserts assumiam tabela "vazia" além das
+  linhas do próprio teste, ignorando a linha baseline pré-semeada por
+  `rlsBaseline` na mesma tabela compartilhada) reproduzido de forma
+  independente, não aceito por transcrição:** mutação temporária da query
+  `remainingA` em `tests/search-postgres-fts.integration.ts`, removendo o
+  filtro `gte(parents.id, seed)` — rebuild + lane real reproduziu
+  exatamente o bug descrito (`"3 !== 2"`). Arquivo restaurado byte-a-byte
+  (`diff` contra backup idêntico), rebuild e lane reexecutada confirmam
+  `remainingACount:2` novamente.
+
+  UPDATE forjado cross-tenant (`forgedUpdate`, tenant A tentando a linha de
+  id `seed+1` sob `tenantId=b`) confirmado afetando genuinamente zero
+  linhas via a lane real rodada por esta revisora (`forgedUpdateAffected:0`
+  em 2 rodadas), sem erro lançado — semântica real de `UPDATE ... WHERE`
+  sob RLS (a policy exclui a linha do resultado do `WHERE`, mesmo padrão já
+  documentado em story033/X02-07), não um erro silenciado incorretamente.
+
+  Decisão de backend (PostgreSQL FTS, não OpenSearch) avaliada como
+  razoável: TSV deixa a escolha em aberto, reaproveita a RLS já provada em
+  toda a biblioteca sem dependência/schema novo, e a story é honesta sobre
+  os limites (sem GIN persistido, sem claim de performance de produto).
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    Nota ambiental, não um achado da story: mesma contenção transitória com
+    a sessão `claude-code` paralela (stories040-044) documentada no gate045
+    desta mesma rodada de revisão — sem atribuição a esta story.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 045-047)'
+  commands:
+    - 'git diff --stat -- packages/tenancy/tests/support/{postgres-harness,sql-test-schema}.ts packages/tenancy/tests/support/doctor-fixture-cases.ts (vazio, confirmado)'
+    - 'leitura completa de src/search/postgres-fts.ts, tests/search-postgres-fts.integration.ts'
+    - 'leitura de tests/support/postgres-harness.ts (RLS_TENANTS, rlsBaseline) confirmando ids pequenos (1,2,3) do baseline pré-semeado na mesma tabela parents'
+    - 'mutação temporária da query remainingA (removido gte(parents.id, seed)); rebuild + node scripts/run-tests.mjs search-postgres-fts reproduz "3 !== 2"; restauração e confirmação por diff vazio contra backup; lane re-executada confirma remainingACount:2 novamente'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build (com retry em EEXIST de lease por contenção de sessão paralela)'
+    - 'npm run test:tooling (37/37 numa execução isolada de contenção)'
+    - 'npm test (2295/2295)'
+    - 'node scripts/run-tests.mjs search-postgres-fts (2 execuções independentes, resultado idêntico em ambas, incluindo forgedUpdateAffected:0 nas duas)'
+    - 'docker ps -a / docker network ls --filter label=dev.rls-drizzle.owner antes e depois (baseline/diff vazio)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*test" (confirmação de ausência de processo pendurado próprio, ao final)'
+  scope_chosen: >
+    Reprodução independente do bug de baseline relatado como corrigido pelo
+    autor, escrutínio das colunas tipadas (SQLWrapper) passadas a
+    tsMatches/tsRank contra risco de injeção, confirmação direta da
+    semântica real de UPDATE forjado sob RLS, e reexecução completa de
+    todos os gates mais a lane real 2x.
+  result: >
+    Claim central (busca+ranking+paginação isolados por RLS, sem vazamento
+    entre tenants mesmo com conteúdo byte-idêntico) confirmada real por
+    reprodução independente, não por transcrição. Todos os gates limpos,
+    nenhuma regressão atribuível a esta story; AC1-AC6 demonstrados e
+    reproduzidos de forma idêntica em 2 execuções independentes da lane;
+    zero resíduo Docker desta story e nenhum processo pendurado.
+  reused_vs_new: >
+    Toda a reexecução desta revisão é independente do autor; nenhum
+    resultado foi aceito por transcrição, incluindo a reintrodução do bug
+    de baseline e a verificação direta do UPDATE forjado, refeitas do zero
+    por esta revisora.
+real_infra:
+  postgres:
+    harness: 'postgres-harness.ts (PostgresFixture) + sql-test-schema.ts, reutilizados sem modificação'
+    mode: 'PostgreSQL+RLS real via Docker, profile text, tabela parents já congelada'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1 (busca+ranking real, to_tsvector/plainto_tsquery/ts_rank)', 'ac2 (termo sem correspondência, zero linhas)', 'ac3 (paginação limit/offset)', 'ac4 (conteúdo duplicado entre tenants nunca vaza, RLS estrutural)', 'ac5 (UPDATE forjado cross-tenant afeta zero linhas, bug de baseline reintroduzido e confirmado)', 'ac6 (DELETE sob um tenant não afeta outro)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+    AC6: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados bloqueantes.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — tests/support/{postgres-harness,sql-test-schema}.ts e doctor-fixture-cases.ts confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Sem índice GIN persistido, sem motor de busca dedicado (OpenSearch/Elasticsearch, explicitamente fora de escopo), sem CDC/outbox — tudo conforme TSV, não é claim de performance de produto.'
+  - 'to_tsvector roda ad hoc em tempo de query, não há coluna tsvector persistida/indexada.'
+evidence:
+  - docs/stories/046-search-postgres-fts.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/search/postgres-fts.ts
+  - packages/tenancy/tests/search-postgres-fts.integration.ts

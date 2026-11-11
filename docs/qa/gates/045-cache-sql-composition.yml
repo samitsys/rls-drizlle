@@ -1,0 +1,108 @@
+schema: 1
+story: '045'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `cachedTenantQuery` (src/cache/sql-composition.ts) confirmado correto
+  linha a linha: autoriza (`authorize(access)`) ANTES de sequer checar o
+  cache, deriva a chave (`resourceKey`) a partir dessa primeira resolução,
+  e em caso de MISS reautoriza de novo imediatamente antes da `query`
+  (`freshResolution`) — se o tenant divergir entre as duas resoluções,
+  lança `TENANT_CACHE_SQL_SCOPE_DIVERGENCE` em vez de cachear o resultado
+  da query sob a chave da primeira resolução. `git diff --stat` sobre
+  `src/cache/{adapter,resource-key}.ts` e `src/drizzle/*` confirmado vazio
+  por esta revisora — nenhuma mudança em arquivo frozen.
+
+  **Achado de processo do autor (teste de divergência inicialmente reusava
+  a mesma chave aquecida, nunca testando o recheck) reproduzido de forma
+  independente, não aceito por transcrição:** mutação temporária de
+  `tests/cache-sql-composition.integration.ts` trocando a dimensão
+  `resource` do teste de divergência de `'parents-divergence-probe'` para
+  `'parents'` (a mesma usada no teste anterior de hit/miss) — rebuild +
+  lane real reproduziu exatamente o bug descrito (`divergence` volta a
+  `'NONE'`, `"+ 'NONE' - 'TENANT_CACHE_SQL_SCOPE_DIVERGENCE'"`). Arquivo
+  restaurado byte-a-byte (`diff` contra backup idêntico), rebuild e lane
+  reexecutada confirmam `TENANT_CACHE_SQL_SCOPE_DIVERGENCE` novamente.
+
+  AC1 (miss então hit, sem reconsulta), AC2 (não autorizado negado antes de
+  tocar cache/banco) e AC4 (tenant B com entrada independente, contagem
+  real de linhas via RLS) confirmados pela lane real, rodada 2× por esta
+  revisora com resultado idêntico em ambas. Zero mudança em
+  `src/cache/{adapter,resource-key}.ts` nem em `src/drizzle/*`.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    Nota ambiental, não um achado da story: parte da reexecução de gates
+    desta revisão colidiu transitoriamente com uma sessão `claude-code`
+    paralela rodando QA sobre as stories040-044 no MESMO checkout
+    (`EEXIST .checked-lease` em `npm run pretest`/`build`, e 1 cancelamento
+    de teste em `npm run test:tooling` com diagnóstico
+    `'Promise resolution is still pending...'`). Tratado como contenção de
+    processo já documentada/aceita em stories anteriores desta sessão
+    (ex. gate039); reexecutado limpo após a janela de contenção, sem
+    atribuição a esta story.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 045-047)'
+  commands:
+    - 'git diff --stat -- packages/tenancy/src/cache/{adapter,resource-key}.ts packages/tenancy/src/drizzle/ (vazio, confirmado)'
+    - 'leitura completa de src/cache/sql-composition.ts, tests/cache-sql-composition.integration.ts'
+    - 'mutação temporária de tests/cache-sql-composition.integration.ts (resource da divergência trocado para "parents", reusando chave aquecida); rebuild + node scripts/run-tests.mjs cache-sql-composition reproduz divergence:"NONE"; restauração e confirmação por diff vazio contra backup; lane re-executada confirma divergence:"TENANT_CACHE_SQL_SCOPE_DIVERGENCE" novamente'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build (com retry em EEXIST de lease por contenção de sessão paralela)'
+    - 'npm run test:tooling (37/37 numa execução isolada de contenção)'
+    - 'npm test (2295/2295)'
+    - 'node scripts/run-tests.mjs cache-sql-composition (2 execuções independentes, resultado idêntico em ambas)'
+    - 'docker ps -a / docker network ls --filter label=dev.rls-drizzle.owner antes e depois (baseline/diff vazio)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*test" (confirmação de ausência de processo pendurado próprio, ao final)'
+  scope_chosen: >
+    Reprodução independente do bug de divergência relatado como corrigido
+    pelo autor (parte mais fácil de estar errada por transcrição: um teste
+    que "passa" pode estar testando o caminho errado), escrutínio linha a
+    linha da ordem autorização→cache→reautorização→query, e reexecução
+    completa de todos os gates mais a lane real 2x.
+  result: >
+    Claim central (never cache B under A on revalidation divergence)
+    confirmada real por reprodução independente, não por transcrição.
+    Todos os gates limpos, nenhuma regressão atribuível a esta story;
+    AC1-AC4 demonstrados e reproduzidos de forma idêntica em 2 execuções
+    independentes da lane; zero resíduo Docker desta story e nenhum
+    processo pendurado.
+  reused_vs_new: >
+    Toda a reexecução desta revisão é independente do autor; nenhum
+    resultado foi aceito por transcrição, incluindo a reintrodução do bug
+    de divergência, refeita do zero por esta revisora.
+real_infra:
+  postgres:
+    harness: 'postgres-harness.ts (PostgresFixture), reutilizado sem modificação'
+    mode: 'PostgreSQL+RLS real via Docker, profile text'
+  cache:
+    mode: 'Backend de cache em memória (Map) — a ligação real ao Redis é provada na story043; o sujeito desta lane é a composição, não o backend'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1 (miss então hit, sem reconsulta)', 'ac2 (não autorizado, negado antes de cache/banco)', 'ac3 (divergência no recheck do miss, bug reintroduzido e confirmado)', 'ac4 (tenant B com entrada independente, contagem real via RLS)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados bloqueantes.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/cache/{adapter,resource-key}.ts e src/drizzle/* confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Invalidação automática em mudança de dado e múltiplas camadas de cache (L1/L2) fora de escopo explícito (X04-05 e além).'
+  - 'Serialização customizada (serialize/deserialize) não exercida na lane real além do default JSON.'
+evidence:
+  - docs/stories/045-cache-sql-composition.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/cache/sql-composition.ts
+  - packages/tenancy/tests/cache-sql-composition.integration.ts

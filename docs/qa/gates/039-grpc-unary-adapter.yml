@@ -1,0 +1,174 @@
+schema: 1
+story: '039'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  Adapter consumer-side `withTenantAuthorization` (src/transport/grpc.ts)
+  confirmado correto: carrega o `TenantAccessRequest` em call metadata
+  (`x-tenant-access`), nunca entrega a chamada ao handler sem passar por
+  `deliverWithAuthorization` (núcleo frozen, já aprovado), e o callback
+  `sendUnaryData` só é invocado exatamente uma vez por chamada — o caminho
+  de sucesso (`callback(null, await handler(...))`) roda dentro do `handle`
+  passado ao dispatcher, de modo que uma rejeição do `handler` propaga para
+  o `.catch()` externo antes de qualquer `callback` ter sido chamado, nunca
+  depois; o caminho de falha (contexto ausente/negado) nunca alcança o
+  `handle`, logo nunca chama `callback(null, ...)`. `git diff --stat` sobre
+  `src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka,nats}.ts`
+  e `tests/support/postgres-harness.ts` confirmado vazio por esta revisora
+  — nenhuma mudança em arquivo frozen.
+
+  **Claim central (`@grpc/grpc-js@1.14.7` não tem o bug de tipos do NATS,
+  import estático normal basta) tratada com ceticismo e reproduzida de
+  forma independente, não aceita por transcrição:** leitura direta de
+  `node_modules/@grpc/grpc-js/build/src/server-call.d.ts` confirma
+  `ServerUnaryCall<Req,Res> = ServerSurfaceCall & { request }`, uma
+  composição de type aliases, e que `ServerUnaryCallImpl` implementa essa
+  composição corretamente sem optionals problemáticos — estruturalmente
+  diferente do caso NATS (`Msg.headers?`/`NatsConnection.info?` opcionais
+  sem `| undefined` explícito vs getters que retornam `X | undefined`).
+  `constants.d.ts` confirma os códigos padrão usados pelo mapeamento do
+  adapter (`UNAUTHENTICATED=16`, `PERMISSION_DENIED=7`,
+  `DEADLINE_EXCEEDED=4`, `CANCELLED=1`). Mutação própria desta revisora:
+  adicionados a `grpc.ts` imports estáticos extras não usados pelo autor
+  (`Server`, `ChannelCredentials`, `ServerErrorResponse`, `StatusObject`,
+  com instâncias/tipagens reais) e reexecutado `npm run typecheck` sob
+  Node v26.13.0 — `admission=CLEAN`, zero diagnóstico, provando que a
+  ausência do bug não depende do subconjunto exato de símbolos importados
+  pelo autor. Arquivo restaurado byte-a-byte (`git diff --stat` vazio).
+
+  AC3 escrutinado linha a linha: AC3a usa `Promise.all` com duas chamadas
+  genuinamente concorrentes (tenants `A`/`B`, sem await sequencial entre
+  elas) que não tocam o estado mutável `revoked` do authorizer (só usado
+  por `'revoke-me'`); AC3b usa duas chamadas `await`adas sequenciais reais.
+  O bug relatado pelo autor (apenas uma chamada no lugar de duas) foi
+  **reintroduzido deliberadamente por esta revisora**: removendo a primeira
+  chamada sequencial, a lane real produziu `"ac3Revoked":-1` (sem erro),
+  exatamente como a story descreve o bug original; arquivo restaurado e a
+  lane real reconfirmou `"ac3Revoked":7` com o código original.
+
+  Deadline/cancelamento (AC5) confirmado real nas 3 execuções independentes
+  da lane por esta revisora: handler dorme 2000ms quando `request.value
+  === 'slow'`, cliente chama com `deadline: Date.now()+100`,
+  `"cancel":4` (`DEADLINE_EXCEEDED`) em todas, nunca `CANCELLED`.
+
+  `createTenantDatabase`/`sqlTestSchema`/`RLS_PROFILES`/`RLS_TENANTS`
+  reaproveitados sem modificação (arquivo frozen `postgres-harness.ts`
+  intocado). Cleanup do `main()` no caminho de sucesso e no `catch` revisado
+  linha a linha: cada recurso (`client.close()`/`pool.end()`/
+  `server.tryShutdown()`/`pg_.cleanup()`) tem seu próprio try/catch isolado
+  no bloco de erro que preserva o erro primário sem mascará-lo.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    F039-QA-01 (low, precisão de evidência): o Dev Agent Record afirma
+    "artifacts=120, zero diagnóstico" para lint/typecheck/build. Nas
+    reexecuções desta revisora (Node v26.13.0, múltiplas rodadas limpas),
+    `npm run build` produziu `artifacts=122` numa execução isolada e
+    `artifacts=130` noutra; `npm run pretest` variou entre 150-157. A
+    contagem exata de artifacts não é estável nem reprodutível byte a byte
+    pela revisora, mas em toda execução `admission`/`TYPECHECK` ficou
+    `CLEAN` com zero diagnóstico, o que é o critério que importa para o
+    gate G3. Variação provavelmente explicada por arquivos adicionais não
+    commitados de outra sessão concorrente entrando/saindo da árvore
+    durante a compilação (ver nota ambiental).
+  - >
+    Nota ambiental, não um achado da story: durante toda esta revisão, o
+    mesmo working tree principal (sem isolamento de worktree) estava sendo
+    editado em tempo real por outra sessão `claude-code` concorrente,
+    desenvolvendo as stories040-043 (`hot-source`, `resource-key`,
+    `cache-adapter`) de forma não commitada (`src/cache/`,
+    `src/nest/cache-interceptor.ts`, `src/transport/hot-source.ts`, testes
+    correspondentes, todos `??` em `git status`). Isso causou colisões de
+    lease (`.checked-lease`/`.checked-test-receipt.json`), falhas
+    transitórias `ETIMEDOUT` por contenção de CPU, e várias execuções de
+    gate completo falhando — em TODOS os casos com diagnóstico apontando
+    exclusivamente para arquivos fora do escopo desta story
+    (`src/nest/cache-interceptor.ts`, `tests/http-cache-interceptor.test.ts`,
+    `src/cache/*`), nunca para `grpc.ts` ou qualquer arquivo frozen. Também
+    explica por que `npm test` desta revisora contou 2287 testes (não 2270
+    como relatado pelo autor): a árvore ganhou arquivos de teste novos e
+    não commitados dessas outras stories entre a execução do autor e esta
+    revisão; nenhum teste de `grpc-transport.integration.ts` entra na
+    varredura default (só roda via lane nomeada). Isolando as reexecuções
+    dessas janelas de contenção, todos os gates/testes desta story
+    passaram limpos. Risco de processo para o projeto (duas sessões
+    editando o mesmo checkout principal sem isolamento de worktree), não
+    um defeito desta story.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'git status --porcelain; git diff --stat -- packages/tenancy/src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka,nats}.ts packages/tenancy/tests/support/postgres-harness.ts (vazio, confirmado repetidas vezes)'
+    - 'leitura de node_modules/@grpc/grpc-js/build/src/server-call.d.ts e constants.d.ts (confirma composição de type aliases de ServerUnaryCall e os códigos de status padrão)'
+    - 'mutação temporária de src/transport/grpc.ts com imports/usos estáticos extras (Server, ChannelCredentials, ServerErrorResponse, StatusObject); npm run typecheck sob Node v26.13.0 (admission=CLEAN, zero diagnóstico); restauração e confirmação por git diff --stat vazio'
+    - 'mutação temporária de tests/grpc-transport.integration.ts removendo a primeira chamada sequencial do AC3b (reintroduz o bug relatado pelo autor); rebuild + node scripts/run-tests.mjs grpc-transport reproduz ac3Revoked:-1; restauração e confirmação por git diff --stat vazio; lane re-executada confirma ac3Revoked:7 novamente'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build (múltiplas rodadas até isolar de contenção de outra sessão concorrente; confirmado limpo)'
+    - 'npm run test:tooling (37/37 numa execução isolada de contenção)'
+    - 'npm test (2287/2287, 0 falhas, numa execução isolada de contenção)'
+    - 'node scripts/run-tests.mjs grpc-transport (3 execucoes independentes, resultado idêntico em todas)'
+    - 'docker ps -a antes/depois de cada execução da lane (baseline/diff)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*grpc" (confirmação de ausência de processo pendurado próprio, ao final)'
+    - 'leitura completa de contracts.ts, dispatch.ts, kafka.ts, grpc.ts, grpc-fixture.proto, grpc-transport.integration.ts, docs/compatibility.md, ADR0018, story039, gate038 (referência de formato)'
+  scope_chosen: >
+    Ceticismo máximo e reprodução independente da claim central (ausência
+    do bug de tipos do NATS em @grpc/grpc-js), tratada como a parte mais
+    fácil de estar errada por transcrição; reintrodução deliberada do bug
+    de AC3b relatado como corrigido pelo autor, para confirmar que o teste
+    de fato o detecta; escrutínio linha a linha do caminho de erro/sucesso
+    do callback gRPC (risco de dupla invocação); reexecução completa de
+    todos os gates e da lane real 3x independentes, isolando o ruído de
+    uma sessão concorrente não relacionada.
+  result: >
+    Claim central (sem bug de tipos) confirmada real por reprodução
+    independente com stress adicional, não por transcrição. Bug de AC3b
+    reintroduzido e confirmado detectável pelo teste atual. Todos os gates
+    limpos, nenhuma regressão atribuível a esta story; adapter e
+    fail-closed corretos; AC1-AC5 demonstrados e reproduzidos de forma
+    idêntica em 3 execuções independentes da lane; zero resíduo Docker
+    desta story e nenhum processo pendurado.
+  reused_vs_new: >
+    Toda a reexecução desta revisão é independente do autor; nenhum
+    resultado foi aceito por transcrição, incluindo a reprodução da
+    ausência do bug de tipos, a reintrodução do bug de AC3b, e a leitura
+    dos .d.ts reais, refeitas do zero por esta revisora.
+real_infra:
+  grpc:
+    version: '@grpc/grpc-js@1.14.7 (peer opcional) + @grpc/proto-loader@0.8.1 (dev-only)'
+    mode: 'Server+Client reais, TCP loopback (127.0.0.1:0), sem Docker próprio'
+  postgres:
+    harness: 'story004/ADR0003 (PostgresFixture), reutilizado sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1 (metadata ausente)', 'ac2 (negado)', 'ac3a (concorrência real, tenants A/B)', 'ac3b (revogação sequencial real, bug reintroduzido e confirmado)', 'ac4 (RLS real via createTenantDatabase)', 'ac5 (deadline/cancelamento real)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS com 1 observação não bloqueante sobre precisão de contagem de artifacts e 1 nota ambiental sobre contenção de sessão concorrente não relacionada.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 3
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka,nats}.ts e tests/support/postgres-harness.ts confirmados intocados por git diff --stat vazio, reconfirmado após as duas mutações temporárias desta revisora.'
+limits:
+  - 'Não implementa streaming (client/server/bidi), TLS/mTLS, interceptors nativos do gRPC, reflection ou múltiplos serviços (fora de escopo explícito da story).'
+  - 'Contagem de artifacts de build/pretest não é estável entre execuções nesta revisão (ver F039-QA-01); não afeta o critério CLEAN/zero-diagnóstico do gate G3.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/039-grpc-unary-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/transport/grpc.ts
+  - packages/tenancy/tests/support/grpc-fixture.proto
+  - packages/tenancy/tests/grpc-transport.integration.ts
+  - node_modules/@grpc/grpc-js/build/src/server-call.d.ts (verificação externa direta)
+  - node_modules/@grpc/grpc-js/build/src/constants.d.ts (verificação externa direta)
+  - docs/compatibility.md (seção "Adapter gRPC unary (story039/X03-05)")

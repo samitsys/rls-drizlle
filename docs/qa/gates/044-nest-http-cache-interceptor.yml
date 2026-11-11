@@ -1,0 +1,76 @@
+schema: 1
+story: '044'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `createTenantHttpCacheInterceptor` (src/nest/cache-interceptor.ts)
+  confirmado correto por leitura linha a linha: a checagem
+  `if (request.method !== 'GET') return next.handle();` roda ANTES do
+  bloco `defer(...)` que computa `resourceKey`/chama `cache.get` — uma
+  requisição não-GET nunca entra no caminho de chave/autorização de cache,
+  não apenas "não é cacheada". Autorização via `TenantCacheAdapter`
+  (story043, reaproveitado sem modificação) em toda requisição, nunca em
+  cache. Padrão de decorators-como-função do novo teste confirmado
+  idêntico ao já estabelecido em `tests/support/nest-http-app.ts`, não uma
+  invenção. Achado do próprio autor (lacuna no fixture de
+  `checked-tooling.test.mjs` que nunca copiava `src/cache/`) reproduzido
+  de forma independente por esta revisora: reverter a linha reproduz
+  exatamente 4/37 falhas com `TS2307: Cannot find module
+  '../cache/adapter.js'`; restaurar volta a 37/37.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 040/041/042/043/044)'
+  commands:
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck (CLEAN, zero diagnóstico)'
+    - 'npm run pretest (ADMISSION: CLEAN, artifacts=163)'
+    - 'npm test (2295/2295, 0 falhas; confirmados os 5 testes de http-cache-interceptor.test.ts no output)'
+    - 'npm run test:tooling (37/37)'
+    - 'comparação linha a linha de tests/http-cache-interceptor.test.ts com tests/support/nest-http-app.ts confirmando o mesmo padrão de decorators-como-função'
+    - 'remoção temporária da linha fs.cpSync(src/cache) em scripts/checked-tooling.test.mjs; npm run test:tooling reproduz exatamente 4/37 falhas com TS2307 Cannot find module ../cache/adapter.js; restauração confirma 37/37 novamente'
+    - 'grep -rn "from .*transport" em src/{context,nest,drizzle,postgres-js} confirmando zero import de src/transport, logo a mesma lacuna do fixture para src/transport não tem efeito prático ainda'
+  scope_chosen: >
+    Reprodução independente de ambos os achados reais já documentados pelo
+    autor (GET-only antes da chave; lacuna do fixture de tooling), em vez
+    de aceitar por transcrição; verificação adicional de que a lacuna
+    paralela para src/transport é inofensiva por ausência de import.
+  result: >
+    Ambos os achados confirmados reais por reprodução independente.
+    Nenhum achado novo.
+  reused_vs_new: >
+    Reprodução da lacuna do fixture e verificação do grep de imports são
+    novas desta revisão.
+real_infra:
+  node: 'v26.13.0'
+  mode: 'Nest + Express reais, HTTP real via node:http, backend de cache em memória, sem Docker (binding real contra Redis já provado na story043)'
+cases:
+  variants_exercised: ['AC1 (GET cacheado)', 'AC2 (POST nunca cacheado)', 'AC3 (tenants isolados)', 'AC4 (revoke-after-warm)', 'AC5 (erro de autorização não engolido como miss)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados novos.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 0
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma mudança em src/cache/{adapter,ioredis-backend,resource-key}.ts (frozen, stories042/043) confirmada por git diff --stat vazio.'
+limits:
+  - 'Decorators próprios, TTL configurável por rota e cache compartilhado entre principals do mesmo tenant permanecem fora de escopo, conforme a própria story já documenta.'
+  - 'A mesma lacuna do fixture de tooling existe para src/transport (nunca copiado), mas é inofensiva hoje porque nenhum arquivo em src/{context,nest,drizzle,postgres-js} importa de lá (confirmado por grep).'
+evidence:
+  - docs/stories/044-nest-http-cache-interceptor.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/nest/cache-interceptor.ts
+  - packages/tenancy/tests/http-cache-interceptor.test.ts
+  - packages/tenancy/scripts/checked-tooling.test.mjs

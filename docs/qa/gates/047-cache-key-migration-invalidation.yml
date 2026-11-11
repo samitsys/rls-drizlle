@@ -1,0 +1,89 @@
+schema: 1
+story: '047'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `invalidateResourceKey` (src/cache/key-migration.ts) confirmado correto
+  linha a linha: apenas compõe a chave via `resourceKey(dimensions)` (já
+  congelada, story042) e delega a um único `cache.delete(access, key)` —
+  não existe varredura, wildcard, nem acesso a nenhuma outra chave; o
+  chamador só pode invalidar exatamente a combinação de dimensões para a
+  qual ele compõe uma chave, logo deleção cross-tenant é estruturalmente
+  impossível, não apenas não exercida. `git diff --stat` sobre
+  `src/cache/{adapter,resource-key}.ts` confirmado vazio por esta
+  revisora — nenhuma mudança em arquivo frozen.
+
+  AC1 (chave irmã com tenant diferente não afetada) e AC2 (chave irmã com
+  version diferente não afetada, convivência antigo/novo) já cobertos
+  diretamente pelos testes 1 e 2 existentes em
+  `tests/cache-key-migration.test.ts` — confirmados passando por esta
+  revisora via `npm test`, com os nomes de teste exatos no log
+  (`invalidateResourceKey deletes exactly the owned key, not a sibling
+  with a different tenant`; `invalidateResourceKey does not affect a
+  sibling with a different version`). A adição de uma chave irmã extra
+  pedida no despacho já é exatamente o que esses dois testes fazem; nenhum
+  teste adicional foi necessário por já serem diretos e suficientes.
+
+  AC3 (reautorização, nunca bypass) confirmado pelo teste 3
+  (`authorizer` `deny`, `assert.rejects`) e pela leitura de
+  `src/cache/adapter.ts` (`createTenantCache.delete` reautoriza em TODA
+  chamada, nunca na construção, story043) — `invalidateResourceKey` não
+  contorna esse mecanismo.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 045-047)'
+  commands:
+    - 'git diff --stat -- packages/tenancy/src/cache/{adapter,resource-key}.ts (vazio, confirmado)'
+    - 'leitura completa de src/cache/key-migration.ts, src/cache/adapter.ts, tests/cache-key-migration.test.ts'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build (com retry em EEXIST de lease por contenção de sessão paralela)'
+    - 'npm run test:tooling (37/37 numa execução isolada de contenção)'
+    - 'npm test (2295/2295, incluindo os 3 testes de cache-key-migration.test.ts confirmados individualmente no log)'
+    - 'confirmação de que cache-key-migration não possui entrada em scripts/run-tests.mjs (sem lane Docker; node:test puro sobre backend em memória)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*test" (confirmação de ausência de processo pendurado próprio, ao final; sem Docker nesta story, logo sem resíduo possível)'
+  scope_chosen: >
+    Confirmação de que a suíte existente já cobre precisamente os cenários
+    de chave irmã por tenant e por version exigidos, leitura da
+    reautorização real em adapter.ts (não apenas do teste que a afirma), e
+    reexecução completa de todos os gates.
+  result: >
+    Claim central (deleta exatamente a chave própria, nunca wildcard/
+    whole-store, sempre reautoriza) confirmada real pela leitura do código
+    e pela suíte de testes existente, já suficiente e direta para os três
+    ACs. Todos os gates limpos, nenhuma regressão atribuível a esta story.
+  reused_vs_new: >
+    AC1/AC2 verificados pela suíte já existente do autor (lida e
+    confirmada passando por esta revisora, não aceita só por transcrição
+    do Dev Agent Record — reexecutada via npm test com os nomes de teste
+    conferidos no log); nenhuma modificação de teste foi necessária.
+real_infra:
+  cache:
+    mode: 'Backend de cache em memória (Map), node:test puro — sem Docker, consistente com a story (pura lógica)'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1 (chave irmã com tenant diferente não afetada)', 'ac2 (chave irmã com version diferente não afetada, convivência antigo/novo)', 'ac3 (reautoriza, nunca bypass)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados bloqueantes.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 1
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/cache/{adapter,resource-key}.ts confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Sem bus de eventos de invalidação, sem descoberta/varredura de chaves por wildcard, sem invalidação em cascata automática — conforme TSV e escopo explícito da story.'
+evidence:
+  - docs/stories/047-cache-key-migration-invalidation.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/cache/key-migration.ts
+  - packages/tenancy/tests/cache-key-migration.test.ts

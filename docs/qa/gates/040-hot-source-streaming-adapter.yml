@@ -1,0 +1,102 @@
+schema: 1
+story: '040'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `withTenantAuthorizationObservable`/`withTenantAuthorizationEmitter`
+  (src/transport/hot-source.ts) confirmados corretos por leitura: cada
+  chamada cria adapter/estado próprios (independência garantida pela
+  semântica "cold" do RxJS para o Observable, e por closures separadas
+  para o EventEmitter), sem nenhum compartilhamento entre assinantes.
+  `error`/`complete` propagam fora do caminho de autorização;
+  `unsubscribe`/`stop()` param trabalho futuro. 9/9 testes reais passando.
+  `git diff --stat` sobre arquivos transport frozen confirmado vazio por
+  esta revisora.
+
+  Duas reproduções adversariais próprias (não aceitas por transcrição):
+  (1) removido o guard `if (!closed)` da variante EventEmitter e
+  construído um script de race condition próprio (authorize() com
+  resolução controlada, stop() antes da resolução) — confirma que o guard
+  protege uma race genuína (onEach chamado após stop() sem o guard, nunca
+  chamado com o guard); (2) o mesmo experimento na variante Observable
+  mostra que o guard ali é redundante com a proteção nativa do RxJS
+  (Subscriber já suprime .next() após unsubscribe/error/complete) — não é
+  um bug, mas contradiz a implicação do comentário de design de que o
+  guard é necessário "nos dois casos".
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    F040-QA-01 (low, lacuna de cobertura de teste): nenhum teste em
+    `hot-source-transport.test.ts` exercita a race exata de uma chamada
+    `authorize()` em voo no momento do `stop()`/`unsubscribe()` resolvendo
+    depois do teardown. O código protege corretamente contra isso
+    (confirmado por reprodução adversarial própria), mas a suíte atual só
+    testa "novo emit após stop() não dispara nova autorização", não esse
+    caminho.
+  - >
+    F040-QA-02 (low, comentário de design impreciso / possível código
+    morto): o guard `if (!closed)` na variante Observable é redundante —
+    removê-lo não muda nenhum resultado observável, porque o próprio RxJS
+    já impede `subscriber.next()` após o Subscriber interno fechar. O
+    comentário de design do arquivo implica que o guard é necessário para
+    ambas as variantes; na prática só é estritamente necessário para a
+    EventEmitter.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 040/041/042/043/044)'
+  commands:
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck (CLEAN, zero diagnóstico)'
+    - 'npm run pretest (ADMISSION: CLEAN, artifacts=163, com retries por EEXIST de lease concorrente com QA 045-047)'
+    - 'npm test (2295/2295, 0 falhas; confirmado via grep que os 9 testes desta story rodaram e passaram)'
+    - 'npm run test:tooling (37/37)'
+    - 'edição do .test-dist compilado removendo o guard closed (variante EventEmitter) + script próprio de race condition (authorize() com resolução manual, stop() antes da resolução) — onEachCalled=true confirma o bug que o guard previne; guard restaurado, onEachCalled=false confirma a proteção'
+    - 'mesmo experimento na variante Observable — nextCalled=false com ou sem o guard, confirmando redundância com a proteção nativa do RxJS'
+    - 'restauração byte-a-byte de .test-dist/src/transport/hot-source.js; node --test .test-dist/tests/hot-source-transport.test.js volta a 9/9'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*test" (confirmação de ausência de processo próprio pendurado ao final)'
+  scope_chosen: >
+    Ceticismo sobre a claim central ("só embrulhar o next não basta"):
+    reprodução adversarial própria de ambas as metades dessa claim
+    (EventEmitter precisa do guard; Observable não precisa), em vez de
+    aceitar a afirmação do Dev Agent Record por transcrição.
+  result: >
+    Código correto nas duas variantes; achados de precisão de
+    cobertura/comentário, não de comportamento em produção.
+  reused_vs_new: >
+    Toda a reprodução adversarial (remoção/restauração do guard em ambas
+    as variantes, script de race condition) é nova desta revisão.
+real_infra:
+  node: 'v26.13.0'
+  mode: 'In-process (EventEmitter/RxJS Subject nativos), sem Docker'
+cases:
+  variants_exercised: ['AC1-AC2 (Subject, dois assinantes, revogação por item)', 'AC3-AC4 (error/complete/unsubscribe)', 'AC5 (operadores RxJS)', 'AC6-AC9 (EventEmitter, mesmas garantias)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+    AC6: demonstrated
+    AC7: demonstrated
+    AC8: demonstrated
+    AC9: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS com 2 observações low não bloqueantes (F040-QA-01, F040-QA-02).'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka,nats,grpc}.ts confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Backpressure explícito e replay (ReplaySubject) fora de escopo, conforme a própria story já documenta.'
+  - 'F040-QA-01/02 não bloqueiam o PASS: são precisão de cobertura/comentário, código de produção correto.'
+evidence:
+  - docs/stories/040-hot-source-streaming-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/transport/hot-source.ts
+  - packages/tenancy/tests/hot-source-transport.test.ts

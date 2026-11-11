@@ -1,0 +1,79 @@
+schema: 1
+story: '043'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `createTenantCache` (src/cache/adapter.ts) confirmado correto por leitura:
+  `get`/`set`/`delete` chamam `authorize(access)` como primeira operação em
+  toda invocação, sem nenhuma memoização — nenhum caminho alcança o
+  backend sem reautorizar. Falha de backend classificada distinta de
+  negação (`TENANT_CACHE_BACKEND_FAILURE` vs `TENANT_CACHE_UNAUTHORIZED`).
+  Lane real `cache-adapter` (Redis via Docker, harness027 reaproveitado)
+  executada 2× independentes por esta revisora, resultado idêntico nas
+  duas, confirmando AC1-AC6 incluindo revoke-after-warm (valor cacheado
+  fica inacessível via adapter após revogação, mas confirmado ainda
+  fisicamente presente no backend por leitura direta fora do adapter).
+  Achado do próprio autor (`import Redis from 'ioredis'` default falha sob
+  `module:nodenext`) reproduzido de forma independente por esta revisora
+  (TS2709 confirmado ao reverter, CLEAN ao restaurar) — não aceito por
+  transcrição.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 040/041/042/043/044)'
+  commands:
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck (CLEAN, zero diagnóstico)'
+    - 'npm run pretest (ADMISSION: CLEAN, artifacts=163)'
+    - 'npm test (2295/2295, 0 falhas)'
+    - 'npm run test:tooling (37/37)'
+    - 'mutação temporária de src/cache/ioredis-backend.ts (import default em vez de nomeado); npm run typecheck reproduz TS2709 exato; restauração e confirmação de admission=CLEAN'
+    - 'node scripts/run-tests.mjs cache-adapter (2 execuções independentes, resultado JSON idêntico nas duas, contra Redis real via Docker)'
+    - 'docker ps -a antes/depois das 2 execuções da lane (diff mostra só timestamp de container alheio não relacionado)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*test" (confirmação de ausência de processo próprio pendurado ao final)'
+  scope_chosen: >
+    Reprodução independente do achado de tipos já documentado pelo autor
+    (não aceito por transcrição) e reexecução dupla da lane real contra
+    Redis, com verificação de resíduo Docker antes/depois.
+  result: >
+    Claim central (reautorização em toda chamada, sem cache) e o achado de
+    tipos confirmados reais por reprodução independente. Nenhum achado
+    novo.
+  reused_vs_new: >
+    Toda a reprodução (mutação/restauração do import, 2 execuções da lane)
+    é nova desta revisão; nenhum resultado aceito por transcrição.
+real_infra:
+  redis:
+    version: 'ioredis@6.0.0 (peer opcional) + Redis real via harness027, sem imagem Docker nova'
+    mode: 'Docker real, reaproveitando redis-harness.ts sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['AC1 (negado antes do backend)', 'AC2 (hit/miss/TTL)', 'AC3 (invalidação com escopo)', 'AC4 (revoke-after-warm)', 'AC5 (concorrência A/B)', 'AC6 (falha de backend distinta de negação)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+    AC6: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados novos.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — tests/support/redis-harness.ts (frozen) e arquivos transport confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'TTL fixo em milissegundos, sem retry automático em falha de backend e sem serialização de valor — todos explicitamente fora de escopo desta story.'
+evidence:
+  - docs/stories/043-explicit-cache-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/cache/adapter.ts
+  - packages/tenancy/src/cache/ioredis-backend.ts
+  - packages/tenancy/tests/cache-adapter.integration.ts

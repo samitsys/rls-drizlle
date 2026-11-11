@@ -65,6 +65,7 @@
     "build": "node scripts/compile-checked.mjs build"
   },
   "peerDependencies": {
+    "@grpc/grpc-js": "1.14.7",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/nats-core": "3.4.0",
     "@nestjs/common": "12.3.3",
@@ -81,6 +82,9 @@
     "rxjs": "7.8.2"
   },
   "peerDependenciesMeta": {
+    "@grpc/grpc-js": {
+      "optional": true
+    },
     "@nats-io/jetstream": {
       "optional": true
     },
@@ -122,6 +126,8 @@
     }
   },
   "devDependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/nats-core": "3.4.0",
     "@nats-io/transport-node": "3.4.0",

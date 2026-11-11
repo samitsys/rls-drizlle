@@ -1,0 +1,70 @@
+schema: 1
+story: '042'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  `resourceKey` (src/cache/resource-key.ts) confirmado correto: enquadramento
+  netstring (`${byteLength}:${value}` concatenado sem separador) é
+  analiticamente livre de ambiguidade para qualquer número de dimensões
+  (inclusive comprimento variável de `scope`) — prova por parsing
+  determinístico único (ler dígitos até ':', depois exatamente esse número
+  de bytes, repetir): dois fluxos de bytes iguais implicam a mesma
+  sequência de frames. Tentativa própria de construir contra-exemplo de
+  colisão não encontrou nenhum. Dimensão vazia lança `ResourceKeyError`
+  (sem fallback bruto), inclusive entrada de `scope` vazia.
+  `shortenResourceKey` confirmado ser só SHA-256 hex determinístico, sem
+  qualquer lógica de ACL/anonimização, como documentado.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes: []
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado, revisão em lote 040/041/042/043/044)'
+  commands:
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck (CLEAN, zero diagnóstico)'
+    - 'npm run pretest (ADMISSION: CLEAN, artifacts=163)'
+    - 'npm test (2295/2295, 0 falhas; confirmados os 8 testes de resource-key.test.ts no output)'
+    - 'npm run test:tooling (37/37)'
+    - 'verificação analítica própria da unicidade do enquadramento netstring (prova de parsing determinístico, não aceita por transcrição); tentativa própria de construir contra-exemplo de colisão'
+  scope_chosen: >
+    Ceticismo sobre a claim central de ausência de ambiguidade do
+    enquadramento: prova analítica própria em vez de aceitar a afirmação
+    do Dev Agent Record por transcrição.
+  result: >
+    Claim central confirmada correta por prova analítica independente.
+    Nenhum achado.
+  reused_vs_new: >
+    Prova analítica e tentativa de contra-exemplo são novas desta revisão.
+real_infra:
+  node: 'v26.13.0'
+  mode: 'Lógica pura (node:test), sem Docker'
+cases:
+  variants_exercised: ['AC1 (determinismo)', 'AC2 (A/B)', 'AC3 (variação de dimensão única)', 'AC4 (anti-colisão de framing)', 'AC5 (unicode)', 'AC6 (valores longos)', 'AC7 (dimensão vazia)', 'AC8 (shortenResourceKey)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+    AC6: demonstrated
+    AC7: demonstrated
+    AC8: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 0
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — nenhum arquivo frozen tocado.'
+limits:
+  - 'Normalização Unicode (NFC/NFD), limite de comprimento final e política de ACL/anonimização permanecem explicitamente fora de escopo, conforme a própria story já documenta.'
+evidence:
+  - docs/stories/042-resource-key-composition.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/cache/resource-key.ts
+  - packages/tenancy/tests/resource-key.test.ts
