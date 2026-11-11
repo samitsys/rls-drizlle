@@ -150,6 +150,19 @@ batch genérico, sem invenção de API).
 
 [Story032](stories/032-batch-pipeline.md).
 
+## Query shapes relacionais adicionais (story033/X02-07)
+
+**11/11/2026.** Além de `findMany`+`with` (relação 1:N), `innerJoin` e CTE
+via SQL cru (já provados anteriormente), confirmado real contra
+PostgreSQL18.6 + RLS, com dataset A/B conhecido e sem vazamento de filtro
+entre tenants: CTE nativo do Drizzle (`$with`/`.with()`), `$count`,
+`groupBy`+`having` (agregação), window function (`row_number() over
+(...)`, cast explícito para `int` necessário — `pg` retorna `bigint` como
+string), `union`/`unionAll` de duas queries tenant-scoped, subquery
+correlacionada (`exists`). Perfil `text`, driver `pg`. Não cobre semântica
+de nested-write estilo Prisma (não prometida) nem ORM wrapper/rewrite.
+[Story033](stories/033-relational-query-shapes.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)

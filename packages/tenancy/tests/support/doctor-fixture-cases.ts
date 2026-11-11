@@ -6,7 +6,7 @@ export const DOCTOR_FIXTURE_CASES = Object.freeze([
   'policy-restrictive-extra', 'policy-command-select', 'rls-off', 'force-off',
   'runtime-truncate', 'runtime-bypass', 'runtime-owner', 'membership-set',
   'membership-inherit-owner', 'membership-admin', 'membership-benign', 'membership-reverse',
-  'unclassified-table', 'view', 'partition', 'inheritance', 'domain', 'citext', 'nullable-tenant',
+  'unclassified-table', 'view', 'view-security-invoker', 'materialized-view', 'partition', 'inheritance', 'domain', 'citext', 'nullable-tenant',
   'missing-table', 'catalog-policy-denied', 'catalog-dependency-denied',
   'shadow-function', 'shadow-operator', 'shadow-cast', 'custom-collation',
 ] as const);

@@ -1,0 +1,101 @@
+schema: 1
+story: '033'
+gate: PASS
+delivery: PASS_TESTS_ONLY_NO_SRC_CHANGE
+integrated_verdict: PASS
+status_reason: >
+  Teste de integração real (sem mudança em src/) prova, contra PostgreSQL
+  real + RLS, os query shapes que antes só existiam como prova de
+  compilação: CTE nativo do Drizzle ($with/.with()), $count, groupBy+having,
+  window function (row_number() over), union/unionAll e subquery
+  correlacionada (exists). Reexecutada do zero por revisora independente da
+  autoria, despachada em conjunto com story034 (mesmos arquivos frozen de
+  fixture tocados pela story irmã). git diff --stat confirma exatamente os
+  arquivos declarados; zero arquivo em src/ tocado. Gates completos
+  (lint/typecheck/pretest/build/test:tooling/npm test) reexecutados do zero
+  em Node v26.13.0, todos limpos: 37/37 e 2270/2270 sem regressão, idêntico
+  ao declarado pela story. Lane real relational-query-shapes rodada 2x
+  contra Docker, ambas idênticas (nativeCte/count/groupByHaving/
+  windowFunction/union/correlatedSubquery todos ok:true), zero resíduo
+  físico (containers/redes) em ambas as execuções, nenhum processo
+  pendurado. A claim técnica central do autor (row_number() retorna bigint
+  como string via o driver pg, exigindo cast ::int) foi verificada por
+  leitura direta de node_modules/pg-types/lib/textParsers.js (parseBigInteger
+  retorna String(value) para OID 20/int8), não aceita por citação.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    Ambiente local exigiu seleção explícita de Node v26.13.0 via nvm (não
+    era a versão ativa por padrão) para rodar os gates — nota de ambiente
+    da sessão de QA, não um achado da story.
+  - >
+    Despachada em conjunto com story034 por tocarem os mesmos arquivos de
+    teste frozen (postgres-harness.ts/doctor-fixture-cases.ts, estes só
+    modificados pela story034); story033 por si só não toca nenhum arquivo
+    frozen.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'npm run build'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'node scripts/run-tests.mjs relational-query-shapes (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (após cada execução)'
+    - 'ps aux | grep -i "run-tests|npm test" (confirmação de ausência de processo pendurado)'
+    - 'grep -n "register(20" / leitura node_modules/pg-types/lib/textParsers.js (parseBigInteger)'
+    - 'leitura completa de relational-query-shapes.integration.ts, sql-test-schema.ts, postgres-harness.ts (rlsBaseline/RLS_TENANTS/RLS_PROFILES)'
+  scope_chosen: >
+    Gates completos do zero, leitura linha a linha do teste novo e dos
+    helpers de fixture reutilizados, verificação independente da causa
+    técnica do bug corrigido (bigint-como-string), lane oficial rodada 2x,
+    verificação física de resíduo Docker/processos após cada execução.
+  result: >
+    Todos os gates limpos; 37/37 e 2270/2270 sem regressão; lane real
+    idêntica nas duas rodadas; zero resíduo Docker e nenhum processo
+    pendurado; claim técnica central (bigint-como-string) confirmada por
+    leitura direta do pacote instalado.
+  reused_vs_new: >
+    Todo o código reexecutado é o diff local não commitado desta story;
+    nenhum resultado do autor foi reaproveitado sem reexecução/reverificação
+    própria.
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  variants_exercised: ['nativeCte', 'count', 'groupByHaving', 'windowFunction', 'union', 'correlatedSubquery']
+  new_variants_added: 0
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+    AC6: demonstrated
+    AC7: demonstrated
+    AC8: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS pleno, zero achados.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+limits:
+  - 'Cobre apenas o perfil RLS "text", driver pg, como declarado pela story.'
+  - 'Não cobre semântica de nested-write estilo Prisma nem qualquer wrapper/reescrita de ORM — explicitamente fora de escopo.'
+  - 'Zero mudança em src/ — não é validação de API pública nova, é execução real de capacidades já existentes do Drizzle/tx.db.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/033-relational-query-shapes.md (seção "QA Record — revisão independente, 11/11/2026")
+  - docs/compatibility.md (seção "Query shapes relacionais adicionais (story033/X02-07)")
+  - packages/tenancy/tests/relational-query-shapes.integration.ts
+  - packages/tenancy/tests/support/sql-test-schema.ts
+  - packages/tenancy/tests/support/postgres-harness.ts

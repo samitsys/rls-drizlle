@@ -559,6 +559,12 @@ COMMIT;`);
       case 'unclassified-table': mutation = 'CREATE TABLE "Fixture Text".doctor_unclassified(id integer);'; break;
       case 'view': mutation = `CREATE VIEW "Fixture Text".doctor_view AS SELECT id FROM "Fixture Text".parents;
         GRANT SELECT ON "Fixture Text".doctor_view TO fixture_app;`; break;
+      case 'view-security-invoker': mutation = `CREATE VIEW "Fixture Text".doctor_view_invoker
+        WITH (security_invoker = true) AS SELECT id, tenant_id, value FROM "Fixture Text".parents;
+        GRANT SELECT ON "Fixture Text".doctor_view_invoker TO fixture_app;`; break;
+      case 'materialized-view': mutation = `CREATE MATERIALIZED VIEW "Fixture Text".doctor_matview AS
+        SELECT id, tenant_id, value FROM "Fixture Text".parents;
+        GRANT SELECT ON "Fixture Text".doctor_matview TO fixture_app;`; break;
       case 'partition': mutation = `CREATE TABLE "Fixture Text".doctor_partitioned(tenant_id text NOT NULL,id integer) PARTITION BY LIST(tenant_id);
         CREATE TABLE "Fixture Text".doctor_partition_leaf PARTITION OF "Fixture Text".doctor_partitioned FOR VALUES IN ('A');
         GRANT SELECT ON "Fixture Text".doctor_partitioned,"Fixture Text".doctor_partition_leaf TO fixture_app;`; break;

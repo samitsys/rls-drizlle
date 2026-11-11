@@ -1,5 +1,49 @@
 # Segurança — fronteiras e evidências
 
+## Story034/X02-08 — views sobre tabelas RLS: ownership determina a policy aplicada
+
+**11/11/2026.** Confirmado real contra PostgreSQL 18.6, não apenas pela
+documentação: uma view criada **sem** `security_invoker=true` sobre uma
+tabela com RLS usa, por padrão, as policies do **dono da view**, não do
+usuário que executa a query (comportamento documentado oficialmente em
+[CREATE VIEW, §Notes](https://www.postgresql.org/docs/current/sql-createview.html)).
+No fixture deste projeto, o dono de uma view criada pela role administrativa
+(`fixture_admin`, o `POSTGRES_USER` da imagem Docker oficial) é um
+**superusuário** — e superusuários ignoram RLS incondicionalmente, inclusive
+com `FORCE ROW LEVEL SECURITY` ativo na tabela (RLS nunca se aplica a um
+superusuário). Resultado observado: `fixture_app` consultando essa view viu
+**todos os 3 tenants** (`totalRows: 3`), não apenas o seu. Para um dono NÃO
+superusuário sem `BYPASSRLS` que seja apenas dono comum da tabela, o mesmo
+vazamento ocorreria pela razão mais específica de dono-sem-`FORCE ROW LEVEL
+SECURITY` (RLS por padrão não se aplica ao dono comum de uma tabela) — a
+recomendação prática (`security_invoker=true` sempre que dono ≠ role de
+aplicação) vale igualmente nos dois casos; este fixture especificamente
+demonstra o caso superusuário.
+
+**Isto não é um bypass introduzido ou tolerado pela biblioteca** — é uma
+propriedade do Postgres sobre ownership de views, documentada oficialmente,
+fora do controle de qualquer código desta lib. A mesma consulta, pela mesma
+role, através de uma view com `security_invoker=true`, preservou o
+isolamento corretamente (`ownTenantRows: 1`).
+
+**Implicação prática para qualquer consumidor:** se uma view for criada
+sobre uma tabela RLS por uma role diferente da role de aplicação (comum em
+scripts de migração/administração), **ela deve ser criada com
+`security_invoker=true`** (PostgreSQL 15+), ou o isolamento de tenant pode
+ser integralmente contornado através dela — nenhuma garantia de RLS feita
+por esta biblioteca se estende automaticamente a views; cada view exige
+verificação própria de ownership/`security_invoker`.
+
+Adicionalmente, `REFRESH MATERIALIZED VIEW` exige ownership real no
+Postgres — a role de aplicação (`fixture_app`), que por desenho deste
+projeto nunca tem `CREATE`/ownership sobre objetos RLS, recebeu
+corretamente `permission denied` (SQLSTATE `42501`) ao tentar. Isso reforça
+que refresh de materialized view é uma operação administrativa de
+manutenção, nunca tenant-scoped, e não deveria ser alcançável pela role de
+aplicação de qualquer forma.
+
+Evidência completa, comandos e JSON: [Story034](stories/034-views-sql-objects.md).
+
 ## Candidato024 — premissas, não garantias executadas
 
 O adapter postgres.js autorado exige Sql novo exclusivo consumer-owned. Sem root

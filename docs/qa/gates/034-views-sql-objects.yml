@@ -1,0 +1,134 @@
+schema: 1
+story: '034'
+gate: PASS
+delivery: PASS_TESTS_PLUS_FROZEN_FIXTURE_ADDITIVE_CHANGE_NO_SRC_CHANGE
+integrated_verdict: PASS
+status_reason: >
+  Achado de segurança real (views sobre tabelas RLS: ownership determina a
+  policy aplicada, não o invocador) confirmado contra PostgreSQL real, com
+  citação oficial do CREATE VIEW/§Notes verificada palavra por palavra por
+  esta revisora (WebFetch direto, não aceita por transcrição do autor) —
+  idêntica, sem paráfrase. Story modifica arquivo frozen
+  (postgres-harness.ts/doctor-fixture-cases.ts), tratada com rigor extra:
+  diff confirmado puramente aditivo (2 entradas novas no catálogo fechado de
+  fixtures, 2 novos `case` no switch de configureDoctorCase, nenhum caso
+  existente alterado), autorização do usuário relatada explicitamente no Dev
+  Agent Record da story conforme exigido pelo modelo de segurança do
+  projeto. Lane `doctor` reexecutada do zero com env vars de handoff
+  recalculadas localmente: 164/164, incluindo os 3 casos novos classificados
+  `unrecognized` (mesma classificação do caso `view` pré-existente) — prova
+  de que a mudança frozen não quebrou nenhum caso existente. Lane real
+  views-sql-objects rodada 2x contra Docker, ambas idênticas
+  (invoker.ownTenantRows:1, definer.sawOtherTenant:true/totalRows:3,
+  matview.refreshDeniedCode:"42501"), zero resíduo físico em todas as
+  execuções, nenhum processo pendurado. Gates completos reexecutados do
+  zero em Node v26.13.0, todos limpos, incluindo build com artifacts=110
+  idêntico ao declarado. Um achado não bloqueante sobre precisão de causa
+  (F034-QA-01).
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues:
+  - id: F034-QA-01
+    severity: low
+    category: docs
+    description: >
+      docs/security.md atribui o vazamento observado a "o dono de uma
+      tabela está isento de RLS por padrão do Postgres (sem FORCE ROW LEVEL
+      SECURITY)". Verdadeiro em geral, mas no fixture concreto deste
+      projeto fixture_admin é criado via POSTGRES_USER da imagem Docker
+      oficial postgres, que concede privilégios de superusuário — e um
+      superusuário ignora RLS independentemente de FORCE ROW LEVEL
+      SECURITY (que só afeta donos não-superusuário). O resultado
+      observado (totalRows:3) seria idêntico mesmo com FORCE RLS ativado
+      neste fixture específico, por um motivo ligeiramente distinto do
+      texto publicado.
+    recommendation: >
+      Opcional: nota de rodapé em docs/security.md distinguindo "dono comum
+      sem FORCE RLS" (caso geral, relevante para scripts de migração/
+      administração não-superusuário) de "dono/superuser, que ignora RLS
+      independente de FORCE RLS" (caso específico deste fixture). Não muda
+      a recomendação prática (security_invoker=true quando dono ≠ role de
+      aplicação), que continua correta e robusta para o caso geral.
+    blocking: false
+non_blocking_notes:
+  - >
+    Ambiente local exigiu seleção explícita de Node v26.13.0 via nvm (não
+    era a versão ativa por padrão) para rodar os gates — nota de ambiente
+    da sessão de QA, não um achado da story.
+  - >
+    Despachada em conjunto com story033 por tocarem os mesmos arquivos de
+    teste; apenas story034 modifica os arquivos frozen
+    (postgres-harness.ts/doctor-fixture-cases.ts/doctor.integration.ts).
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'npm run build'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'export DOCTOR013_PROD_MAIN_SHA256/DOCTOR013_HOST_FIX_SHA256 (shasum -a 256 locais) && node scripts/run-tests.mjs doctor'
+    - 'node scripts/run-tests.mjs views-sql-objects (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (após doctor e após cada execução)'
+    - 'ps aux | grep -i "run-tests|npm test" (confirmação de ausência de processo pendurado)'
+    - 'WebFetch postgresql.org/docs/current/sql-createview.html (seção Notes, citação completa comparada palavra por palavra)'
+    - 'git diff -- tests/support/doctor-fixture-cases.ts tests/support/postgres-harness.ts tests/doctor.integration.ts (leitura completa, não só stat)'
+    - 'leitura completa de views-sql-objects.integration.ts (isolamento de fixtures, asserts de prova, extração de SQLSTATE via DrizzleQueryError.cause)'
+  scope_chosen: >
+    Rigor extra por mudança em arquivo frozen: diff linha a linha dos 3
+    arquivos de suporte tocados, reexecução completa da lane doctor (não só
+    confiança na contagem declarada), verificação independente da citação
+    oficial do PostgreSQL contra a fonte primária, leitura do código do
+    teste para confirmar que os asserts provam isolamento/vazamento real
+    (não apenas ausência de erro) e que o SQLSTATE 42501 é validado
+    explicitamente, não aceito por qualquer rejeição genérica.
+  result: >
+    Todos os gates limpos; 37/37 e 2270/2270 sem regressão; lane doctor
+    164/164 incluindo os 3 casos novos; lane views-sql-objects idêntica nas
+    duas rodadas; zero resíduo Docker e nenhum processo pendurado; citação
+    oficial do PostgreSQL confirmada idêntica à fonte; 1 achado de precisão
+    de causa não bloqueante (F034-QA-01).
+  reused_vs_new: >
+    Todo o código reexecutado é o diff local não commitado desta story;
+    nenhum resultado do autor foi reaproveitado sem reexecução/reverificação
+    própria, incluindo a citação da documentação oficial do PostgreSQL.
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  variants_exercised: ['view-security-invoker', 'view (definer counterproof)', 'materialized-view']
+  new_variants_added: 2
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS pleno, único achado é low/não bloqueante de precisão de causa documental.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 4
+  idempotent: true
+frozen_file_change:
+  files: ['packages/tenancy/tests/support/doctor-fixture-cases.ts', 'packages/tenancy/tests/support/postgres-harness.ts']
+  authorization_reported_in: 'docs/stories/034-views-sql-objects.md §Dev Agent Record §Mudança em arquivo frozen'
+  nature: 'Puramente aditiva — 2 entradas novas em catálogo fechado de fixtures, 2 novos case em switch existente, nenhum case/entrada pré-existente alterado'
+  regression_proof: 'Lane doctor reexecutada do zero, 164/164, incluindo os 37 casos pré-existentes inalterados'
+limits:
+  - 'Cobre apenas o perfil RLS "text", role fixture_app vs role administrativa, como declarado pela story.'
+  - 'Não declara suporte geral a qualquer categoria de view/materialized view — apenas os 3 cenários específicos demonstrados.'
+  - 'Zero mudança em src/ — refreshMaterializedView já era API pública; só faltava execução real.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/034-views-sql-objects.md (seção "QA Record — revisão independente, 11/11/2026")
+  - docs/security.md (seção "Story034/X02-08 — views sobre tabelas RLS")
+  - packages/tenancy/tests/views-sql-objects.integration.ts
+  - packages/tenancy/tests/support/doctor-fixture-cases.ts
+  - packages/tenancy/tests/support/postgres-harness.ts
+  - packages/tenancy/tests/doctor.integration.ts

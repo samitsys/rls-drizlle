@@ -543,6 +543,8 @@ const CLOSED_EXPECTATIONS = {
   'membership-reverse': { profile: 'text', outcome: 'conformant', reason: 'observer receives runtime membership; runtime receives no membership' },
   'unclassified-table': { profile: 'text', outcome: 'findings', reason: 'new regular table omitted from declared universe' },
   view: { profile: 'text', outcome: 'unrecognized', reason: 'explicit shared view is outside regular-relation subset' },
+  'view-security-invoker': { profile: 'text', outcome: 'unrecognized', reason: 'security_invoker view is still outside regular-relation subset' },
+  'materialized-view': { profile: 'text', outcome: 'unrecognized', reason: 'materialized view is still outside regular-relation subset' },
   partition: { profile: 'text', outcome: 'unrecognized', reason: 'both partition relations explicitly classified shared, not unclassified drift' },
   inheritance: { profile: 'text', outcome: 'unrecognized', reason: 'both inheritance relations explicitly classified shared' },
   domain: { profile: 'text', outcome: 'findings', reason: 'tenant domain unsupported AND newly declared tenant table lacks RLS/policy', unsupportedAlongsideFinding: true },
@@ -766,7 +768,7 @@ async function assertOwnedAbsent(local: LocalDocker, container: string, network:
 if (!offlineOnly) test('013 connected closed cases: execution requires host-fix/Prod handoffs; never skip missing prerequisites', async t => {
   await assertExecutionHandoffs();
   assert.equal(process.version, 'v26.13.0');
-  assert.equal(DOCTOR_FIXTURE_CASES.length, 37);
+  assert.equal(DOCTOR_FIXTURE_CASES.length, 39);
   assert.deepEqual([...DOCTOR_FIXTURE_CASES].sort(), Object.keys(CLOSED_EXPECTATIONS).sort());
   let stopReason: string | undefined;
   for (const kind of DOCTOR_FIXTURE_CASES) {
