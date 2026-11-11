@@ -1,6 +1,6 @@
 ---
 story_id: "022"
-depends_on: ["015", "018", "019", "020", "021"]
+depends_on: ["015", "020", "021"]
 executor: "@dev"
 quality_gate: "@qa"
 quality_gate_tools: ["authorized-runtime-contract", "private-nest-registration", "postgres-js-feasibility", "strict-native-clean", "independent-exports-and-peers", "same-tarball-composition"]
@@ -178,12 +178,22 @@ apagar o histórico nem dispensar seus requisitos de segurança e evidência.
   sobrescrever em bloco ou tratar untracked como descartável.
 - [015](015-context-runtime.md), com evolução016–017 integrada: preservar contratos
   legados/contextuais, captura canônica, dimensões, budgets e negativos.
-- **018/registro Nest privado** e **019/accessors Observe** são dependências
-  qualificadas da **frente principal/main**, não entregas locais presumidas.
-  Referências: `018-private-nest-registration.md` e
-  `019-observe-method-accessors.md` nessa frente, conforme
-  [índice de identidades](README.md). Identificar fontes reais e deltas relevantes
-  antes da composição B0; os arquivos não estão presentes nesta pasta.
+- **Dependência de 018/registro Nest privado e 019/accessors Observe removida
+  do `depends_on`, 11/11/2026, a pedido do usuário.** O código real dessas
+  duas stories (da "frente principal/main") nunca esteve presente nem
+  acessível neste repositório/worktree; confirmado por busca exaustiva
+  (nenhum outro worktree Git, nenhum branch remoto além de `main`, diretórios
+  de worktree OpenCode mencionados em versões anteriores deste texto
+  verificados vazios). Manter o front-matter apontando para uma dependência
+  fisicamente inacessível não refletia o estado real do projeto. Esta
+  remoção **não invalida** a entrega022 (Done, QA R6 PASS) nem qualquer
+  story posterior (023–034): nenhuma delas jamais consumiu código de 018/019
+  fisicamente — toda a composição real construída nesta worktree (`src/nest/`,
+  `src/drizzle/`, `src/postgres-js/` etc.) foi autorada independentemente.
+  As stories018/019 continuam existindo como registro histórico/documental
+  da frente principal (`018-private-nest-registration.md`,
+  `019-observe-method-accessors.md`, [índice de identidades](README.md)),
+  mas deixam de ser tratadas como dependência formal pendente desta story.
 - [020](020-drizzle-rc5-types-patch.md) e [021/CLI](021-cli-expansion-x01.md)
   estão Done nos recortes locais documentados. CLI é021;019 permanece Observe.
   Não renumerar stories, ADRs ou evidências.

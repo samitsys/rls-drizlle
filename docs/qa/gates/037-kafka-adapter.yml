@@ -1,0 +1,220 @@
+schema: 1
+story: '037'
+gate: CONCERNS
+delivery: CONCERNS_NEW_DOCKER_HARNESS_WEAKER_STATE_VERIFICATION
+integrated_verdict: CONCERNS
+status_reason: >
+  Adapter consumer-side `withTenantAuthorization` (src/transport/kafka.ts)
+  confirmado correto: carrega o `TenantAccessRequest` em um header de
+  mensagem (`x-tenant-access`), não no value, e nunca entrega a mensagem ao
+  handler sem passar por `deliverWithAuthorization` (núcleo frozen,
+  já aprovado). `readAccess` confirmado fail-closed (retorna `undefined`,
+  nunca lança) para header ausente, header duplicado/array, JSON malformado
+  e payload sem `tenantId`. `git diff --stat` sobre
+  `src/transport/{contracts,dispatch,temporal,bullmq,bull-classic}.ts`,
+  `tests/support/redis-harness.ts` e `tests/support/postgres-harness.ts`
+  confirmado vazio por esta revisora — nenhuma mudança em arquivo frozen.
+
+  AC3 (duas mensagens sequenciais, não retry) escrutinado linha a linha:
+  ordem determinística garantida por `await bounded(firstProcessed.promise,
+  ...)` antes do segundo `producer.send`; `authorizer` muda de estado real
+  entre as duas chamadas (`authorizeCalls===1` autoriza, qualquer chamada
+  seguinte nega); a negação da segunda mensagem é capturada pelo
+  `try/catch` em volta de `wrapped(payload)` sem mascarar outros erros.
+  Cleanup do teste (`consumer.disconnect`/`producer.disconnect`/
+  `admin.deleteTopics`) confirmado rodando antes de `kafkaFixture.cleanup()`.
+  `sqlTestSchema`/`RLS_PROFILES`/`createTenantDatabase` reutilizados sem
+  modificação.
+
+  Imagem `apache/kafka:4.3.1` confirmada pinada por tag+digest reais por
+  esta revisora (`docker image inspect`/`docker pull`, digest idêntico ao
+  hardcoded e ao reportado hoje para a tag `latest` no Docker Hub). Modo
+  KRaft combined comparado literalmente contra a documentação oficial
+  (fetch direto de hub.docker.com/r/apache/kafka): o padrão de listener
+  duplo (`PLAINTEXT` interno fixo + `PLAINTEXT_HOST` externo dinâmico) é
+  uma adaptação justificada e coerente com o padrão multi-node da própria
+  doc, necessária porque a porta externa é escolhida dinamicamente (não
+  coberta pelo exemplo single-node mais simples). `ready()` confirmado
+  como oracle real (`kafka-topics.sh --list` via exec), não canário fraco.
+  Warning `TimeoutNegativeWarning` reproduzido com `--trace-warnings` e
+  confirmado como originário inteiramente de `node_modules/kafkajs/src/
+  network/requestQueue/index.js`, não do código desta story.
+
+  **Harness Kafka novo, primeiro do projeto — 3 achados não bloqueantes
+  encontrados nesta revisão** (ver `non_blocking_notes`): campo de
+  evidência morto nunca atribuído (`F037-QA-01`); verificação de estado do
+  container mais fraca que `redis-harness.ts` quanto a mounts/porta/
+  identidade de rede, o que torna imprecisa a claim de "mesmo padrão" da
+  story (`F037-QA-02`, o achado mais relevante desta rodada); race
+  condition conhecida do probe de porta livre não documentada como
+  limitação aceita (`F037-QA-03`). Nenhum dos três compromete as garantias
+  de isolamento testadas (fail-closed, reautorização por mensagem, RLS
+  real) nem o resultado de limpeza observado — todos são sobre a rigidez
+  da auto-verificação do próprio harness, não sobre a lib de tenancy.
+
+  Todos os gates reexecutados do zero por esta revisora com Node v26.13.0:
+  lint/typecheck (`admission=CLEAN`, sem waiver)/build (`artifacts=116`)/
+  pretest (`artifacts=143`) limpos; test:tooling 37/37; npm test
+  2270/2270, exatamente como declarado. Lane real `kafka-transport` rodada
+  3x contra Docker real (2 via `run-tests.mjs` + 1 execução direta com
+  `--trace-warnings`): as 3 produziram o mesmo JSON de resultado. Zero
+  resíduo Docker confirmado (containers/networks idênticos ao baseline)
+  antes/depois de cada uma das 3 execuções; zero processo próprio
+  pendurado ao final. Resíduo exploratório relatado pelo autor
+  (`epic_proskuriakova`) confirmado ausente agora.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    F037-QA-01 (low): `KafkaFixture.evidence.endpoint` em
+    `kafka-harness.ts` é inicializado como `undefined` e nunca atribuído
+    em nenhum ponto do arquivo, diferente de `redis-harness.ts` (que
+    popula `this.evidence.endpoint` dentro de `verifyContainer`). Telemetria
+    morta — não afeta o teste atual, que lê a porta via `kafkaFixture.
+    endpoint()` diretamente, não via `evidence`.
+  - >
+    F037-QA-02 (medium): `KafkaFixture.verifyContainer` não reproduz as
+    checagens de `RedisFixture.verifyContainer` para `host.Binds`/
+    `host.Mounts`/`host.VolumesFrom`/`host.Tmpfs` (UNSAFE_MOUNT), nem para
+    `host.PortBindings`/`NetworkSettings.Ports` contra a porta esperada
+    (UNSAFE_ENDPOINT), nem o cruzamento de
+    `NetworkSettings.Networks[nome].NetworkID` com o id de rede esperado.
+    `this.port` é aceito por fé do probe `freePort()` prévio e nunca
+    reconciliado contra o estado real do container via `docker inspect`.
+    A story afirma "mesmo padrão de ownership/cleanup de redis-harness.ts";
+    essa claim é imprecisa para a verificação de estado do container, que
+    é mais fraca no harness novo. Risco prático baixo hoje (linha de
+    comando fixa, sem entrada externa; o `--publish` é uma porta host
+    explícita, então o Docker falha ruidosamente em vez de remapear
+    silenciosamente), mas é a lacuna de defesa em profundidade mais
+    relevante encontrada nesta revisão, num harness Docker novo que pediu
+    rigor extra.
+  - >
+    F037-QA-03 (low): a race condition conhecida entre o bind+close do
+    probe `net.createServer().listen(0)` e o `container create`/`start`
+    subsequente (outro processo local poderia ocupar a mesma porta nesse
+    intervalo) não está documentada em nenhum lugar como limitação aceita
+    — nem no código, nem na story. Risco de flakiness do teste, não de
+    corretude ou segurança (porta em loopback, falha explícita do comando
+    Docker em caso de colisão).
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'git status --porcelain'
+    - 'git diff --stat -- packages/tenancy/src/transport/{contracts,dispatch,temporal,bullmq,bull-classic}.ts packages/tenancy/tests/support/{redis-harness,postgres-harness}.ts (vazio, confirmado)'
+    - 'docker image inspect apache/kafka:4.3.1 --format {{.Id}} (confere com IMAGE_ID hardcoded)'
+    - 'docker pull apache/kafka:4.3.1 (Image is up to date, mesmo digest)'
+    - 'webfetch https://hub.docker.com/r/apache/kafka (comparação literal das env vars KRaft combined e confirmação do digest da tag latest)'
+    - 'docker ps -a / docker network ls (baseline antes de cada execução, confirmação de ausência de epic_proskuriakova e de qualquer recurso apache/kafka orfao)'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2270/2270)'
+    - 'node scripts/run-tests.mjs kafka-transport (2 execucoes independentes)'
+    - 'node --trace-warnings .test-dist/tests/kafka-transport.integration.js (3a execucao, para rastrear a origem do TimeoutNegativeWarning)'
+    - 'docker ps -a / docker network ls (apos cada uma das 3 execucoes; identicos ao baseline)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*kafka" (confirmacao de ausencia de processo pendurado proprio)'
+    - 'leitura completa de kafka-harness.ts, redis-harness.ts (comparacao), kafka.ts, dispatch.ts, contracts.ts, kafka-transport.integration.ts, docs/compatibility.md, story037'
+  scope_chosen: >
+    Escrutínio linha a linha do harness Docker novo (primeiro Kafka do
+    projeto), comparado explicitamente contra o padrão já aprovado
+    redis-harness.ts; verificação externa da imagem pinada e da
+    configuração KRaft contra a documentação oficial citada; reexecução
+    completa de todos os gates e da lane real 3x independentes; rastreio
+    do warning até sua origem real na lib.
+  result: >
+    Todos os gates limpos, nenhuma regressão; adapter e fail-closed
+    corretos; AC1-AC4 demonstrados e reproduzidos de forma idêntica em 3
+    execuções; zero resíduo Docker e nenhum processo pendurado em nenhuma
+    das 3 execuções; imagem e configuração KRaft confirmadas contra fontes
+    externas reais. 3 achados não bloqueantes sobre a rigidez do harness
+    novo (telemetria morta, verificação de estado do container mais fraca
+    que o padrão redis, race condition de porta não documentada) — nenhum
+    compromete as garantias de isolamento testadas.
+  reused_vs_new: >
+    Toda a reexecução desta revisão é independente do autor; nenhum
+    resultado foi aceito por transcrição, incluindo a verificação externa
+    da imagem/digest e da documentação oficial do Docker Hub, que foram
+    refeitas do zero por esta revisora.
+real_infra:
+  kafka:
+    image: 'apache/kafka:4.3.1'
+    mode: 'KRaft combined (single-node, sem Zookeeper)'
+    harness: 'kafka-harness.ts (novo nesta story, primeiro harness Kafka do projeto)'
+  postgres:
+    harness: 'story004/ADR0003 (PostgresFixture), reutilizado sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1ac2 (unit, context missing/denied)', 'ac3 (duas mensagens sequenciais, revogação entre elas)', 'ac4 (RLS real via createTenantDatabase)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; CONCERNS com 3 observações não bloqueantes sobre o harness Docker novo, sem impacto nas garantias de isolamento testadas.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 3
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal,bullmq,bull-classic}.ts e fixtures de teste (postgres-harness.ts/redis-harness.ts) confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Não implementa eachBatch, múltiplos brokers/partições/réplicas, transactions do Kafka, consumer groups com rebalanceamento, ou SASL/SSL (fora de escopo explícito da story).'
+  - 'AC1/AC2 são testados de forma unitária (sem producer/consumer real) — aceitável dado que o dispatcher genérico já tem cobertura própria em transport-dispatch.test.ts.'
+  - 'kafka-harness.ts verifica menos estado do container do que redis-harness.ts (ver F037-QA-02); aceitável para o escopo atual, mas deve ser corrigido ou formalmente aceito antes de servir de modelo para futuros harnesses de broker.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/037-kafka-adapter.md (seção "QA Record — revisão independente, 11/11/2026" e "Dev Agent Record — remediação dos achados F037-QA-01/02/03")
+  - packages/tenancy/src/transport/kafka.ts
+  - packages/tenancy/tests/support/kafka-harness.ts
+  - packages/tenancy/tests/support/redis-harness.ts (comparação)
+  - packages/tenancy/tests/kafka-transport.integration.ts
+  - docs/compatibility.md (seção "Adapter Kafka (story037/X03-04)")
+remediation:
+  performed_by: 'autor da implementação (não a QA independente), a pedido do coordenador, 11/11/2026'
+  note: >
+    Veredito CONCERNS acima preserva o registro histórico da rodada de QA
+    independente; esta seção documenta a correção aplicada depois. Nenhuma
+    nova rodada de QA foi despachada — achados eram low/medium não
+    bloqueantes.
+  items:
+    - id: F037-QA-01
+      outcome: fixed
+      evidence: 'evidence.endpoint agora atribuído em verifyContainer quando o container está rodando.'
+    - id: F037-QA-02
+      outcome: fixed
+      evidence: >
+        verifyContainer endurecido com as mesmas checagens de
+        bind-mount/porta/rede de redis-harness.ts. Achado adicional
+        descoberto no processo: apache/kafka:4.3.1 declara 3 volumes
+        anônimos próprios (/etc/kafka/secrets, /mnt/shared/config,
+        /var/lib/kafka/data), diferente de redis:8.2-alpine; a checagem
+        inicial rejeitava isso incorretamente (UNSAFE_MOUNT), corrigida
+        para aceitar esses 3 destinos anônimos conhecidos mantendo rejeição
+        de bind-mounts reais do host.
+    - id: F037-QA-03
+      outcome: fixed
+      evidence: 'Comentário expandido documentando a race condition do freePort() como limitação aceita, com caminho de upgrade.'
+  side_effect_found_during_fix:
+    description: >
+      Enquanto a verificação de mount ainda tinha o bug (F037-QA-02), uma
+      execução falhou com UNSAFE_MOUNT; como cleanup() reusa a mesma
+      verifyContainer() antes de remover o container (mesmo padrão já
+      presente em redis-harness.ts), o cleanup falhou em cascata pela
+      mesma razão, deixando container+rede residuais (status "created").
+      Identificado manualmente, removido (docker rm -f/docker network rm).
+      Após corrigir a verificação, 2 execuções consecutivas confirmaram
+      zero resíduo novo. Fragilidade latente do padrão compartilhado
+      (não introduzida nesta story), registrada mas não corrigida no
+      design geral — fora do escopo autorizado desta rodada.
+  reverified:
+    - 'npm run lint / typecheck / build — limpos (artifacts=116)'
+    - 'npm run test:tooling — 37/37'
+    - 'npm test — 2270/2270'
+    - 'lane real kafka-transport 2x contra Docker — ok:true ambas, zero resíduo confirmado (baseline limpo antes/depois de cada execução)'

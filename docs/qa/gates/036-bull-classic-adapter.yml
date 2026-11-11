@@ -1,0 +1,168 @@
+schema: 1
+story: '036'
+gate: PASS
+delivery: PASS_NEW_ADAPTER_NO_FROZEN_FILE_CHANGE
+integrated_verdict: PASS
+status_reason: >
+  Adapter consumer-side `withTenantAuthorization` (src/transport/bull-classic.ts)
+  confirmado estruturalmente idêntico ao padrão já aprovado de
+  src/transport/bullmq.ts (story035): implementa apenas `extractContext`,
+  nunca entrega o job ao processor da aplicação sem passar por
+  `deliverWithAuthorization` (núcleo frozen). `git diff --stat` sobre
+  `src/transport/{contracts,dispatch,temporal,bullmq}.ts` confirmado vazio
+  por esta revisora — nenhuma mudança em arquivo frozen, incluindo o
+  adapter BullMQ irmão. Tipo real de `bull` confirmado em
+  `node_modules/bull/index.d.ts`:
+  `type ProcessPromiseFunction<T> = (job: Job<T>) => Promise<void>` —
+  o retorno `Promise<void>` sem valor tipado é a assinatura real da lib,
+  não uma limitação inventada; `backoff?: number | BackoffOptions` também
+  confirmado, validando o uso de `backoff: 10` no teste.
+
+  **Achado de infraestrutura (uuid/symlink), reproduzido e revertido de
+  verdade por esta revisora, não aceito por transcrição:** com
+  `package.json`/`package-lock.json` restaurados para a versão HEAD (sem
+  `overrides`) e `npm install` reexecutado, `node_modules/bull/node_modules/
+  uuid@8.3.2` reapareceu com `.bin/uuid` sendo literalmente um symlink, e
+  `npm run typecheck` falhou com exatamente `Error: Symlink in
+  input/output: .../node_modules/bull/node_modules/.bin/uuid`. Leitura
+  direta de `node_modules/bull/lib/queue.js`/`timer-manager.js` confirmou
+  que `bull` só chama `uuid.v4()` (3 ocorrências, nenhuma com `buf`
+  explícito), não alcançável pela CVE GHSA-w5hq-g745-h8pq reportada.
+  Testada também a claim secundária do autor: `overrides` sozinho (sem
+  `npm dedupe`, com lockfile desatualizado) não removeu a cópia aninhada;
+  só após `npm dedupe` a cópia desapareceu e `npm audit` reportou `0
+  vulnerabilities`. Estado original restaurado byte-a-byte (`diff` vazio
+  contra os backups tirados antes da intervenção); `git diff --
+  package.json` ao final idêntico ao primeiro diff capturado por esta
+  revisora. `npm run typecheck` e `npm audit` confirmados limpos no estado
+  final.
+
+  **Escrutínio linha a linha do teste de retry real (AC3), a claim mais
+  crítica desta story, mesmo rigor da story035:** `attempts:2`/`backoff:10`
+  passados a `queue.add()` configuram um SEGUNDO processamento real do
+  MESMO job pelo Bull classic real — não uma segunda chamada manual. A
+  primeira tentativa é autorizada (`authorizeCalls===1`) e só então lança
+  um erro deliberado (`processorCallCount===1` força o throw), forçando o
+  Bull classic a reenfileirar de verdade via seu próprio mecanismo. Na
+  segunda tentativa real, `deliverWithAuthorization` (núcleo frozen) chama
+  `authorizer.authorize()` de novo antes de qualquer acesso ao processor
+  da aplicação; o authorizer nega, e `TenantTransportError` é lançado
+  **antes** do processor interno rodar pela segunda vez — confirmado não
+  só por inferência do evento `failed`, mas pelo próprio processor conter
+  um `assert.fail('processor must not run a second time...')` que nunca
+  dispara, e por `processorCallCount` permanecer em exatamente `1` em
+  ambas as reexecuções desta revisora. Cleanup
+  (`queue.obliterate({force:true})`/`queue.close()`) confirmado rodando
+  antes do `redis.cleanup()` do fixture, evitando resíduo no Redis.
+
+  AC4 (RLS real): `createTenantDatabase`/`sqlTestSchema`/`RLS_PROFILES`
+  confirmados reutilizados sem modificação; `expected` calculado a partir
+  do baseline real do harness, não hardcoded. AC1/AC2 (`runAC1AC2`) é
+  deliberadamente unitário — aceitável, cobertura própria do dispatcher já
+  existe em `transport-dispatch.test.ts`.
+
+  Todos os gates reexecutados do zero por esta revisora: lint/typecheck/
+  pretest/build limpos (typecheck com `admission=CLEAN`, `nativeExit=0`,
+  `accepted=0`, sem uso de waiver; build `artifacts=114`, idêntico ao
+  declarado); test:tooling 37/37; npm test 2270/2270, exatamente como
+  declarado. Lane real `bull-classic-transport` rodada 2x independentes
+  contra Docker (Redis+Postgres reais simultâneos): ambas idênticas ao
+  output declarado, `processorCallCount:1` em ambas, nunca 2. Zero resíduo
+  Docker confirmado (containers/networks idênticos ao baseline
+  pré-execução); zero processo próprio pendurado ao final.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    `npm audit` desta revisora, durante a reprodução deliberada do estado
+    pré-fix, reportou "2 moderate severity vulnerabilities" (uma entrada
+    para `uuid` e outra para `bull`, que depende dele), não "1" como a
+    prosa da story e `docs/compatibility.md` descrevem. É a mesma CVE
+    (GHSA-w5hq-g745-h8pq) contada 2x por aparecer em 2 nós do grafo de
+    advisories do npm, não uma vulnerabilidade real adicional. Não muda o
+    veredito: 0 vulnerabilidades confirmadas no estado final (pós-fix) por
+    esta revisora.
+  - >
+    Mesmo achado fora de escopo já sinalizado na story035:
+    `docs/stories/022-shared-core-foundation.md` e `docs/stories/README.md`
+    (linhas 018/019) seguem modificados no working tree por edição não
+    relacionada a esta story. Fora do allowlist desta story, não tocado
+    por esta revisora.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'git status --porcelain / git diff -- package.json'
+    - 'git diff --stat -- packages/tenancy/src/transport/{contracts,dispatch,temporal,bullmq}.ts (vazio, confirmado)'
+    - 'git diff --stat -- tests/support/{postgres-harness,sql-test-schema,redis-harness}.ts src/drizzle/index.ts (vazio, confirmado)'
+    - 'grep -n uuid node_modules/bull/lib/{queue,timer-manager}.js (confirma uso exclusivo de uuid.v4())'
+    - 'backup de package.json/package-lock.json; restauração para HEAD (sem overrides); nvm use 26.13.0; npm install (reproduz symlink+uuid@8.3.2 aninhado)'
+    - 'npm run typecheck (reproduz "Error: Symlink in input/output" real)'
+    - 'npm install com overrides restaurado mas lockfile desatualizado (confirma que overrides sozinho nao remove a copia aninhada)'
+    - 'npm dedupe (confirma remocao da copia aninhada + npm audit 0 vulnerabilities)'
+    - 'restauracao dos backups originais de package.json/package-lock.json + npm install; diff byte-a-byte confirmado identico'
+    - 'npm run lint && npm run typecheck && npm run pretest && npm run build (estado final restaurado)'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2270/2270)'
+    - 'node scripts/run-tests.mjs bull-classic-transport (2 execucoes independentes)'
+    - 'docker ps -a / docker network ls (antes e depois de cada rodada)'
+    - 'ps aux | grep -iE "run-tests|node.*bull|node.*worker" (confirmacao de ausencia de processo pendurado proprio)'
+    - 'leitura completa de bull-classic.ts, bullmq.ts, bull-classic-transport.integration.ts, contracts.ts, dispatch.ts, node_modules/bull/index.d.ts, docs/compatibility.md, story035, story036'
+  scope_chosen: >
+    Reprodução real e reversão do achado de infraestrutura (symlink/uuid),
+    por ser a parte mais sensível desta story (mudança em package.json
+    raiz do monorepo); escrutínio linha a linha do mecanismo de retry real
+    (AC3); confirmação de que nenhum arquivo frozen (contrato/dispatcher/
+    temporal/bullmq/fixtures de teste) foi tocado.
+  result: >
+    Todos os gates limpos, nenhuma regressão; achado de infraestrutura
+    confirmado real e a correção mínima correta (overrides sozinho
+    insuficiente, dedupe necessário, confirmado experimentalmente); lane
+    bull-classic-transport idêntica nas duas rodadas
+    (`processorCallCount:1` em ambas); zero resíduo Docker e nenhum
+    processo pendurado; package.json/package-lock.json restaurados ao
+    estado original exato ao final; zero achado bloqueante.
+  reused_vs_new: >
+    Todo o código e todas as reexecuções desta revisão são independentes
+    do autor; nenhum resultado foi aceito por transcrição — inclusive o
+    achado de infraestrutura foi reproduzido e revertido de verdade por
+    esta revisora, não apenas lido na story.
+real_infra:
+  redis:
+    image: 'redis:8.2-alpine'
+    harness: 'story027 (RedisFixture), reutilizado sem modificação'
+  postgres:
+    harness: 'story004/ADR0003 (PostgresFixture), reutilizado sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1ac2 (unit, context missing/denied)', 'ac3 (retry real Bull classic, revogação entre tentativas)', 'ac4 (RLS real via createTenantDatabase)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS com 1 observação não bloqueante sobre contagem do npm audit.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal,bullmq}.ts e fixtures de teste (postgres-harness.ts/sql-test-schema.ts/redis-harness.ts) confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Não implementa mecanismo genérico de exactly-once/idempotência (deliberadamente fora de escopo, ADR0018 decisão1).'
+  - 'Não cobre sandboxed processors, named processors ou cluster support (fora de escopo explícito da story).'
+  - 'AC1/AC2 são testados de forma unitária (sem Queue/process real) — aceitável dado que o dispatcher genérico já tem cobertura própria em transport-dispatch.test.ts.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/036-bull-classic-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/transport/bull-classic.ts
+  - packages/tenancy/tests/bull-classic-transport.integration.ts
+  - package.json (overrides raiz)
+  - docs/decisions/0018-temporal-authorization-and-redis-harness.md
+  - docs/compatibility.md (seção "Adapter Bull classic (story036/X03-03)")

@@ -163,6 +163,61 @@ correlacionada (`exists`). Perfil `text`, driver `pg`. Não cobre semântica
 de nested-write estilo Prisma (não prometida) nem ORM wrapper/rewrite.
 [Story033](stories/033-relational-query-shapes.md).
 
+## Adapter BullMQ (story035/X03-02)
+
+**11/11/2026.** `withTenantAuthorization` (`src/transport/bullmq.ts`), sobre
+o contrato `TenantTransportAdapter`/`deliverWithAuthorization` já existente
+(story028), validado real contra BullMQ6.7.4 + ioredis6.0.0 (peer opcionais)
++ Redis real (harness027, `redis:8.2-alpine`) + PostgreSQL+RLS real. Confirma:
+job sem contexto é rejeitado fail-closed antes de qualquer trabalho; job com
+principal revogado é negado; uma revogação entre duas tentativas reais do
+BullMQ (retry genuíno, não simulado) reautoriza do zero na segunda
+tentativa — a negação ocorre **antes** do processor rodar de novo; o handler
+autorizado executa uma transação RLS real via `createTenantDatabase`.
+Mecanismo genérico de exactly-once/idempotência continua deliberadamente
+fora de escopo (ADR0018, decisão1) — é política do BullMQ/aplicação, não
+desta lib. [Story035](stories/035-bullmq-adapter.md).
+
+## Adapter Bull classic (story036/X03-03)
+
+**11/11/2026.** `withTenantAuthorization` (`src/transport/bull-classic.ts`),
+adapter SEPARADO do BullMQ (pacote distinto `bull@4.16.5`, API distinta,
+cliente Redis interno próprio), sobre o mesmo contrato genérico
+(story028). Validado real contra Bull classic + Redis real (harness027) +
+PostgreSQL+RLS real: job sem contexto rejeitado fail-closed; revogação
+entre duas tentativas reais do Bull classic (retry genuíno) reautoriza do
+zero antes do processor rodar de novo; handler autorizado executa
+transação RLS real. Achado real do processo: `bull@4.16.5` trazia
+`uuid@8.3.2` aninhado (conflito com `uuid@11.1.1` da raiz), cujo bin era um
+symlink que o guard de segurança `type-diagnostics.mjs` rejeita
+incondicionalmente — resolvido com `overrides` no `package.json` raiz +
+`npm dedupe`, eliminando também a mesma vulnerabilidade moderada real
+(reportada 2x pelo `npm audit` — uma vez por `uuid`, uma vez por `bull` que
+a herda — não alcançável pelo uso real do `bull`, que só chama `uuid.v4()`,
+mas presente na cópia desatualizada). Confirmado por QA independente, que
+reproduziu o bloqueio revertendo e restaurando a correção.
+[Story036](stories/036-bull-classic-adapter.md).
+
+## Adapter Kafka (story037/X03-04)
+
+**11/11/2026.** `withTenantAuthorization` (`src/transport/kafka.ts`), sobre
+o contrato028, validado real contra `kafkajs@2.2.4` (peer opcional, zero
+dependências runtime) + Kafka real single-node KRaft (combined mode, sem
+Zookeeper, `apache/kafka:4.3.1`, novo harness `kafka-harness.ts`) +
+PostgreSQL+RLS real. Contexto de tenant carregado em um **header** de
+mensagem (`x-tenant-access`), não embutido no value — diferente das filas
+(BullMQ/Bull). Confirma: mensagem sem header rejeitada fail-closed;
+mensagem com principal revogado negada; duas mensagens sequenciais no
+mesmo tópico — revogação entre elas nega a segunda sem afetar o
+processamento já concluído da primeira, provando reautorização
+independente por mensagem (sem cache de claim entre mensagens do stream);
+handler autorizado executa transação RLS real. Achado de design: o
+`KAFKA_ADVERTISED_LISTENERS` precisa ser conhecido **antes** do container
+iniciar (diferente de Postgres/Redis, cuja porta efêmera é descoberta
+depois) — resolvido alocando uma porta livre do host antes do `container
+create`. Escopo desta rodada: `eachMessage` (não `eachBatch`), sem
+múltiplos brokers/partições/SASL. [Story037](stories/037-kafka-adapter.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)

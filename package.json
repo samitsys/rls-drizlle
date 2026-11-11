@@ -10,6 +10,12 @@
   "workspaces": [
     "packages/tenancy"
   ],
+  "overrides": {
+    "uuid": "11.1.1",
+    "bull": {
+      "uuid": "11.1.1"
+    }
+  },
   "scripts": {
     "lint": "npm run lint --workspace=packages/tenancy",
     "typecheck": "npm run typecheck --workspace=packages/tenancy",

@@ -1,0 +1,148 @@
+schema: 1
+story: '035'
+gate: PASS
+delivery: PASS_NEW_ADAPTER_NO_FROZEN_FILE_CHANGE
+integrated_verdict: PASS
+status_reason: >
+  Adapter consumer-side `withTenantAuthorization` (src/transport/bullmq.ts)
+  confirmado idêntico ao padrão já aprovado de src/transport/temporal.ts
+  (story028/029): implementa apenas `extractContext`, nunca entrega o job ao
+  processor da aplicação sem passar por `deliverWithAuthorization` (núcleo
+  frozen). git diff --stat sobre contracts.ts/dispatch.ts/temporal.ts
+  confirmado vazio por esta revisora — nenhuma mudança em arquivo frozen, a
+  claim central do autor. Pesquisa externa do autor (bullmq@6.7.4,
+  ioredis@6.0.0, shape `new Worker(name, processorFn)`/`job.data`) verificada
+  com fontes próprias: registry.npmjs.org/bullmq/latest e
+  registry.npmjs.org/ioredis/latest confirmam exatamente essas versões como
+  `latest` real; `node_modules/bullmq/package.json` confirma peer
+  `ioredis: >=5.0.0` satisfeito por 6.0.0 instalado. O requisito de
+  `maxRetriesPerRequest: null` para conexões de Worker foi confirmado via
+  busca externa independente (documentação/práticas oficiais do BullMQ:
+  "an ioredis client passed to a Worker must have maxRetriesPerRequest:
+  null"), não apenas aceito da citação do autor.
+
+  **Escrutínio linha a linha do teste de retry real (AC3), a claim mais
+  crítica desta story:** confirmado que `attempts:2`/`backoff:{type:'fixed',
+  delay:10}` passados a `queue.add()` configuram um SEGUNDO processamento
+  real do MESMO job pelo Worker BullMQ real — não uma segunda chamada manual
+  da função. A primeira tentativa é autorizada (`authorizeCalls===1`) e só
+  então lança um erro deliberado (`processorCallCount===1` força o throw),
+  forçando o BullMQ a re-enfileirar de verdade via seu próprio mecanismo de
+  retry. Na segunda tentativa real do worker, `deliverWithAuthorization`
+  (núcleo frozen, não tocado por este adapter) chama `authorizer.authorize()`
+  de novo antes de qualquer acesso ao processor da aplicação; o authorizer
+  muda de estado real (`authorizeCalls===2` → nega), o que faz
+  `deliverWithAuthorization` lançar `TenantTransportError` **antes** do
+  processor interno rodar pela segunda vez — confirmado não só por inferência
+  do evento `failed`, mas pelo próprio processor conter um
+  `assert.fail('processor must not run a second time...')` que nunca
+  dispara, e por `processorCallCount` permanecer em exatamente `1` em ambas
+  as reexecuções desta revisora. O evento `worker.on('failed', ...)` captura
+  as duas falhas esperadas, na ordem certa, e a segunda mensagem contém
+  literalmente `'Tenant authorization was denied or revoked for this
+  delivery'` (comparação de substring exata do texto de
+  `TenantTransportError`, não correspondência frouxa).
+
+  AC4 (RLS real): `createTenantDatabase`/`sqlTestSchema`/`RLS_PROFILES`
+  confirmados reutilizados sem modificação (`git diff --stat` vazio sobre
+  `postgres-harness.ts`, `sql-test-schema.ts`, `src/drizzle/index.ts`); o
+  `expected` é calculado a partir do baseline real do harness
+  (`rlsBaseline(pg_.evidence.run)`), não hardcoded. AC1/AC2 (`runAC1AC2`) é
+  deliberadamente unitário (sem Worker/Queue real) — aceitável, pois o
+  dispatcher genérico já tem cobertura própria independente em
+  `transport-dispatch.test.ts` (confirmado existente na suíte padrão); não é
+  uma lacuna desta story.
+
+  Todos os gates reexecutados do zero por esta revisora, independentemente:
+  lint/typecheck/pretest/build limpos (typecheck com admission=CLEAN,
+  nativeExit=0, sem uso de waiver; build artifacts=112, idêntico ao
+  declarado); test:tooling 37/37; npm test 2270/2270, exatamente como
+  declarado. Lane real `bullmq-transport` rodada 2x independentes contra
+  Docker (Redis+Postgres reais simultâneos): ambas idênticas ao output
+  declarado pelo autor, `processorCallCount:1` em ambas, nunca 2. Zero
+  resíduo Docker confirmado (containers/networks idênticos ao baseline
+  pré-execução, verificado antes e depois de cada rodada); zero processo
+  próprio pendurado (`ps aux` sem `run-tests`/`node.*worker`/`bullmq` ativo
+  ao final).
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    Durante a revisão, `docs/stories/022-shared-core-foundation.md` e
+    `docs/stories/README.md` (linhas sobre 018/019) apareciam modificados no
+    working tree por uma edição não relacionada a esta story (remoção de
+    018/019 de `depends_on`, "a pedido do usuário", 11/11/2026). Esta
+    revisora não tocou nem reverteu essas mudanças — estão fora do allowlist
+    declarado por story035 e não afetam o adapter BullMQ, seus testes ou os
+    gates reexecutados aqui. Sinalizado apenas para o coordenador confirmar
+    que essa edição está rastreada por sua própria story/handoff.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'git status --porcelain / git diff -- packages/tenancy/package.json'
+    - 'git diff --stat -- packages/tenancy/src/transport/{contracts,dispatch,temporal}.ts (vazio, confirmado)'
+    - 'curl registry.npmjs.org/bullmq/latest e /ioredis/latest; node_modules/bullmq/package.json e node_modules/ioredis/package.json (versões e peerDependencies)'
+    - 'WebSearch: BullMQ Worker/job.data/maxRetriesPerRequest:null/attempts/backoff (confirmação de fontes oficiais/práticas documentadas)'
+    - 'npm run lint && npm run typecheck && npm run pretest && npm run build'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2270/2270)'
+    - 'node scripts/run-tests.mjs bullmq-transport (2 execuções independentes)'
+    - 'docker ps -a / docker network ls (antes, entre e depois de cada rodada)'
+    - 'ps aux | grep -i "run-tests|node.*worker|bullmq" (confirmação de ausência de processo pendurado)'
+    - 'git diff --stat -- tests/support/postgres-harness.ts tests/support/sql-test-schema.ts src/drizzle/index.ts (vazio, confirma fixtures frozen reutilizados sem modificação)'
+    - 'leitura completa de bullmq.ts, bullmq-transport.integration.ts, contracts.ts, dispatch.ts, temporal.ts, ADR0018, story035'
+  scope_chosen: >
+    Escrutínio linha a linha do mecanismo de retry real (AC3), por ser a
+    claim mais forte e mais fácil de simular incorretamente nesta story;
+    verificação independente de toda pesquisa externa citada (versões npm,
+    comportamento documentado do BullMQ); confirmação de que nenhum arquivo
+    frozen (contrato/dispatcher/temporal/fixtures de teste) foi tocado.
+  result: >
+    Todos os gates limpos, nenhuma regressão; lane bullmq-transport idêntica
+    nas duas rodadas (`processorCallCount:1` em ambas); zero resíduo Docker
+    e nenhum processo pendurado; zero achado bloqueante ou não bloqueante
+    sobre o código revisado.
+  reused_vs_new: >
+    Todo o código e todas as reexecuções desta revisão são independentes do
+    autor; nenhum resultado foi aceito por transcrição — pesquisa externa,
+    versões instaladas, gates e lane real foram todos reexecutados/
+    reconfirmados do zero por esta revisora.
+real_infra:
+  redis:
+    image: 'redis:8.2-alpine'
+    harness: 'story027 (RedisFixture), reutilizado sem modificação'
+  postgres:
+    harness: 'story004/ADR0003 (PostgresFixture), reutilizado sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1ac2 (unit, context missing/denied)', 'ac3 (retry real BullMQ, revogação entre tentativas)', 'ac4 (RLS real via createTenantDatabase)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS pleno, zero achado.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal}.ts e fixtures de teste (postgres-harness.ts/sql-test-schema.ts) confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Não implementa mecanismo genérico de exactly-once/idempotência (deliberadamente fora de escopo, ADR0018 decisão1).'
+  - 'Não cobre Bull classic, backend Postgres experimental do BullMQ, dead-letter queue customizada ou sandboxed processors (fora de escopo explícito da story).'
+  - 'AC1/AC2 são testados de forma unitária (sem Worker/Queue real) — aceitável dado que o dispatcher genérico já tem cobertura própria em transport-dispatch.test.ts.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/035-bullmq-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/transport/bullmq.ts
+  - packages/tenancy/tests/bullmq-transport.integration.ts
+  - docs/decisions/0018-temporal-authorization-and-redis-harness.md
+  - docs/compatibility.md (seção "Adapter BullMQ (story035/X03-02)")

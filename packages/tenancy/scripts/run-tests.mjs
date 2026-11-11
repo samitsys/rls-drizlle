@@ -25,6 +25,9 @@ const lanes = Object.freeze({
   'batch-pipeline': 'batch-pipeline.integration.js',
   'relational-query-shapes': 'relational-query-shapes.integration.js',
   'views-sql-objects': 'views-sql-objects.integration.js',
+  'bullmq-transport': 'bullmq-transport.integration.js',
+  'bull-classic-transport': 'bull-classic-transport.integration.js',
+  'kafka-transport': 'kafka-transport.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {
