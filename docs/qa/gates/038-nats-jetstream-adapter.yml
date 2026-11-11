@@ -1,0 +1,189 @@
+schema: 1
+story: '038'
+gate: PASS
+delivery: PASS_TYPE_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  Adapter consumer-side `withTenantAuthorization` (src/transport/nats.ts)
+  confirmado correto: carrega o `TenantAccessRequest` em header de mensagem
+  (`x-tenant-access`), nunca entrega a mensagem ao handler sem passar por
+  `deliverWithAuthorization` (núcleo frozen, já aprovado), e só chama
+  `ack()` depois do handler resolver com sucesso — negação ou falha do
+  handler deixam a mensagem sem ack, delegando a política de redelivery ao
+  próprio servidor JetStream (ADR0018, decisão1). `readAccess`/
+  `tenantPublishHeaders` tratam header ausente/malformado como ausência de
+  contexto, fail-closed. `git diff --stat` sobre
+  `src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka}.ts`
+  e `tests/support/{postgres-harness,redis-harness,kafka-harness}.ts`
+  confirmado vazio por esta revisora — nenhuma mudança em arquivo frozen;
+  `node_modules/@nats-io/*` sem evidência de patch (mtimes uniformes,
+  nenhum script em `compat/` referenciando `nats`).
+
+  **Claim central (bug de tipos real na lib + isolamento via import
+  dinâmico alargado, sem patch de node_modules) tratada com ceticismo
+  máximo e reproduzida de forma independente, não aceita por transcrição:**
+  restaurei `src/transport/nats.ts` para uma versão mutada com um único
+  import nomeado estático de `@nats-io/nats-core` e rodei `npm run
+  typecheck` sob Node v26.13.0 — os mesmos 2 `TS2420` apareceram, nos
+  mesmos arquivos/linhas/mensagens citados pela story (`msg.d.ts(3,22)`,
+  `nats.d.ts(4,22)`, `MsgHdrs|undefined`/`ServerInfo|undefined` não
+  atribuível à propriedade opcional da interface). Confirmado por leitura
+  direta de `core.d.ts`: `Msg.headers?: MsgHdrs`/`NatsConnection.info?:
+  ServerInfo` (opcional, sem `| undefined` explícito) vs os getters de
+  `MsgImpl`/`NatsConnectionImpl` que retornam `X | undefined` — bug real da
+  lib, não hipotético. Restaurado o arquivo original (md5 idêntico,
+  `git diff --stat` voltou a vazio); com ele, `typecheck`/`build` voltam a
+  `admission=CLEAN` (zero diagnóstico). Confirmado por leitura do próprio
+  `scripts/type-diagnostics.mjs` que `allowedDiagnostics` (waiver G3) só
+  cobre 4 tuplas de `drizzle-orm`, nada de `@nats-io`, e que `nativeCheck()`
+  exige `CLEAN` sem fallback de waiver — a única forma de passar o gate é
+  zero diagnósticos. A técnica (especificador `string` alargado, não
+  literal, em `await import()`) foi julgada legítima: não desabilita
+  `skipLibCheck`/`strict`/`exactOptionalPropertyTypes` globalmente, não
+  toca `node_modules`, e os tipos locais (`TenantJetStreamHeaders`/
+  `TenantJetStreamMessage`) foram confirmados estruturalmente fiéis por
+  leitura direta de `core.d.ts`/`jetstream/lib/jsmsg.d.ts` — inclusive
+  evitando reintroduzir o mesmo padrão quebrado (`headers` é campo
+  obrigatório com união explícita, não propriedade opcional). A lane real
+  prova o comportamento com instâncias reais de `JsMsg`/`MsgHdrs`, não
+  fakes.
+
+  AC3 (redelivery real do JetStream, mesma mensagem) escrutinado linha a
+  linha: `ack_wait:1s` no consumer, handler nunca chama `ack()` na 1ª
+  tentativa (lança erro deliberado), `authorizer` muda de estado real entre
+  entregas, `deliverWithAuthorization` nega a 2ª entrega antes de invocar o
+  handler — `processorCallCount` preso em `1` por construção do código
+  (dispatch.ts), não só por coincidência do JSON observado; confirmado nas
+  2 execuções independentes desta revisora.
+
+  Harness Docker novo (`nats-harness.ts`, primeiro NATS do projeto) replica
+  o mesmo rigor de `kafka-harness.ts`/`redis-harness.ts` **já corrigidos**
+  (pós F037-QA-02) para Binds/VolumesFrom/Tmpfs/Mounts/PortBindings/
+  NetworkID — não repete a lacuna da story037 original. Imagem pinada por
+  tag+digest confirmada idêntica via `docker image inspect` por esta
+  revisora. Achado de infraestrutura (`Config.Volumes`/`HostConfig.Tmpfs`
+  ausentes, não `null`, na saída JSON crua do `docker inspect` para esta
+  imagem) reproduzido independentemente (JSON puro vs `--format
+  '{{json}}'` do Go, que força `null` mesmo quando a chave não existe) —
+  ajuste `?? {}` no harness correto e necessário, não inventado. Readiness
+  probe (`/healthz`+`/varz`) testado manualmente por esta revisora como
+  oracle real (resposta JSON estruturada do próprio `nats-server`, versão
+  batendo com a tag), não canário fraco. Porta alocada dinamicamente pelo
+  Docker e lida de volta via inspect (não um probe de porta livre prévio) —
+  evita por desenho a race condition que gerou F037-QA-03 no Kafka
+  original.
+
+  Todos os gates reexecutados do zero por esta revisora com Node v26.13.0:
+  lint/typecheck (`admission=CLEAN`, sem waiver)/pretest
+  (`artifacts=146`)/build (`artifacts=118`) limpos; test:tooling 37/37;
+  npm test 2270/2270, exatamente como declarado. Lane real
+  `nats-jetstream-transport` rodada 2x contra Docker real por esta
+  revisora: ambas produziram o mesmo JSON de resultado
+  (`processorCallCount:1` nas 2). Zero resíduo Docker do harness desta
+  story (nenhum recurso `rls038-*` novo) confirmado antes/depois de cada
+  execução; zero processo próprio pendurado ao final.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - >
+    F038-QA-01 (low): o `catch` do loop de teste em
+    `nats-jetstream-transport.integration.ts` que engole o erro transitório
+    deliberado do AC3 compara por igualdade exata de string de mensagem
+    (`error.message === 'transient-failure-forces-real-jetstream-redelivery'`).
+    Estruturalmente frágil (um refactor que mude o texto do erro quebraria
+    o teste silenciosamente, mascarando um erro real diferente), mas risco
+    prático baixo: é código de teste privado, não produção, e a mensagem é
+    longa e descritiva o suficiente para não colidir por acidente com outro
+    erro.
+  - >
+    Observação ambiental, não um achado da story: entre o baseline desta
+    revisora e a checagem após a 1ª execução da lane, um container
+    pré-existente não relacionado (`askawai-c404-pg`, sem qualquer rótulo
+    ou nome do padrão `rls038-*`/`OWNER_KEY` deste harness) desapareceu do
+    `docker ps -a`. O mecanismo de cleanup desta story só localiza/remove
+    recursos pelo próprio token aleatório via label, tornando
+    estruturalmente impossível que o código desta story tenha causado isso;
+    mais provável é atividade de outra sessão `claude-code` concorrente já
+    indicada no início desta sessão. Não contado como resíduo da lane.
+independent_reexecution:
+  performed_by: 'QA independente, 11/11/2026 (subagente dedicado)'
+  commands:
+    - 'git status --porcelain'
+    - 'git diff --stat -- packages/tenancy/src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka}.ts packages/tenancy/tests/support/{postgres-harness,redis-harness,kafka-harness}.ts (vazio, confirmado)'
+    - 'leitura de node_modules/@nats-io/nats-core/lib/{core,msg,nats}.d.ts e @nats-io/jetstream/lib/jsmsg.d.ts (confirma a inconsistência exata e a fidelidade estrutural dos tipos locais)'
+    - 'mutação temporária de src/transport/nats.ts com import estático único; npm run typecheck sob Node v26.13.0 (reproduz exatamente os 2 TS2420 citados); restauração e confirmação por md5 + git diff --stat vazio'
+    - 'npm run typecheck/build com o arquivo original restaurado (confirma admission=CLEAN, zero diagnóstico)'
+    - 'leitura de scripts/type-diagnostics.mjs (confirma allowedDiagnostics sem @nats-io e nativeCheck sem fallback de waiver)'
+    - 'docker image inspect nats:2.15.2-alpine3.22 --format {{.Id}} (confere com IMAGE_ID hardcoded) e --format {{json .Config.Volumes}} (null)'
+    - 'docker image inspect nats:2.15.2-alpine3.22 (sem --format, JSON puro) + docker create/inspect (confirma Config.Volumes/HostConfig.Tmpfs ausentes, não null, justificando o ?? {} do harness)'
+    - 'criação manual de container + docker exec wget contra /healthz e /varz (confirma oracle real)'
+    - 'docker ps -a / docker network ls (baseline antes, depois de cada uma das 2 execucoes)'
+    - 'nvm use 26.13.0; npm run lint && npm run typecheck && npm run pretest && npm run build'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2270/2270)'
+    - 'node scripts/run-tests.mjs nats-jetstream-transport (2 execucoes independentes)'
+    - 'ps aux | grep -iE "run-tests|npm test|node.*nats" (confirmacao de ausencia de processo pendurado proprio)'
+    - 'leitura completa de nats-harness.ts, kafka-harness.ts/redis-harness.ts (comparacao), nats.ts, dispatch.ts, contracts.ts, kafka.ts, nats-jetstream-transport.integration.ts, docs/compatibility.md, ADR0018, story038'
+  scope_chosen: >
+    Ceticismo máximo e reprodução independente da claim central (bug de
+    tipos + import dinâmico alargado), tratada como a parte mais importante
+    e mais fácil de estar errada desta revisão; escrutínio linha a linha do
+    harness Docker novo comparado explicitamente contra os harnesses
+    kafka/redis já corrigidos; reexecução completa de todos os gates e da
+    lane real 2x independentes.
+  result: >
+    Claim central confirmada real por reprodução independente, não por
+    transcrição. Todos os gates limpos, nenhuma regressão; adapter e
+    fail-closed corretos; AC1-AC5 demonstrados e reproduzidos de forma
+    idêntica em 2 execuções; zero resíduo Docker do harness desta story e
+    nenhum processo pendurado. 1 achado não bloqueante (fragilidade de
+    comparação por string em teste privado).
+  reused_vs_new: >
+    Toda a reexecução desta revisão é independente do autor; nenhum
+    resultado foi aceito por transcrição, incluindo a reprodução da
+    mutação de tipos, a leitura dos `.d.ts` reais e a verificação da
+    imagem/volumes/tmpfs via docker inspect, refeitas do zero por esta
+    revisora.
+real_infra:
+  nats:
+    image: 'nats:2.15.2-alpine3.22'
+    mode: 'single-node com JetStream (-js), sem volumes/mounts (imagem não declara VOLUME)'
+    harness: 'nats-harness.ts (novo nesta story, primeiro harness NATS do projeto)'
+  postgres:
+    harness: 'story004/ADR0003 (PostgresFixture), reutilizado sem modificação'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['ac1ac2 (unit, context missing/denied)', 'ac3 (redelivery real do JetStream da mesma mensagem, ack_wait:1s)', 'ac4 (RLS real via createTenantDatabase)']
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS com 1 observação não bloqueante sobre fragilidade de comparação por string em teste privado.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma — src/transport/{contracts,dispatch,temporal,bullmq,bull-classic,kafka}.ts e fixtures de teste (postgres-harness.ts/redis-harness.ts/kafka-harness.ts) confirmados intocados por git diff --stat vazio.'
+limits:
+  - 'Não implementa múltiplos brokers/cluster, KV/Object Store, pull em lote (eachBatch equivalente), autenticação/TLS (fora de escopo explícito da story).'
+  - 'Patch físico de @nats-io/nats-core explicitamente recusado pelo usuário; a lib permanece com bug de tipos próprio não corrigido upstream, isolado (não contornado) por esta story via import dinâmico.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/038-nats-jetstream-adapter.md (seção "QA Record — revisão independente, 11/11/2026")
+  - packages/tenancy/src/transport/nats.ts
+  - packages/tenancy/tests/support/nats-harness.ts
+  - packages/tenancy/tests/support/kafka-harness.ts (comparação)
+  - packages/tenancy/tests/support/redis-harness.ts (comparação)
+  - packages/tenancy/tests/nats-jetstream-transport.integration.ts
+  - packages/tenancy/scripts/type-diagnostics.mjs
+  - node_modules/@nats-io/nats-core/lib/{core,msg,nats}.d.ts (verificação externa direta)
+  - docs/compatibility.md (seção "Adapter NATS/JetStream (story038/X03)")

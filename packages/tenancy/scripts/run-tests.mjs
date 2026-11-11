@@ -28,6 +28,7 @@ const lanes = Object.freeze({
   'bullmq-transport': 'bullmq-transport.integration.js',
   'bull-classic-transport': 'bull-classic-transport.integration.js',
   'kafka-transport': 'kafka-transport.integration.js',
+  'nats-jetstream-transport': 'nats-jetstream-transport.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {

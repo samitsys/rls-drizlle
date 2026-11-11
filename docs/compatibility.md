@@ -218,6 +218,39 @@ depois) — resolvido alocando uma porta livre do host antes do `container
 create`. Escopo desta rodada: `eachMessage` (não `eachBatch`), sem
 múltiplos brokers/partições/SASL. [Story037](stories/037-kafka-adapter.md).
 
+## Adapter NATS/JetStream (story038/X03)
+
+**11/11/2026.** `withTenantAuthorization` (`src/transport/nats.ts`), sobre
+o contrato028, validado real contra `@nats-io/jetstream@3.4.0` +
+`@nats-io/nats-core@3.4.0` + `@nats-io/transport-node@3.4.0` (sucessores
+mantidos do pacote `nats`, que está **deprecated** upstream) + NATS/JetStream
+real single-node (`nats:2.15.2-alpine3.22`, novo harness `nats-harness.ts`)
++ PostgreSQL+RLS real. Contexto de tenant em header de mensagem
+(`x-tenant-access`), igual ao Kafka. Diferente do Kafka, JetStream tem
+redelivery real por mensagem (ack/nak/ack_wait): uma mensagem nunca
+confirmada pelo handler é reentregue pelo próprio servidor, passando pelo
+mesmo wrapper de novo com autorização fresca — confirma fail-closed sem
+header, nega principal revogado, e prova reautorização via redelivery
+**real** do JetStream (não simulada): handler lança erro deliberado sem
+ack na 1ª entrega, servidor reentrega após `ack_wait`, 2ª entrega é negada
+antes do processor rodar de novo.
+
+**Achado de tipos, aceito como é por decisão explícita do usuário:**
+`@nats-io/nats-core@3.4.0` tem um bug real de tipos nos próprios `.d.ts`
+(`MsgImpl`/`NatsConnectionImpl` retornam `X | undefined` para
+`headers`/`info`, mas as interfaces `Msg`/`NatsConnection` que implementam
+declaram essas propriedades sem `| undefined` explícito) — sob
+`exactOptionalPropertyTypes:true` + `skipLibCheck:false`, isso é um
+TS2420 real, disparado por **qualquer** import nomeado do pacote (confirmado
+isolado). Fora do multiconjunto fechado do waiver G3 (que é só para
+`drizzle-orm@rc5`); não patchado. Solução: `src/transport/nats.ts` e o
+teste de integração nunca importam estaticamente desses dois pacotes —
+descrevem só o formato estrutural mínimo usado localmente, e carregam os
+pacotes reais via `await import()` com um especificador **alargado**
+(`string`, não literal), que impede o TypeScript de resolver estaticamente
+o grafo de declaração quebrado (confirmado empírico: `npm run typecheck`
+fica `CLEAN`, zero diagnóstico, sem waiver). [Story038](stories/038-nats-jetstream-adapter.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)
