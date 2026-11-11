@@ -117,6 +117,39 @@ cache, filas ou qualquer transporte fora de SQL direto. Não é aprovação de
 deploy em produção — GO_CONDITIONAL do ADR0016 continua sem aprovação formal
 dessa etapa. [Story030](stories/030-pgbouncer-tenancy-runtime.md).
 
+## Batch e pipeline (story032/X02-06)
+
+**10/11/2026.** Drizzle ORM não tem `db.batch()` para `pg`/`postgres-js`
+(drivers TCP) — confirmado por issue oficial do drizzle-team (#3828): o
+protocolo extended-query do Postgres não suporta o padrão que a API `batch`
+exigiria. `db.batch()` existe apenas para drivers HTTP (Neon HTTP, D1), que
+este pacote não usa.
+
+**O que foi provado real contra PostgreSQL + RLS, ambos os drivers:**
+
+- Pipelining implícito (`Promise.all` de múltiplas queries via `tx.db`,
+  nunca aguardadas sequencialmente, dentro de uma transação gerenciada já
+  existente — `createTenantDatabase`/`createPostgresJsTenantDatabase`)
+  preserva isolamento de tenant e roda inteiramente na mesma
+  conexão/transação (confirmado por `pg_backend_pid()` idêntico nas queries
+  do grupo).
+- `pg@8.23.1` com `pipeline: true` no `Pool`; `postgres@4.1.0` pipelina
+  automaticamente (sem flag) para queries não aguardadas uma a uma.
+- Falha parcial dentro do grupo (uma query rejeitada por policy RLS,
+  SQLSTATE `42501`) aborta a transação inteira — nenhuma linha da query
+  "bem-sucedida" ao lado dela é commitada; uma transação seguinte vê o
+  mesmo baseline, sem vazamento.
+
+**Explicitamente não suportado, por não ter superfície de acesso:**
+`sql.batch()` nativo do `postgres.js` e `pipeline: true` do `pg` fora do
+padrão `Promise.all` através de `tx.db` — a lib de tenancy só expõe o query
+builder Drizzle dentro de uma transação gerenciada, nunca o client/`sql`
+bruto do driver, então essas APIs nomeadas não são alcançáveis pelo
+consumidor. Nenhuma API nova foi criada para contornar isso (sem motor de
+batch genérico, sem invenção de API).
+
+[Story032](stories/032-batch-pipeline.md).
+
 ## Política obrigatória
 
 **Precedência nova restrita:** [ADR0013](decisions/0013-drizzle-rc5-exact-optional-types-patch.md)

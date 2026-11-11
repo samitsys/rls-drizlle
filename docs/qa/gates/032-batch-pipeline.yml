@@ -1,0 +1,149 @@
+schema: 1
+story: '032'
+gate: PASS
+delivery: PASS_RESEARCH_PLUS_TESTS_ONLY_NO_SRC_CHANGE
+integrated_verdict: PASS
+status_reason: >
+  Story de pesquisa + teste de integração real (sem mudança em src/):
+  confirma que Drizzle ORM não tem db.batch() para drivers TCP (pg/
+  postgres-js), e que pipelining implícito via Promise.all através de tx.db
+  preserva isolamento de tenant e aborta sem vazamento em falha parcial.
+  Reexecutada do zero por revisora independente da autoria. git diff --stat
+  confirma exatamente os 3 arquivos modificados (docs/compatibility.md +33
+  pura adição, docs/stories/README.md +1, scripts/run-tests.mjs +1 entrada
+  de lane) mais o arquivo de teste novo; zero arquivo em src/ tocado. Gates
+  completos (lint/typecheck/pretest/build/test:tooling/npm test)
+  reexecutados do zero em Node v26.13.0, todos limpos: 37/37 e 2268/2268
+  sem regressão, idêntico ao declarado pela story. Lane real
+  batch-pipeline rodada 2x contra Docker, ambas idênticas
+  (pipelineOk:true, partialFailureCode:42501 para pg e postgres-js), zero
+  resíduo físico (containers/redes) em ambas as execuções, nenhum processo
+  pendurado. As 3 claims de pesquisa externa do autor (db.batch() ausente
+  para TCP; pg@8.23.1 pipeline:true real; postgres.js pipelina
+  implicitamente, sql.batch() só no objeto sql bruto) foram refetchadas e
+  reconfirmadas desta sessão contra as mesmas fontes primárias (orm.drizzle
+  .team/docs/batch-api, node-postgres.com/features/pipelining, README
+  oficial porsager/postgres via raw.githubusercontent.com), mais grep
+  direto em node_modules/pg/lib/client.js confirmando implementação real
+  (não só documentada) e versões instaladas (pg@8.23.1, postgres@4.1.0)
+  batendo com a doc. Revisão de código confirma que tx.db em ambos os
+  executors (src/drizzle/contracts.ts, src/postgres-js/contracts.ts) é um
+  Pick restrito a métodos de query, sem $client/sql bruto acessível; ambos
+  os adapters usam uma única conexão por transação gerenciada (PoolClient
+  arrendado para pg, sql.begin reservado para postgres.js); a policy RLS
+  usada (tenant_id = current_setting) rejeita o insert cross-tenant por
+  descasamento com o contexto ativo, não por validade do valor; e um throw
+  dentro de work() sempre resulta em ROLLBACK incondicional em ambos os
+  adapters. Um achado low não bloqueante (F032-QA-01): a checagem de "zero
+  vazamento" do próprio teste é escopada pelo RLS do tenant ativo, não é
+  por si só uma prova incondicional; confirmado independentemente, fora da
+  lib, via script descartável (removido após uso) que conecta como
+  fixture_admin (superuser real, BYPASSRLS confirmado) e confirma contagem
+  zero incondicional de linhas com o tenant_id cross-tenant ou os ids
+  usados — a claim da story é verdadeira e foi confirmada de forma mais
+  forte do que o próprio teste demonstra.
+reviewer: 'Quinn / Claude Sonnet 5 (subagente); independente do autor desta implementação'
+updated: '2026-11-10'
+story_status_changed: true
+top_issues:
+  - id: F032-QA-01
+    severity: low
+    category: tests
+    description: >
+      A checagem de ausência de vazamento no teste (pg: linhas 77-81;
+      postgres-js: linhas 128-131) consulta a tabela parents filtrando por
+      id dentro de uma transação cujo contexto RLS ativo é o tenant 'a'.
+      Isso prova que o tenant 'a' não vê as linhas, mas não é, isoladamente,
+      uma prova incondicional de que nenhuma linha com
+      tenant_id='cross-tenant-batch-b' existe em qualquer lugar da tabela.
+      A claim de "zero vazamento" da story é verdadeira — confirmado
+      independentemente nesta rodada via conexão superuser/BYPASSRLS fora
+      da lib, que retornou contagem incondicional zero — mas o teste em si
+      não inclui essa checagem mais forte.
+    recommendation: >
+      Opcional: adicionar, no próprio teste, uma consulta via role
+      administrativa (bypass RLS) confirmando ausência incondicional das
+      linhas cross-tenant, tornando a prova de "zero vazamento"
+      autocontida sem depender da arquitetura de ROLLBACK/WITH CHECK já
+      verificada por leitura de código.
+    blocking: false
+non_blocking_notes:
+  - >
+    O README oficial de porsager/postgres descreve um terceiro padrão de
+    pipelining (array retornado do callback de sql.begin, com semântica de
+    commit diferente de Promise.all puro) que a story não registrou — não
+    muda a conclusão de "não alcançável via tx.db", pois esse padrão também
+    só existe no objeto sql bruto, nunca através do Drizzle.
+  - >
+    Ambiente local exigiu seleção explícita de Node v26.13.0 via nvm (não
+    era a versão ativa por padrão) para rodar os gates — nota de ambiente
+    da sessão de QA, não um achado da story.
+independent_reexecution:
+  performed_by: 'QA independente, 10/11/2026 (subagente dedicado)'
+  commands:
+    - 'npm run lint'
+    - 'npm run typecheck'
+    - 'npm run pretest'
+    - 'npm run build'
+    - 'npm run test:tooling'
+    - 'npm test'
+    - 'node scripts/run-tests.mjs batch-pipeline (2 execuções independentes)'
+    - 'docker ps -a --filter name=rls004-c / docker network ls --filter name=rls004-n- (baseline, após cada execução)'
+    - 'ps aux | grep run-tests (confirmação de ausência de processo pendurado)'
+    - 'WebFetch orm.drizzle.team/docs/batch-api, node-postgres.com/features/pipelining, raw.githubusercontent.com/porsager/postgres/master/README.md'
+    - 'WebSearch drizzle-team/drizzle-orm issue 3828'
+    - 'grep pipeline node_modules/pg/lib/client.js; leitura node_modules/pg/package.json e node_modules/postgres/package.json'
+    - 'script descartável próprio (removido após uso) via PostgresFixture + pg.Pool cru para confirmar insert cross-tenant e contagem incondicional via fixture_admin (superuser/BYPASSRLS)'
+  scope_chosen: >
+    Gates completos do zero, reexecução da pesquisa externa contra fontes
+    primárias próprias (sem aceitar as citações do autor de bandeja), lane
+    oficial rodada 2x, verificação física de resíduo Docker/processos após
+    cada execução, mais uma verificação independente adicional (fora da
+    lib) do ponto mais sutil da story (prova de zero vazamento).
+  result: >
+    Todos os gates limpos; 37/37 e 2268/2268 sem regressão; lane real
+    idêntica nas duas rodadas; zero resíduo Docker e nenhum processo
+    pendurado; as 3 claims de pesquisa externa confirmadas contra fonte
+    primária própria; achado de precisão de prova (F032-QA-01)
+    reverificado como verdadeiro, não bloqueante.
+  reused_vs_new: >
+    Todo o código reexecutado é o diff local não commitado desta story;
+    nenhum resultado do autor foi reaproveitado sem reexecução/reverificação
+    própria, incluindo as 3 fontes de pesquisa externa.
+real_postgres:
+  version: '18.6'
+  image_id: 'sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5'
+  platform: linux/arm64
+cases:
+  variants_exercised: ['pg-pipeline-true', 'postgres-js-implicit']
+  new_variants_added: 0
+  acs:
+    AC1: demonstrated
+    AC2: demonstrated
+    AC3: demonstrated
+    AC4: demonstrated
+    AC5: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS pleno, único achado é low/não bloqueante de precisão de prova.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+limits:
+  - 'Cobre apenas o perfil RLS "text" (perfil "uuid" fora de escopo desta story, como declarado).'
+  - 'Não cobre sql.batch() nativo nem pipeline:true fora do padrão Promise.all via tx.db — classificados como não suportados por ausência de superfície de acesso, não testados (não há como testá-los através da lib).'
+  - 'Zero mudança em src/ — não é validação de API pública nova, é documentação + teste de comportamento já existente dos adapters pg/postgres-js.'
+  - 'Coordenador é o único escritor de ledger/status; este gate não transiciona a story além do já refletido no arquivo da story.'
+evidence:
+  - docs/stories/032-batch-pipeline.md (seção "QA Record — revisão independente, 10/11/2026")
+  - docs/compatibility.md (seção "Batch e pipeline (story032/X02-06)")
+  - packages/tenancy/tests/batch-pipeline.integration.ts
+  - packages/tenancy/src/drizzle/executor.ts
+  - packages/tenancy/src/drizzle/contracts.ts
+  - packages/tenancy/src/drizzle/transaction.ts
+  - packages/tenancy/src/postgres-js/executor.ts
+  - packages/tenancy/src/postgres-js/contracts.ts
+  - packages/tenancy/src/postgres-js/transaction.ts
+  - packages/tenancy/tests/support/postgres-harness.ts

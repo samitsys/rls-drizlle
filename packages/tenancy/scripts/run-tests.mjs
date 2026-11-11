@@ -22,6 +22,7 @@ const lanes = Object.freeze({
   'pg-bouncer-transaction': 'pgbouncer-transaction.integration.js',
   'pg-bouncer-tenancy-runtime': 'pgbouncer-tenancy-runtime.integration.js',
   'postgres-js-nest': 'postgres-js-nest.integration.js',
+  'batch-pipeline': 'batch-pipeline.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {
