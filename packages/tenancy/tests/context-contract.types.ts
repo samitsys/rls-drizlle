@@ -47,7 +47,7 @@ const aliases: Aliases = [true, true, true, true, true]; void [exactFactory, ali
 async function inference() {
   const result = await database.transaction({ profile: 'identity', principal: { authenticated: true } }, async (tx, metadata) => {
     const literalProfile: Assert<Equal<typeof metadata.profile, 'identity'>> = true; void literalProfile;
-    const transaction: ContextTransaction<typeof relations, ContextMetadata<D, P, 'identity'>> = tx;
+    const transaction: ContextTransaction<typeof relations, D, P, ContextMetadata<D, P, 'identity'>> = tx;
     const query: ContextQueryDatabase<typeof relations> = transaction.db;
     const rows = await tx.db.select().from(identities);
     const inserted = await tx.db.insert(identities).values({ userId: metadata.values.subject, id: 10, value: 'v' }).returning({ id: identities.id });

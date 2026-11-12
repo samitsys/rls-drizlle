@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AnyRelations } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool, PoolClient } from 'pg';
@@ -6,6 +7,7 @@ import type {
   TenantAccessRequest, TenantAuthorizer, TenantMetadata,
 } from '../contracts.js';
 import { captureContextAuthorizer, captureMethod, captureRecord, defineRlsContext, isSettingKey } from '../context/config.js';
+import { buildScopeMap, createChildContextResolver } from '../context/child-context.js';
 import { ContextScope } from '../context/context-scope.js';
 import { TenantScope } from '../context/tenant-scope.js';
 import type { ContextSetting } from '../context/values.js';
@@ -17,7 +19,7 @@ import type {
 } from './contracts.js';
 import { withTenantLease } from './lease.js';
 import type { LeaseControl, ObservedLeaseErrors } from './lease.js';
-import { createManagedTransaction } from './transaction.js';
+import { createManagedTransaction, currentContext } from './transaction.js';
 import type { ManagedTransactionRunner, TransactionCommand } from './transaction.js';
 
 interface ActiveClientLease {
@@ -217,6 +219,19 @@ function readTenantContext(result: unknown): string | null {
   return value;
 }
 
+/** Shared verified set_config loop; reused for root settings AND child-context apply/restore. */
+async function applyContextSettings(
+  client: PoolClient, settings: readonly ContextSetting[], assertHealthy: () => void,
+): Promise<void> {
+  for (const setting of settings) {
+    assertHealthy();
+    const value = readTenantContext(await client.query(
+      'SELECT pg_catalog.set_config($1, $2, true) AS tenant_context', [setting.settingKey, setting.value],
+    ));
+    if (value !== setting.value) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  }
+}
+
 /** Closed command adapter. All lifecycle queries use the very same PoolClient. */
 function createCommandPort(
   client: PoolClient,
@@ -244,16 +259,7 @@ function createCommandPort(
         }
         return;
       }
-      case 'set-tenant': {
-        for (const setting of settings) {
-          assertHealthy();
-          const value = readTenantContext(await client.query(
-            'SELECT pg_catalog.set_config($1, $2, true) AS tenant_context', [setting.settingKey, setting.value],
-          ));
-          if (value !== setting.value) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
-        }
-        return;
-      }
+      case 'set-tenant': return applyContextSettings(client, settings, assertHealthy);
       case 'commit': {
         if (commitState !== 'not-attempted') throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
         commitState = 'attempted';
@@ -330,6 +336,17 @@ export function captureContextDatabaseOptions<R extends AnyRelations, D extends 
   }
 }
 
+/** Opaque per-transaction child-context support, wired only by createContextDatabase. */
+interface ChildContextHook<TMetadata extends object> {
+  readonly rootScope: (settings: readonly ContextSetting[]) => ReadonlyMap<string, string>;
+  readonly resolve: (request: unknown, parent: { readonly metadata: TMetadata; readonly scope: ReadonlyMap<string, string> }) => Promise<{
+    readonly metadata: TMetadata;
+    readonly scope: ReadonlyMap<string, string>;
+    readonly apply: readonly ContextSetting[];
+    readonly restore: readonly ContextSetting[];
+  }>;
+}
+
 /** One lease/observer/manager engine for both public factories. */
 function createEngine<TRelations extends AnyRelations>(pool: Pool, relations: TRelations, settingKeys: readonly string[]) {
   const config = Object.freeze({ pool, relations });
@@ -374,6 +391,7 @@ function createEngine<TRelations extends AnyRelations>(pool: Pool, relations: TR
     settings: readonly ContextSetting[],
     work: (tx: TenantTransaction<TRelations, TMetadata>, metadata: TMetadata) => Promise<TResult>,
     transactionOptions: TenantTransactionOptions | undefined,
+    childContext?: ChildContextHook<TMetadata>,
   ): Promise<TResult> {
     // Per authorized call, never shared across overlapping leases/tenants.
     let runner: ManagedTransactionRunner<TenantQueryDatabase<TRelations>, TMetadata> | undefined;
@@ -392,6 +410,18 @@ function createEngine<TRelations extends AnyRelations>(pool: Pool, relations: TR
           metadata,
           command: createCommandPort(lease.client, settingKeys, settings, transactionOptions, assertHealthy),
           assertHealthy,
+          ...(childContext === undefined ? {} : {
+            rootScope: childContext.rootScope(settings),
+            enterContext: async (request: unknown, parent: { readonly metadata: TMetadata; readonly scope: unknown }) => {
+              const resolved = await childContext.resolve(request, { metadata: parent.metadata, scope: parent.scope as ReadonlyMap<string, string> });
+              return {
+                metadata: resolved.metadata,
+                scope: resolved.scope,
+                apply: () => applyContextSettings(lease.client, resolved.apply, assertHealthy),
+                restore: () => applyContextSettings(lease.client, resolved.restore, assertHealthy),
+              };
+            },
+          }),
         });
         return runner.run(run);
       },
@@ -431,6 +461,8 @@ export function createTenantDatabase<TRelations extends AnyRelations>(
   });
 }
 
+interface ActiveContextHandle { readonly tx: { readonly withContext?: (request: unknown, work: (tx: unknown, metadata: unknown) => Promise<unknown>) => Promise<unknown> }; readonly metadata: unknown; }
+
 export function createContextDatabase<R extends AnyRelations, D extends ContextDimensions, P extends ContextProfiles<D>>(
   options: ContextDatabaseOptions<R, D, P>,
 ): ContextDatabase<R, D, P> {
@@ -438,15 +470,40 @@ export function createContextDatabase<R extends AnyRelations, D extends ContextD
   const scope = new ContextScope<D, P>(config.context, config.authorizer);
   const keys = Object.freeze(Object.keys(config.context.dimensions).sort().map(name => config.context.dimensions[name]!.settingKey));
   const execute = createEngine(config.pool, config.relations, keys);
+  const resolveChild = createChildContextResolver(config.context, config.authorizer);
+  const childContext = Object.freeze({
+    rootScope: (settings: readonly ContextSetting[]) => buildScopeMap(keys, settings),
+    resolve: resolveChild,
+  });
+  // Per-instance ALS: nesting THIS exact database's own transaction() inside an
+  // already-open one joins it via withContext (re-authorized, non-escalation
+  // checked) instead of throwing reentry. A different database instance (even
+  // over the same pool) has its own storage and never joins this one.
+  const active = new AsyncLocalStorage<ActiveContextHandle>();
+  function withActive<TResult>(tx: unknown, metadata: unknown, work: (tx: unknown, metadata: unknown) => Promise<TResult>): Promise<TResult> {
+    return active.run({ tx: tx as ActiveContextHandle['tx'], metadata }, () => work(tx, metadata));
+  }
   return Object.freeze({
     async transaction<K extends keyof P & string, TResult>(
       access: ContextAccessRequest<K>,
-      work: (tx: ContextTransaction<R, ContextMetadata<D, P, K>>, metadata: ContextMetadata<D, P, K>) => Promise<TResult>,
+      work: (tx: ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, metadata: ContextMetadata<D, P, K>) => Promise<TResult>,
       options?: TenantTransactionOptions,
     ): Promise<TResult> {
       if (typeof work !== 'function') throw new TenancyError('CONTEXT_CONFIG_INVALID');
       const transactionOptions = captureTransactionOptions(options, 'CONTEXT_CONFIG_INVALID');
-      return scope.execute(access, (metadata, settings) => execute(metadata, settings, work, transactionOptions));
+      const inherited = active.getStore();
+      if (inherited !== undefined) {
+        // Join the frame running in THIS async context (deepest), never an
+        // ancestor whose direct child is the caller itself (self-deadlock).
+        const target = currentContext(inherited.tx);
+        if (target.withContext === undefined) throw new TenancyError('TENANT_TRANSACTION_REENTRY');
+        return target.withContext(access, (childTx, childMetadata) => withActive(childTx, childMetadata,
+          (tx, metadata) => work(tx as ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, metadata as ContextMetadata<D, P, K>))) as Promise<TResult>;
+      }
+      return scope.execute(access, (metadata, settings) => execute(metadata, settings,
+        (tx, metadata2) => withActive(tx, metadata2, (tx2, metadata3) =>
+          work(tx2 as unknown as ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, metadata3 as ContextMetadata<D, P, K>)) as Promise<TResult>,
+        transactionOptions, childContext));
     },
   });
 }

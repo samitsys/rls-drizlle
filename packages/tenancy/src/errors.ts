@@ -7,6 +7,7 @@ const messages = {
   CONTEXT_REQUIRED_MISSING: 'A required RLS context dimension is missing.',
   CONTEXT_EMPTY_DENIED: 'An empty RLS context dimension was denied.',
   CONTEXT_SCOPE_MISMATCH: 'RLS context scopes do not match.',
+  CONTEXT_ESCALATION_DENIED: 'RLS child context escalates beyond its parent scope.',
   TENANT_CONFIG_INVALID: 'Tenant configuration is invalid.',
   TENANT_ACCESS_REQUIRED: 'Valid tenant access is required.',
   TENANT_ACCESS_DENIED: 'Tenant access was denied.',

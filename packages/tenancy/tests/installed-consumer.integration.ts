@@ -304,7 +304,7 @@ const facts: Readonly<Record<CaseId, Check>> = {
     deniedWorkCalls: count, emptyWorkCalls: count, closedWorkCalls: count, process: processShape, physicalInventorySha256: hex256 }),
   'C-CONTEXT-TYPES': shape({ baseline: compiler, restored: compiler, sourceSha256: hex256, restoredSourceSha256: hex256,
     negatives: list(shape({ id: literal(...context022Ids), statement: positive, removed: compiler, diagnostic }), 10), physicalInventorySha256: hex256 }),
-  'C-CONTEXT-CLOSURE': shape({ entries: list(shape({ key: literal('.', './context', './drizzle', './nest', './cli', './postgres-js'), jsFiles: positive, declarationFiles: positive, sha256: hex256 }), 6), physicalInventorySha256: hex256 }),
+  'C-CONTEXT-CLOSURE': shape({ entries: list(shape({ key: literal('.', './context', './drizzle', './nest', './cli', './cache', './cache/ioredis', './search', './transport', './transport/grpc', './transport/kafka', './transport/nats', './transport/bullmq', './transport/bull-classic', './transport/hot-source', './postgres-js', './postgres-js/nest'), jsFiles: positive, declarationFiles: positive, sha256: hex256 }), 17), physicalInventorySha256: hex256 }),
   'C-EXPORT-BOUNDARY': shape({ denied: list(shape({ subpath: literal(...private022Paths), code: literal('ERR_PACKAGE_PATH_NOT_EXPORTED') }), 5), process: processShape, physicalInventorySha256: hex256 }),
   'I-AUTH/CANON': shape({ missingWorkCalls: count, deniedWorkCalls: count, canonicalWorkCalls: count, canonicalIdentityMatched: bool, canonicalSettingMatched: bool, canonicalDatasetMatched: bool }),
   'I-SQL': shape({ scenarios: list(shape({ id: literal(...sqlScenarios), rowCount: count, childCount: nullable(count), datasetMatched: bool, settingMatched: nullable(bool) }), 9), role: shape({ sessionEqualsCurrent: bool, appRoleMatched: bool, superuser: bool, bypassRls: bool, memberships: count, ownsObjects: bool }) }),
@@ -703,7 +703,7 @@ function checkPassedCase(result: CaseResult): void {
       break;
     }
     case 'C-CONTEXT-CLOSURE': {
-      const f = observed(result.observations); sameSet(f.entries.map(entry => entry.key), ['.', './context', './drizzle', './nest', './cli', './postgres-js']); break;
+      const f = observed(result.observations); sameSet(f.entries.map(entry => entry.key), ['.', './context', './drizzle', './nest', './cli', './cache', './cache/ioredis', './search', './transport', './transport/grpc', './transport/kafka', './transport/nats', './transport/bullmq', './transport/bull-classic', './transport/hot-source', './postgres-js', './postgres-js/nest']); break;
     }
     case 'C-EXPORT-BOUNDARY': {
       const f = observed(result.observations); successfulProcess(f.process); sameSet(f.denied.map(entry => entry.subpath), private022Paths);

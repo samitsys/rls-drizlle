@@ -4,7 +4,7 @@ import type {
 } from '../contracts.js';
 import { TenancyError } from '../errors.js';
 import type { TenancyErrorCode } from '../errors.js';
-import { captureContextAuthorizer, captureRecord, defineRlsContext } from './config.js';
+import { captureContextAccess, captureContextAuthorizer, defineRlsContext } from './config.js';
 import { captureResolution } from './values.js';
 import type { CapturedResolution, ContextSetting } from './values.js';
 
@@ -67,15 +67,7 @@ export class ContextScope<D extends ContextDimensions, P extends ContextProfiles
     this.#scope = new AuthorizationScope<
       ContextAccessRequest<keyof P & string>, CapturedResolution<ContextMetadata<D, P, keyof P & string>>
     >({
-      captureAccess: access => {
-        const fields = captureRecord(access, 'CONTEXT_ACCESS_REQUIRED', ['profile', 'principal', 'candidates'], ['profile', 'principal']);
-        const { profile, principal, candidates } = fields;
-        if (typeof profile !== 'string' || !Object.hasOwn(context.profiles, profile) || principal === null || principal === undefined) {
-          throw new TenancyError('CONTEXT_ACCESS_REQUIRED');
-        }
-        return Object.freeze({ profile: profile as keyof P & string, principal,
-          ...(Object.hasOwn(fields, 'candidates') ? { candidates } : {}) });
-      },
+      captureAccess: access => captureContextAccess(context, access),
       authorize,
       resolve: (resolution, access) => captureResolution(context, access.profile, resolution),
       denied: 'CONTEXT_ACCESS_DENIED',

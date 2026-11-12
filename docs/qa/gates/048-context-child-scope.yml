@@ -1,0 +1,111 @@
+schema: 1
+story: '048'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  Rodada 2 (QA2), sobre as correções pós-QA1 (F1 deadlock filho->pai, F2
+  join via ALS a partir de filho aninhado, F3 restauração do legado). As
+  três correções foram lidas linha a linha em `transaction.ts`/
+  `executor.ts` e fazem sentido estruturalmente: `guardSpawn`/
+  `mustRejectQueued` agora distinguem, via uma `AsyncLocalStorage`
+  (`executing`) própria do runner, se o CHAMADOR de um spawn é o próprio
+  frame (filho concorrente legítimo -> enfileira) ou está dentro da
+  subárvore do filho já ativo desse frame (auto-deadlock -> BUSY
+  imediato, nunca enfileira). `currentContext(handle)` resolve o frame
+  mais profundo realmente em execução nesse contexto assíncrono, usado
+  por `createContextDatabase`'s join automático em vez do handle
+  originalmente capturado (que ficava defasado quando o nesting
+  acontecia via `tx.transaction()`/`tx.withContext()` direto, sem passar
+  de novo por `db.transaction()`). F3: a fila só existe quando
+  `control.enterContext` está definido (`ContextDatabase`); para
+  `TenantDatabase` legado, `mustRejectQueued` retorna `true`
+  incondicionalmente, restaurando o `BUSY` imediato original — confirmado
+  por `CTX13` e pela ausência de qualquer referência a `enterContext` no
+  motor de `createTenantDatabase`.
+
+  Reproduzido adversarialmente por esta revisora (não aceito só por
+  leitura): revertida temporariamente a lógica de detecção de
+  auto-deadlock em `mustRejectQueued` (mantendo o early-return do
+  legado intacto) e confirmado que `CTX11` trava de verdade
+  (`'HANG'` detectado em ~504ms, batendo com o timeout de 500ms do
+  próprio teste) — prova de que o bug F1 é real e que a correção o
+  resolve, não apenas que o teste novo passa. Código restaurado byte a
+  byte após o experimento, confirmado por `git diff` idêntico ao estado
+  anterior e suíte completa voltando a 2319/2319.
+
+  M08 original confirmado restaurado (comparação visual com a versão
+  anterior ao story048: idêntico), CTX09/CTX10 confirmados como o
+  M08/M08b anteriores apenas renomeados e movidos para `queueFixture()`
+  (engine com `enterContext` fake), sem mudança de comportamento
+  testado. CTX12 confirma que a correção não é excessivamente
+  conservadora: um irmão concorrente legítimo disparado de dentro do
+  próprio filho (não do pai) ainda enfileira normalmente, não vira BUSY.
+reviewer: 'Quinn / Claude Sonnet 5 (sessão principal); independente da autoria original da story048 e das correções pós-QA1'
+updated: '2026-11-11'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - 'Lado consumidor (Askawai, worktree /Users/satanare/dev/askawai/.claude/worktrees/migracao, commit 2ee318c): validado em escopo reduzido (fora do repositório desta story). Checkout principal confirmado intocado (`git status` limpo, HEAD em commit distinto). Tarball vendorizado (sha256 f011f6c5...) consistente entre `apps/api/package.json` e `pnpm-lock.yaml`; hash do arquivo bate com o nome. Extração confirmou AUSÊNCIA de `withContext`/`CONTEXT_ESCALATION_DENIED`/`currentContext` no pacote vendorizado — confirma que o commit de fato exclui a Story048 (QA1 FAIL), como a própria mensagem do commit afirma. O commit já documenta seu próprio ciclo de QA (rodada 1 CONCERNS corrigida, rodada 2 PASS, sha256 conferido) com gates próprios (rls:dev:test 324/324, api test 1490/1490) — não reexecutados por esta revisora (fora do escopo/responsabilidade desta story e do pacote rls-drizzle).'
+  - 'Duas tarballs vendorizadas mais antigas (`08d00b5a.tgz`, `bcb0f4ae...tgz`) permanecem rastreadas em `vendor/` sem nenhuma referência em `package.json`/`pnpm-lock.yaml` — provável resíduo de rodadas de QA anteriores no lado consumidor. Não bloqueante (não afetam instalação/build), mas candidato a limpeza numa story de hygiene futura do lado Askawai.'
+independent_reexecution:
+  performed_by: 'QA2 independente, sessão principal, 11/11/2026'
+  commands:
+    - 'leitura completa de src/drizzle/transaction.ts, executor.ts, tests/transaction.test.ts (CTX09-13), tests/context-child-scope.integration.ts, docs/stories/048-context-child-scope.md'
+    - 'npm run lint && npm run typecheck && npm run build (limpos)'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2319/2319)'
+    - 'node scripts/run-tests.mjs context-child-scope — 2x contra Docker/Postgres real, resultados idênticos incl. AC1-8 e as regressões F1/F2 (nestedJoinSamePid, childToParent BUSY), zero resíduo (diff docker ps -a antes/depois)'
+    - 'node scripts/run-tests.mjs sql-context — exit 0, sem achado'
+    - 'node scripts/run-tests.mjs sql — lane mais pesada (matriz 2 ambientes, ContextDatabase+TenantDatabase extensivamente) — exit 0, sem achado, sem regressão'
+    - 'reprodução adversarial: mustRejectQueued temporariamente neutralizado (mantendo early-return do legado), CTX11 confirmado travando (HANG ~504ms), restaurado byte a byte, suíte completa reconfirmada 2319/2319'
+    - 'validação do lado Askawai (escopo reduzido): git status em /Users/satanare/dev/askawai (checkout principal intocado) e no worktree migracao (limpo); conferência de referência do tarball em package.json/pnpm-lock.yaml; sha256 do arquivo; extração e grep confirmando ausência de código da Story048'
+  scope_chosen: >
+    Validação de uma correção pós-QA1 que mexe no motor de concorrência/
+    join (área de alto risco: deadlock e isolamento entre tenants). Prova
+    adversarial do bug F1 (não só confiar na leitura do código ou no teste
+    novo) foi priorizada sobre re-auditar F4-F7 (documentados como
+    comportamento conhecido, não mudança de código) e sobre reexecutar a
+    suíte completa do consumidor Askawai (fora do escopo desta story).
+  result: >
+    F1/F2/F3 confirmados corretos e suficientes; bug F1 reproduzido
+    adversarialmente como real antes da correção. Zero regressão nas duas
+    lanes Docker mais pesadas do pacote. Lado consumidor consistente com
+    o que a story/commit afirmam, sem reexecução completa de seus próprios
+    gates (não é responsabilidade desta story).
+  reused_vs_new: >
+    Toda a reexecução de gates e lanes já existia no Dev Agent Record;
+    esta revisora reexecutou-as de forma independente (não aceitas por
+    transcrição) e adicionou uma prova adversarial nova (reversão
+    temporária de mustRejectQueued) que não constava no registro original.
+real_infra:
+  postgres:
+    mode: 'Docker real via localDocker()/PostgresFixture, lanes context-child-scope (2x) + sql-context + sql (matriz completa), zero resíduo'
+  node: 'v26.13.0'
+cases:
+  variants_exercised: ['F1 (deadlock filho->pai, pure + real Postgres)', 'F2 (join ALS de filho aninhado, pure + real Postgres)', 'F3 (legado sem fila, pure)', 'concorrência legítima de irmão a partir do filho (CTX12)']
+  acs:
+    F1: demonstrated
+    F2: demonstrated
+    F3: demonstrated
+waiver:
+  active: false
+  scope: 'Sem waiver; PASS sem achados bloqueantes.'
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma mudança fora do escopo das correções F1-F3 e seus testes; src/postgres-js/* e TenantDatabase/TenantTransaction legado permanecem com o comportamento BUSY original (confirmado por CTX13).'
+limits:
+  - 'F4-F6 permanecem comportamento documentado, não bloqueante, conforme já registrado na seção "Correções pós-QA1" — não re-auditados nesta rodada por não envolverem mudança de código.'
+  - 'Gates do lado consumidor (Askawai) não foram reexecutados por esta revisora — validação limitada a consistência de artefato/referência e ausência de código não aprovado.'
+evidence:
+  - docs/stories/048-context-child-scope.md (seções "Correções pós-QA1" e "QA Record — revisão independente (QA2), 11/11/2026")
+  - packages/tenancy/src/drizzle/transaction.ts
+  - packages/tenancy/src/drizzle/executor.ts
+  - packages/tenancy/tests/transaction.test.ts (CTX11, CTX12, CTX13)
+  - packages/tenancy/tests/context-child-scope.integration.ts
+  - /Users/satanare/dev/askawai/.claude/worktrees/migracao (commit 2ee318c, validação de escopo reduzido)

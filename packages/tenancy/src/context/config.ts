@@ -1,5 +1,5 @@
 import type {
-  ContextAuthorizer, ContextDimension, ContextDimensions, ContextProfile, ContextProfiles, RlsContextDefinition,
+  ContextAccessRequest, ContextAuthorizer, ContextDimension, ContextDimensions, ContextProfile, ContextProfiles, RlsContextDefinition,
 } from '../contracts.js';
 import { TenancyError } from '../errors.js';
 import type { TenancyErrorCode } from '../errors.js';
@@ -152,6 +152,19 @@ export function defineRlsContext<const D extends ContextDimensions, const P exte
   return Object.freeze({
     dimensions: Object.freeze(capturedDimensions), profiles: Object.freeze(capturedProfiles),
   }) as unknown as RlsContextDefinition<D, P>;
+}
+
+/** Shared request capture, reused by the root scope and by child-context switches. */
+export function captureContextAccess<D extends ContextDimensions, P extends ContextProfiles<D>>(
+  context: RlsContextDefinition<D, P>, access: unknown,
+): ContextAccessRequest<keyof P & string> {
+  const fields = captureRecord(access, 'CONTEXT_ACCESS_REQUIRED', ['profile', 'principal', 'candidates'], ['profile', 'principal']);
+  const { profile, principal, candidates } = fields;
+  if (typeof profile !== 'string' || !Object.hasOwn(context.profiles, profile) || principal === null || principal === undefined) {
+    throw new TenancyError('CONTEXT_ACCESS_REQUIRED');
+  }
+  return Object.freeze({ profile: profile as keyof P & string, principal,
+    ...(Object.hasOwn(fields, 'candidates') ? { candidates } : {}) });
 }
 
 export function captureContextAuthorizer<D extends ContextDimensions, P extends ContextProfiles<D>>(

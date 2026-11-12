@@ -104,7 +104,18 @@ const fixturePackage = {
     './drizzle': { types: './dist/drizzle/index.d.ts', import: './dist/drizzle/index.js' },
     './nest': { types: './dist/nest/index.d.ts', import: './dist/nest/index.js' },
     './cli': { types: './dist/cli/index.d.ts', import: './dist/cli/index.js' },
+    './cache': { types: './dist/cache/index.d.ts', import: './dist/cache/index.js' },
+    './cache/ioredis': { types: './dist/cache/ioredis-backend.d.ts', import: './dist/cache/ioredis-backend.js' },
+    './search': { types: './dist/search/index.d.ts', import: './dist/search/index.js' },
+    './transport': { types: './dist/transport/index.d.ts', import: './dist/transport/index.js' },
+    './transport/grpc': { types: './dist/transport/grpc.d.ts', import: './dist/transport/grpc.js' },
+    './transport/kafka': { types: './dist/transport/kafka.d.ts', import: './dist/transport/kafka.js' },
+    './transport/nats': { types: './dist/transport/nats.d.ts', import: './dist/transport/nats.js' },
+    './transport/bullmq': { types: './dist/transport/bullmq.d.ts', import: './dist/transport/bullmq.js' },
+    './transport/bull-classic': { types: './dist/transport/bull-classic.d.ts', import: './dist/transport/bull-classic.js' },
+    './transport/hot-source': { types: './dist/transport/hot-source.d.ts', import: './dist/transport/hot-source.js' },
     './postgres-js': { types: './dist/postgres-js/index.d.ts', import: './dist/postgres-js/index.js' },
+    './postgres-js/nest': { types: './dist/postgres-js/nest/index.d.ts', import: './dist/postgres-js/nest/index.js' },
   },
   bin: { 'tenancy-internal': './dist/cli/main.js' },
   peerDependencies: { 'drizzle-orm': '1.0.0-rc.5', pg: '8.23.1', '@types/pg': '8.23.1', postgres: '4.1.0', '@nestjs/common': '12.3.3', '@nestjs/core': '12.3.3', 'reflect-metadata': '0.2.2', rxjs: '7.8.2' },
@@ -127,6 +138,28 @@ function members(metadata: unknown = fixturePackage): MemberData[] {
     dataMember('package/dist/postgres-js/index.js', 'export class PostgresJsAdapterError extends Error {}\nexport function createPostgresJsContextDatabase() {}\nexport function createPostgresJsTenantDatabase() {}\n'),
     dataMember('package/dist/postgres-js/index.d.ts', 'export class PostgresJsAdapterError extends Error {}\nexport function createPostgresJsContextDatabase(): void;\nexport function createPostgresJsTenantDatabase(): void;\n'),
     dataMember('package/dist/cli/main.js', '#!/usr/bin/env node\nimport { runCli } from "./index.js";\nrunCli();\n', 0o755),
+    dataMember('package/dist/cache/index.js', 'export function createTenantCache() {}\n'),
+    dataMember('package/dist/cache/index.d.ts', 'export function createTenantCache(): void;\n'),
+    dataMember('package/dist/cache/ioredis-backend.js', 'export function ioredisBackend() {}\n'),
+    dataMember('package/dist/cache/ioredis-backend.d.ts', 'export function ioredisBackend(): void;\n'),
+    dataMember('package/dist/search/index.js', 'export function tsMatches() {}\n'),
+    dataMember('package/dist/search/index.d.ts', 'export function tsMatches(): void;\n'),
+    dataMember('package/dist/transport/index.js', 'export function deliverWithAuthorization() {}\n'),
+    dataMember('package/dist/transport/index.d.ts', 'export function deliverWithAuthorization(): void;\n'),
+    dataMember('package/dist/transport/grpc.js', 'export function tenantMetadata() {}\n'),
+    dataMember('package/dist/transport/grpc.d.ts', 'export function tenantMetadata(): void;\n'),
+    dataMember('package/dist/transport/kafka.js', 'export function tenantProducerRecord() {}\n'),
+    dataMember('package/dist/transport/kafka.d.ts', 'export function tenantProducerRecord(): void;\n'),
+    dataMember('package/dist/transport/nats.js', 'export function tenantPublishHeaders() {}\n'),
+    dataMember('package/dist/transport/nats.d.ts', 'export function tenantPublishHeaders(): void;\n'),
+    dataMember('package/dist/transport/bullmq.js', 'export function tenantJobData() {}\n'),
+    dataMember('package/dist/transport/bullmq.d.ts', 'export function tenantJobData(): void;\n'),
+    dataMember('package/dist/transport/bull-classic.js', 'export function tenantJobData() {}\n'),
+    dataMember('package/dist/transport/bull-classic.d.ts', 'export function tenantJobData(): void;\n'),
+    dataMember('package/dist/transport/hot-source.js', 'import "rxjs";\nexport function withTenantAuthorizationObservable() {}\n'),
+    dataMember('package/dist/transport/hot-source.d.ts', 'export function withTenantAuthorizationObservable(): void;\n'),
+    dataMember('package/dist/postgres-js/nest/index.js', 'export class PostgresJsTenancyModule {}\nexport const POSTGRES_JS_CONTEXT_DATABASE = Symbol();\nexport const POSTGRES_JS_TENANT_DATABASE = Symbol();\n'),
+    dataMember('package/dist/postgres-js/nest/index.d.ts', 'export declare class PostgresJsTenancyModule {}\nexport declare const POSTGRES_JS_CONTEXT_DATABASE: unique symbol;\nexport declare const POSTGRES_JS_TENANT_DATABASE: unique symbol;\n'),
   ].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 function authority(source: readonly MemberData[], optionalPaths: readonly string[] = []): PackAuthority {
@@ -235,12 +268,23 @@ test('T014-P04: independent well-formed authority cannot bless unsafe package me
   for (const path of ['package/.env', 'package/tests/private.js', 'package/node_modules/pg/index.js', 'package/research/raw.txt']) rejects(() => inspect([...baseline, dataMember(path, 'unit-data')], baselineAuthority));
   rejectArchive([...baseline, dataMember('package/dist/index.js.map', JSON.stringify({ version: 3, sources: ['/private/source.ts'], sourceRoot: '/private', mappings: '' }))]);
 });
-test('024 descriptors: all six exact targets and both closures reject even a matching self-approving authority', () => {
+test('024 descriptors: every exact target and both closures reject even a matching self-approving authority', () => {
   assert.deepEqual(supportedSubpaths.map(entry => [entry.key, entry.import, entry.types]), [
     ['.', './dist/index.js', './dist/index.d.ts'], ['./context', './dist/context/index.js', './dist/context/index.d.ts'],
     ['./drizzle', './dist/drizzle/index.js', './dist/drizzle/index.d.ts'], ['./nest', './dist/nest/index.js', './dist/nest/index.d.ts'],
     ['./cli', './dist/cli/index.js', './dist/cli/index.d.ts'],
+    ['./cache', './dist/cache/index.js', './dist/cache/index.d.ts'],
+    ['./cache/ioredis', './dist/cache/ioredis-backend.js', './dist/cache/ioredis-backend.d.ts'],
+    ['./search', './dist/search/index.js', './dist/search/index.d.ts'],
+    ['./transport', './dist/transport/index.js', './dist/transport/index.d.ts'],
+    ['./transport/grpc', './dist/transport/grpc.js', './dist/transport/grpc.d.ts'],
+    ['./transport/kafka', './dist/transport/kafka.js', './dist/transport/kafka.d.ts'],
+    ['./transport/nats', './dist/transport/nats.js', './dist/transport/nats.d.ts'],
+    ['./transport/bullmq', './dist/transport/bullmq.js', './dist/transport/bullmq.d.ts'],
+    ['./transport/bull-classic', './dist/transport/bull-classic.js', './dist/transport/bull-classic.d.ts'],
+    ['./transport/hot-source', './dist/transport/hot-source.js', './dist/transport/hot-source.d.ts'],
     ['./postgres-js', './dist/postgres-js/index.js', './dist/postgres-js/index.d.ts'],
+    ['./postgres-js/nest', './dist/postgres-js/nest/index.js', './dist/postgres-js/nest/index.d.ts'],
   ]);
   for (const exports of [
     { ...fixturePackage.exports, './unknown': fixturePackage.exports['.'] },
@@ -253,8 +297,8 @@ test('024 descriptors: all six exact targets and both closures reject even a mat
     { ...fixturePackage.exports, './postgres-js': { ...fixturePackage.exports['./postgres-js'], require: './dist/postgres-js/index.js' } },
   ]) rejects(() => inspect(members({ ...fixturePackage, exports })));
   const source = members(); admits(() => inspect(source));
-  for (const entry of supportedSubpaths) {
-    for (const target of [entry.import, entry.types]) rejects(() => inspect(source.filter(member => member.path !== 'package/' + target.slice(2))));
+  for (const [, descriptor] of Object.entries(fixturePackage.exports)) {
+    for (const target of [descriptor.import, descriptor.types]) rejects(() => inspect(source.filter(member => member.path !== 'package/' + target.slice(2))));
   }
   const metadata = fixturePackage; // postgres is now an exact optional peer, never a runtime dependency.
   for (const key of ['index', 'context/index']) for (const suffix of ['.js', '.d.ts']) for (const dependency of ['@nestjs/common', 'postgres']) {
@@ -270,6 +314,16 @@ test('024 descriptors: all six exact targets and both closures reject even a mat
   }
   for (const suffix of ['.js', '.d.ts']) for (const dependency of ['pg', '@types/pg', '@nestjs/common']) {
     rejects(() => inspect(replaceMember(source, `package/dist/postgres-js/index${suffix}`, `import '${dependency}';export {};\n`)));
+  }
+  for (const path of [
+    'package/dist/cache/index', 'package/dist/cache/ioredis-backend', 'package/dist/search/index', 'package/dist/transport/index',
+    'package/dist/transport/grpc', 'package/dist/transport/kafka', 'package/dist/transport/nats',
+    'package/dist/transport/bullmq', 'package/dist/transport/bull-classic', 'package/dist/transport/hot-source',
+  ]) for (const suffix of ['.js', '.d.ts']) {
+    rejects(() => inspect(replaceMember(source, `${path}${suffix}`, `import '@nestjs/core';export {};\n`)));
+  }
+  for (const suffix of ['.js', '.d.ts']) {
+    rejects(() => inspect(replaceMember(source, `package/dist/postgres-js/nest/index${suffix}`, `import 'ioredis';export {};\n`)));
   }
 });
 test('T014-P05: native npm pack record is corroboration, never self-authority', () => {

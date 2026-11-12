@@ -1,7 +1,7 @@
 // Real generic pg-owned manager, closed command port; NOT a pg/Drizzle simulation.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createManagedTransaction, nextSavepointSequence } from '../src/drizzle/transaction.js';
+import { createManagedTransaction, currentContext, nextSavepointSequence } from '../src/drizzle/transaction.js';
 import type { ManagedTransaction, ManagedTransactionRunner, TransactionCommand } from '../src/drizzle/transaction.js';
 import { withTenantLease } from '../src/drizzle/lease.js';
 import type { LeaseControl } from '../src/drizzle/lease.js';
@@ -176,6 +176,58 @@ test('M08 sibling reservation is synchronous, no queue; caught BUSY still blocks
     for (const command of savepoints) { assert.ok('sequence' in command); assert.equal(command.sequence, 1); }
     assert.equal(r.kinds().includes('commit'), false); assert.equal(r.kinds().filter(kind => kind === 'rollback').length, 1);
   }
+});
+/** ContextDatabase-shaped engine (enterContext wired): the only one that queues siblings. */
+function queueFixture() {
+  const commands: TransactionCommand[] = [];
+  const runner = createManagedTransaction({ db, metadata, assertHealthy: () => undefined,
+    command: async command => { commands.push(command); },
+    enterContext: async () => ({ metadata, scope: undefined, apply: async () => undefined, restore: async () => undefined }) });
+  return { runner, commands, kinds: () => commands.map(command => command.kind) };
+}
+test('CTX09 ContextTransaction: sibling transaction() spawn queues behind an active child instead of BUSY, starts only once it settles', async () => {
+  for (const phase of ['starting', 'active']) {
+    const r = queueFixture(), entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+    let siblingStarted = false;
+    const result = await r.runner.run(async root => {
+      const first = root.transaction(async () => { entered.resolve(); await resume.promise; return 1; });
+      if (phase === 'active') await entered.promise;
+      const second = root.transaction(async () => { siblingStarted = true; return 2; });
+      // Synchronous proof, no timing guess: a queued spawn never issues its own
+      // SAVEPOINT until the active child it is queued behind fully settles.
+      assert.deepEqual(r.commands.filter(command => command.kind === 'savepoint'), [{ kind: 'savepoint', sequence: 1 }]);
+      assert.equal(siblingStarted, false);
+      resume.resolve();
+      assert.equal(await first, 1);
+      assert.equal(await second, 2);
+      assert.equal(siblingStarted, true);
+      return 'nominal';
+    });
+    assert.equal(result, 'nominal');
+    const savepoints = r.commands.filter(command => command.kind === 'savepoint');
+    assert.deepEqual(savepoints, [{ kind: 'savepoint', sequence: 1 }, { kind: 'savepoint', sequence: 2 }]);
+    assert.equal(r.kinds().includes('commit'), true); assert.equal(r.kinds().includes('rollback'), false);
+    assert.deepEqual(r.runner.observe(), { tainted: false, callbackReasons: [], sqlReasons: [] });
+  }
+});
+test('CTX10 ContextTransaction: a fire-and-forget queued sibling, never started before the parent returns, is rejected CLOSED (not BUSY)', async () => {
+  const r = queueFixture(), entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+  let firstWorkDone = false, secondSettled: Outcome<number> | undefined;
+  const operation = observe(r.runner.run(async root => {
+    void observe(root.transaction(async () => { entered.resolve(); await resume.promise; firstWorkDone = true; return 1; }));
+    await entered.promise; // first has started (savepoint issued), still pending on resume
+    // Queued behind `first`; never awaited by this callback before it returns.
+    void observe(root.transaction(async () => 2)).then(outcome => { secondSettled = outcome; });
+    resume.resolve(); // unblocks first's own continuation, but on a LATER microtask
+    return 'done'; // returns immediately: neither first nor the queued second is awaited here
+  }));
+  // Same as M10: a parent that returns with a still-pending child is INCOMPLETE,
+  // regardless of whether that child's own work later completes.
+  ownCode(rejected(await operation), 'TENANT_TRANSACTION_INCOMPLETE');
+  assert.equal(firstWorkDone, true);
+  assert.ok(secondSettled); ownCode(rejected(secondSettled), 'TENANT_SCOPE_CLOSED');
+  assert.equal(r.runner.observe().tainted, true);
+  assert.equal(r.kinds().includes('commit'), false); assert.equal(r.kinds().includes('rollback'), true);
 });
 test('M09 parent getter/rollback while child held are BUSY and taint even when caught', async () => {
   for (const action of ['getter', 'rollback']) {
@@ -356,4 +408,223 @@ test('M21 root Q precedes promoted opaque child P and rollback-to R after actual
   assert.ok(reason instanceof AggregateError); identities(reason.errors, [Q, P, R]);
   assert.equal(P.errors.length, 1); assert.equal(releases, 1);
   assert.deepEqual(commands.map(command => command.kind), ['begin', 'preflight', 'set-tenant', 'savepoint', 'rollback-to', 'rollback']);
+});
+
+// --- withContext (profile switch) — pure engine mechanics via a fake enterContext hook ---
+interface FakeMetadata { readonly profile: string; }
+function withContextFixture(
+  enterContext: (request: unknown, parent: { readonly metadata: FakeMetadata; readonly scope: unknown }) =>
+    Promise<{ readonly metadata: FakeMetadata; readonly scope: unknown; readonly apply: () => Promise<void>; readonly restore: () => Promise<void> }>,
+) {
+  const commands: TransactionCommand[] = [];
+  const root: FakeMetadata = Object.freeze({ profile: 'root' });
+  const runner = createManagedTransaction<QuerySentinel, FakeMetadata>({
+    db, metadata: root, assertHealthy: () => undefined, rootScope: 'root-scope',
+    command: async command => { commands.push(command); }, enterContext,
+  });
+  return { runner, commands, kinds: () => commands.map(command => command.kind) };
+}
+
+test('CTX01 withContext applies the child profile after SAVEPOINT, passes it to work, restores parent GUCs only on success before RELEASE', async () => {
+  let applyCalls = 0, restoreCalls = 0;
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  const { runner, kinds } = withContextFixture(async (request, parent) => {
+    assert.equal(parent.metadata.profile, 'root'); assert.equal(parent.scope, 'root-scope'); assert.deepEqual(request, { profile: 'child' });
+    return { metadata: child, scope: 'child-scope', apply: async () => { applyCalls++; }, restore: async () => { restoreCalls++; } };
+  });
+  const result = await runner.run(async root => {
+    assert.equal(applyCalls, 0);
+    return root.withContext!({ profile: 'child' }, async (tx, metadata) => {
+      assert.equal(metadata.profile, 'child'); assert.equal(applyCalls, 1); assert.equal(restoreCalls, 0);
+      assert.equal(tx.db, db);
+      return 'child-result';
+    });
+  });
+  assert.equal(result, 'child-result');
+  assert.equal(applyCalls, 1); assert.equal(restoreCalls, 1);
+  assert.deepEqual(kinds(), ['begin', 'preflight', 'set-tenant', 'savepoint', 'release-savepoint', 'commit']);
+});
+
+test('CTX02 withContext failure (work throws) never calls restore(): ROLLBACK TO already undoes the child GUCs', async () => {
+  let applyCalls = 0, restoreCalls = 0;
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  const { runner, kinds } = withContextFixture(async () =>
+    ({ metadata: child, scope: undefined, apply: async () => { applyCalls++; }, restore: async () => { restoreCalls++; } }));
+  const P = new Error('child-work-failed');
+  const outcome = await observe(runner.run(async root => root.withContext!({ profile: 'child' }, async () => { throw P; })));
+  assert.equal(rejected(outcome), P);
+  assert.equal(applyCalls, 1); assert.equal(restoreCalls, 0);
+  assert.deepEqual(kinds(), ['begin', 'preflight', 'set-tenant', 'savepoint', 'rollback-to', 'release-savepoint', 'rollback']);
+});
+
+test('CTX03 a denied/escalated child (enterContext rejects) never opens a SAVEPOINT and is recoverable, non-tainting', async () => {
+  const denied = new TenancyError('CONTEXT_ESCALATION_DENIED');
+  const { runner, kinds } = withContextFixture(async () => { throw denied; });
+  const result = await runner.run(async root => {
+    const outcome = await observe(root.withContext!({ profile: 'child' }, async () => assert.fail('must not run')));
+    assert.equal(rejected(outcome), denied);
+    return 'parent-recovered';
+  });
+  assert.equal(result, 'parent-recovered');
+  assert.deepEqual(kinds(), ['begin', 'preflight', 'set-tenant', 'commit']); // no savepoint/rollback-to/release at all
+  assert.deepEqual(runner.observe(), { tainted: false, callbackReasons: [], sqlReasons: [] });
+});
+
+test('CTX04 apply() failure after a successful SAVEPOINT still rolls back (via rollback-to), taints via sqlReasons', async () => {
+  const applyFailure = new Error('set_config failed');
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  const { runner, kinds } = withContextFixture(async () =>
+    ({ metadata: child, scope: undefined, apply: async () => { throw applyFailure; }, restore: async () => assert.fail('must not run') }));
+  const outcome = await observe(runner.run(async root => root.withContext!({ profile: 'child' }, async () => assert.fail('must not run'))));
+  assert.equal(rejected(outcome), applyFailure);
+  identities(runner.observe().sqlReasons, [applyFailure]);
+  assert.deepEqual(kinds(), ['begin', 'preflight', 'set-tenant', 'savepoint', 'rollback-to', 'release-savepoint', 'rollback']);
+});
+
+test('CTX05 a same-profile transaction() grandchild under an active withContext child inherits the CHILD\'s metadata, not the root\'s', async () => {
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  const { runner } = withContextFixture(async () =>
+    ({ metadata: child, scope: undefined, apply: async () => undefined, restore: async () => undefined }));
+  const result = await runner.run(async root => root.withContext!({ profile: 'child' }, async (tx, metadata) => {
+    assert.equal(metadata.profile, 'child');
+    return tx.transaction(async (_grandchild, inherited) => { assert.equal(inherited.profile, 'child'); return 'grandchild'; });
+  }));
+  assert.equal(result, 'grandchild');
+});
+
+test('CTX06 withContext is absent from the tx object when the control never wires enterContext', async () => {
+  const r = fixture();
+  await r.runner.run(async root => { assert.equal(Reflect.has(root, 'withContext'), false); });
+});
+
+function tick(): Promise<void> { return new Promise(resolve => setImmediate(resolve)); }
+
+test('CTX07 load: N concurrent spawns (mix transaction()/withContext()) queue strictly FIFO under real interleaving, zero BUSY, sequence monotone', async () => {
+  const N = 500;
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  let applyCalls = 0, restoreCalls = 0;
+  const { runner, commands } = withContextFixture(async () =>
+    ({ metadata: child, scope: undefined, apply: async () => { applyCalls++; await tick(); }, restore: async () => { restoreCalls++; } }));
+  const startOrder: number[] = [];
+  const settleOrder: number[] = [];
+  const result = await runner.run(async root => {
+    const operations: Promise<number>[] = [];
+    for (let i = 0; i < N; i++) {
+      // Fire all N "concurrently" (no await between spawns): every one past the
+      // first must queue, never BUSY-reject, and each still only actually
+      // starts once the previous one has fully settled (SAVEPOINT..RELEASE).
+      const work = async (): Promise<number> => {
+        startOrder.push(i);
+        await tick(); await tick(); // real async interleaving opportunity while "active"
+        settleOrder.push(i);
+        return i;
+      };
+      operations.push(i % 2 === 0 ? root.transaction(work) : root.withContext!({ profile: 'child' }, work));
+    }
+    return Promise.all(operations);
+  });
+  const expected = Array.from({ length: N }, (_, i) => i);
+  assert.deepEqual(result, expected);
+  assert.deepEqual(startOrder, expected); // strict FIFO: item i starts only after i-1 fully settled
+  assert.deepEqual(settleOrder, expected);
+  const savepoints = commands.filter(command => command.kind === 'savepoint');
+  assert.equal(savepoints.length, N);
+  assert.deepEqual(savepoints.map(command => 'sequence' in command ? command.sequence : -1), expected.map(i => i + 1));
+  assert.equal(applyCalls, N / 2); // only the withContext half switches context
+  assert.equal(restoreCalls, N / 2);
+  assert.equal(commands.filter(command => command.kind === 'release-savepoint').length, N);
+  assert.equal(commands.some(command => command.kind === 'rollback-to'), false);
+  assert.deepEqual(runner.observe(), { tainted: false, callbackReasons: [], sqlReasons: [] });
+});
+
+test('CTX08 load: failures interleaved among N queued spawns never corrupt sequencing or block the rest of the queue', async () => {
+  const N = 300;
+  const child: FakeMetadata = Object.freeze({ profile: 'child' });
+  const { runner, commands } = withContextFixture(async () => ({ metadata: child, scope: undefined, apply: async () => undefined, restore: async () => undefined }));
+  const startOrder: number[] = [];
+  const outcomes = await runner.run(async root => {
+    const operations: Promise<Outcome<number>>[] = [];
+    for (let i = 0; i < N; i++) {
+      const fails = i % 7 === 0; // ~43 failures interleaved among 300
+      const work = async (): Promise<number> => { startOrder.push(i); await tick(); if (fails) throw new Error(`boom-${i}`); return i; };
+      operations.push(observe(i % 2 === 0 ? root.transaction(work) : root.withContext!({ profile: 'child' }, work)));
+    }
+    return Promise.all(operations);
+  });
+  assert.deepEqual(startOrder, Array.from({ length: N }, (_, i) => i)); // a failing item never skips the line or blocks the next
+  for (const [i, outcome] of outcomes.entries()) {
+    if (i % 7 === 0) assert.equal(rejected(outcome) instanceof Error && (rejected(outcome) as Error).message, `boom-${i}`);
+    else assert.equal(outcome.ok && outcome.value === i, true);
+  }
+  const savepoints = commands.filter(command => command.kind === 'savepoint');
+  assert.equal(savepoints.length, N);
+  assert.deepEqual(savepoints.map(command => 'sequence' in command ? command.sequence : -1), Array.from({ length: N }, (_, i) => i + 1));
+  const failures = Array.from({ length: N }, (_, i) => i).filter(i => i % 7 === 0).length;
+  assert.equal(commands.filter(command => command.kind === 'rollback-to').length, failures);
+  assert.equal(commands.filter(command => command.kind === 'release-savepoint').length, N);
+  // Individual child failures are recoverable (caught via observe()); the
+  // runner itself must still be healthy and able to commit.
+  assert.deepEqual(runner.observe(), { tainted: false, callbackReasons: [], sqlReasons: [] });
+});
+
+/** Resolves 'HANG' if `operation` does not settle soon: a deadlock is a test failure, never a stuck run. */
+async function settleOrHang<T>(operation: Promise<T>, ms = 500): Promise<Outcome<T> | 'HANG'> {
+  let timer: NodeJS.Timeout | undefined;
+  const hang = new Promise<'HANG'>(resolve => { timer = setTimeout(() => resolve('HANG'), ms); });
+  try { return await Promise.race([observe(operation), hang]); } finally { clearTimeout(timer); }
+}
+
+test('CTX11 a child calling its own parent (transaction/withContext) is BUSY at once, never queued behind itself (no deadlock)', async () => {
+  for (const method of ['transaction', 'withContext'] as const) {
+    const r = queueFixture();
+    let inner: unknown;
+    const outcome = await settleOrHang(r.runner.run(async root => {
+      const call = (tx: ManagedTransaction<QuerySentinel, typeof metadata>, work: () => Promise<number>) =>
+        method === 'transaction' ? tx.transaction(work) : tx.withContext!({}, work);
+      return call(root, async () => {
+        inner = rejected(await observe(call(root, async () => 2)));
+        return 1;
+      });
+    }));
+    assert.notEqual(outcome, 'HANG', `${method}: child->parent spawn deadlocked`);
+    ownCode(inner, 'TENANT_TRANSACTION_BUSY');
+    assert.equal(r.kinds().includes('commit'), false);
+    assert.equal(r.commands.filter(command => command.kind === 'savepoint').length, 1);
+  }
+});
+
+test('CTX12 currentContext resolves the deepest running frame, so an ALS join from a nested child targets it (no deadlock)', async () => {
+  const r = queueFixture();
+  const seen: string[] = [];
+  const outcome = await settleOrHang(r.runner.run(async root => {
+    assert.equal(currentContext(root), root); // root work: the root itself
+    return root.transaction(async child => {
+      assert.equal(currentContext(root), child); // inside the child: the child, not the root
+      // Exactly what createContextDatabase does for a nested db.transaction():
+      const joined = await currentContext(root).withContext!({}, async grandchild => {
+        assert.equal(currentContext(root), grandchild); seen.push('grandchild'); return 3;
+      });
+      // A concurrent sibling from the child's own work still queues (not BUSY).
+      const [a, b] = await Promise.all([child.transaction(async () => 'a'), child.withContext!({}, async () => 'b')]);
+      seen.push(a, b);
+      return joined;
+    });
+  }));
+  assert.notEqual(outcome, 'HANG');
+  assert.deepEqual(outcome, { ok: true, value: 3 });
+  assert.deepEqual(seen, ['grandchild', 'a', 'b']);
+  assert.deepEqual(r.runner.observe(), { tainted: false, callbackReasons: [], sqlReasons: [] });
+  assert.equal(currentContext(Object.freeze({})) !== undefined, true); // unknown handle: returned as-is
+});
+
+test('CTX13 legacy engine (no enterContext): concurrent sibling is BUSY, child->parent is BUSY, nothing queues', async () => {
+  const r = fixture();
+  let inner: unknown;
+  const outcome = await settleOrHang(r.runner.run(async root => root.transaction(async () => {
+    inner = rejected(await observe(root.transaction(async () => 2)));
+    return 1;
+  })));
+  assert.notEqual(outcome, 'HANG');
+  ownCode(inner, 'TENANT_TRANSACTION_BUSY');
+  assert.equal(r.kinds().includes('commit'), false);
 });

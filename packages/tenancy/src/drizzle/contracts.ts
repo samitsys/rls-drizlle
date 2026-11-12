@@ -45,7 +45,25 @@ export interface TenantDatabaseOptions<TRelations extends AnyRelations> {
 }
 
 export type ContextQueryDatabase<R extends AnyRelations> = TenantQueryDatabase<R>;
-export type ContextTransaction<R extends AnyRelations, M extends object> = TenantTransaction<R, M>;
+
+/**
+ * A `TenantTransaction` plus `withContext`: opens a child savepoint under a
+ * DIFFERENT profile on the SAME connection, re-authorized and non-escalation
+ * checked against the dimensions this exact transaction already resolved
+ * (see ADR for the exact rule). `transaction()`'s own child stays on the
+ * SAME profile/metadata — only `withContext` switches it.
+ */
+export interface ContextTransaction<R extends AnyRelations, D extends ContextDimensions, P extends ContextProfiles<D>, M extends object> {
+  readonly db: TenantQueryDatabase<R>;
+  transaction<TResult>(
+    work: (tx: ContextTransaction<R, D, P, M>, tenant: M) => Promise<TResult>,
+  ): Promise<TResult>;
+  withContext<K2 extends keyof P & string, TResult>(
+    request: ContextAccessRequest<K2>,
+    work: (tx: ContextTransaction<R, D, P, ContextMetadata<D, P, K2>>, metadata: ContextMetadata<D, P, K2>) => Promise<TResult>,
+  ): Promise<TResult>;
+  rollback(): never;
+}
 
 export interface ContextDatabaseOptions<R extends AnyRelations, D extends ContextDimensions, P extends ContextProfiles<D>> {
   readonly pool: Pool;
@@ -57,7 +75,7 @@ export interface ContextDatabaseOptions<R extends AnyRelations, D extends Contex
 export interface ContextDatabase<R extends AnyRelations, D extends ContextDimensions, P extends ContextProfiles<D>> {
   transaction<K extends keyof P & string, TResult>(
     access: ContextAccessRequest<K>,
-    work: (tx: ContextTransaction<R, ContextMetadata<D, P, K>>, context: ContextMetadata<D, P, K>) => Promise<TResult>,
+    work: (tx: ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, context: ContextMetadata<D, P, K>) => Promise<TResult>,
     options?: TenantTransactionOptions,
   ): Promise<TResult>;
 }

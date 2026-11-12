@@ -29,6 +29,8 @@ export function fixture() {
   fs.cpSync(path.join(packageRoot, 'src/postgres-js'), path.join(pkg, 'src/postgres-js'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'src/nest'), path.join(pkg, 'src/nest'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'src/cache'), path.join(pkg, 'src/cache'), { recursive: true });
+  fs.cpSync(path.join(packageRoot, 'src/search'), path.join(pkg, 'src/search'), { recursive: true });
+  fs.cpSync(path.join(packageRoot, 'src/transport'), path.join(pkg, 'src/transport'), { recursive: true });
   if (Object.hasOwn(JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).exports, './cli')) fs.cpSync(path.join(packageRoot, 'src/cli'), path.join(pkg, 'src/cli'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'scripts'), path.join(pkg, 'scripts'), { recursive: true });
   fs.cpSync(path.join(packageRoot, 'compat'), path.join(pkg, 'compat'), { recursive: true });

@@ -31,6 +31,46 @@
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
     },
+    "./cache": {
+      "types": "./dist/cache/index.d.ts",
+      "import": "./dist/cache/index.js"
+    },
+    "./cache/ioredis": {
+      "types": "./dist/cache/ioredis-backend.d.ts",
+      "import": "./dist/cache/ioredis-backend.js"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js"
+    },
+    "./transport": {
+      "types": "./dist/transport/index.d.ts",
+      "import": "./dist/transport/index.js"
+    },
+    "./transport/grpc": {
+      "types": "./dist/transport/grpc.d.ts",
+      "import": "./dist/transport/grpc.js"
+    },
+    "./transport/kafka": {
+      "types": "./dist/transport/kafka.d.ts",
+      "import": "./dist/transport/kafka.js"
+    },
+    "./transport/nats": {
+      "types": "./dist/transport/nats.d.ts",
+      "import": "./dist/transport/nats.js"
+    },
+    "./transport/bullmq": {
+      "types": "./dist/transport/bullmq.d.ts",
+      "import": "./dist/transport/bullmq.js"
+    },
+    "./transport/bull-classic": {
+      "types": "./dist/transport/bull-classic.d.ts",
+      "import": "./dist/transport/bull-classic.js"
+    },
+    "./transport/hot-source": {
+      "types": "./dist/transport/hot-source.d.ts",
+      "import": "./dist/transport/hot-source.js"
+    },
     "./postgres-js": {
       "types": "./dist/postgres-js/index.d.ts",
       "import": "./dist/postgres-js/index.js"

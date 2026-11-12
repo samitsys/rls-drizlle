@@ -1,0 +1,70 @@
+schema: 1
+story: '049'
+gate: PASS
+delivery: PASS_TYPE_NO_BUG_CLAIM_INDEPENDENTLY_REPRODUCED
+integrated_verdict: PASS
+status_reason: >
+  Expor 10 subpaths novos (`./cache`, `./cache/ioredis`, `./search`,
+  `./transport` + 6 adapters) em `package.json`, com dois barrels novos
+  (`src/cache/index.ts`, `src/search/index.ts`) e atualização coordenada
+  de 4 allowlists hardcoded independentes da suíte de empacotamento
+  (`compile-checked.mjs`, `supported-subpaths.ts`,
+  `package-content.test.ts`, `installed-consumer.integration.ts`) mais a
+  fixture de `checked-tooling.test.mjs`. Revisora reexecutou todos os
+  gates do zero (não aceitos por transcrição): lint, typecheck, build
+  (confirmando por `ls` que os `dist/` dos 10 subpaths + o achado
+  pré-existente `./postgres-js/nest` existem fisicamente),
+  `test:tooling` 37/37, `npm test` 2319/2319, lane Docker real
+  `sql-context` 2x com zero resíduo. Confirmou por leitura linha a linha
+  que nenhum adapter de transporte foi indevidamente mesclado em barrel
+  único (cada um exporta `withTenantAuthorization` com assinatura
+  própria) e que `src/cache/*`, `src/search/postgres-fts.ts` e
+  `src/transport/*.ts` tiveram diff vazio — zero mudança de
+  comportamento, só os dois `index.ts` novos.
+reviewer: 'subagente opencode general, atuando como @qa (Quinn); independente da autoria'
+updated: '2026-11-12'
+story_status_changed: true
+top_issues: []
+non_blocking_notes:
+  - '`supported-subpaths.ts` lista `bare` para kafkajs/bullmq/bull cujo .js emitido só usa `import type` desses pacotes (sem import de valor real) — allowlist permissiva não exercida, não um defeito.'
+  - 'Working tree também contém mudanças da story048 (gate próprio PASS já existente), não revisadas nesta rodada por serem de outra story.'
+independent_reexecution:
+  performed_by: 'subagente opencode general, 12/11/2026'
+  commands:
+    - 'leitura completa de docs/stories/049-cache-search-transport-exports.md, src/cache/index.ts, src/search/index.ts'
+    - 'git diff -- package.json scripts/compile-checked.mjs tests/support/supported-subpaths.ts tests/package-content.test.ts tests/installed-consumer.integration.ts scripts/checked-tooling.test.mjs'
+    - 'git diff --stat isolado para src/cache/*, src/search/postgres-fts.ts, src/transport/*.ts (confirmado vazio)'
+    - 'npm run lint / npm run typecheck / npm run build (artifacts=142, dist/ dos 10 subpaths + postgres-js/nest confirmados via ls)'
+    - 'npm run test:tooling (37/37)'
+    - 'npm test (2319/2319)'
+    - 'node scripts/run-tests.mjs sql-context — 2x, exitCode:0, zero "ok":false, docker ps -a idêntico antes/depois'
+    - 'R014_DEBUG=1 node scripts/run-consumer.mjs — confirmado bloqueado pela mesma allowlist de env vars pré-existente, sem relação com esta story'
+  scope_chosen: >
+    Mudança de empacotamento/exports, não de lógica de RLS/isolamento —
+    prioridade foi confirmar ausência de regressão comportamental
+    (diff vazio nos módulos internos) e consistência das 4+1 allowlists,
+    não reexercitar a lane Docker mais pesada (`sql`), já que nada em
+    transaction.ts/executor.ts foi tocado por esta story.
+  result: >
+    Todas as alegações da story confirmadas independentemente; zero
+    achado bloqueante.
+cleanup:
+  own_run_containers_residual: 0
+  own_run_networks_residual: 0
+  executions_verified: 2
+  idempotent: true
+frozen_file_change:
+  files: []
+  nature: 'Nenhuma mudança em src/cache/{adapter,resource-key,sql-composition,key-migration,ioredis-backend}.ts, src/search/postgres-fts.ts ou src/transport/*.ts além da criação de dois index.ts novos — confirmado por git diff --stat vazio.'
+limits:
+  - 'npm run test:consumer não executável neste ambiente (allowlist de env vars do próprio script) — limitação pré-existente, confirmada idêntica antes desta story, não reexercitada em CI real.'
+evidence:
+  - docs/stories/049-cache-search-transport-exports.md
+  - packages/tenancy/src/cache/index.ts
+  - packages/tenancy/src/search/index.ts
+  - packages/tenancy/package.json
+  - packages/tenancy/scripts/compile-checked.mjs
+  - packages/tenancy/tests/support/supported-subpaths.ts
+  - packages/tenancy/tests/package-content.test.ts
+  - packages/tenancy/tests/installed-consumer.integration.ts
+  - packages/tenancy/scripts/checked-tooling.test.mjs
