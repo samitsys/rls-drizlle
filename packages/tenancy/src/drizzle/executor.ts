@@ -421,6 +421,13 @@ function createEngine<TRelations extends AnyRelations>(pool: Pool, relations: TR
                 restore: () => applyContextSettings(lease.client, resolved.restore, assertHealthy),
               };
             },
+            // ContextDatabase only (Story050); TenantDatabase (childContext === undefined) never gets query().
+            rawQuery: async <TRow>(text: string, params: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> => {
+              const result = await lease.client.query(text, params as unknown[]);
+              // rowCount comes straight from pg's own result, never rows.length: the
+              // driver reports null when a command doesn't report an affected-row count.
+              return { rows: result.rows as TRow[], rowCount: result.rowCount };
+            },
           }),
         });
         return runner.run(run);
@@ -461,7 +468,13 @@ export function createTenantDatabase<TRelations extends AnyRelations>(
   });
 }
 
-interface ActiveContextHandle { readonly tx: { readonly withContext?: (request: unknown, work: (tx: unknown, metadata: unknown) => Promise<unknown>) => Promise<unknown> }; readonly metadata: unknown; }
+interface ActiveContextHandle {
+  readonly tx: {
+    readonly withContext?: (request: unknown, work: (tx: unknown, metadata: unknown) => Promise<unknown>) => Promise<unknown>;
+    readonly query?: (text: string, params?: readonly unknown[]) => Promise<{ readonly rows: readonly unknown[]; readonly rowCount: number | null }>;
+  };
+  readonly metadata: unknown;
+}
 
 export function createContextDatabase<R extends AnyRelations, D extends ContextDimensions, P extends ContextProfiles<D>>(
   options: ContextDatabaseOptions<R, D, P>,
@@ -504,6 +517,15 @@ export function createContextDatabase<R extends AnyRelations, D extends ContextD
         (tx, metadata2) => withActive(tx, metadata2, (tx2, metadata3) =>
           work(tx2 as unknown as ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, metadata3 as ContextMetadata<D, P, K>)) as Promise<TResult>,
         transactionOptions, childContext));
+    },
+    async query<TRow>(text: string, params?: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> {
+      // Structurally scoped to THIS instance's own ALS; a sibling/other-instance
+      // frame can never be read here (see Story050 "Restrição de comandos").
+      const inherited = active.getStore();
+      if (inherited === undefined) throw new TenancyError('CONTEXT_NOT_ACTIVE');
+      const target = currentContext(inherited.tx);
+      if (target.query === undefined) throw new TenancyError('CONTEXT_NOT_ACTIVE');
+      return target.query(text, params) as Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>;
     },
   });
 }

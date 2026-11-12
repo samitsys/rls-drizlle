@@ -20,6 +20,8 @@ const messages = {
   TENANT_TRANSACTION_INCOMPLETE: 'Tenant transaction callback ended with an active child.',
   TENANT_TRANSACTION_LIMIT: 'Tenant transaction savepoint limit was reached.',
   TENANT_TRANSACTION_COMMAND_UNCONFIRMED: 'Tenant transaction command was not confirmed.',
+  CONTEXT_NOT_ACTIVE: 'No active RLS context for this query.',
+  CONTEXT_QUERY_COMMAND_REJECTED: 'query() text contains a transaction/session control command or multiple statements.',
 } as const;
 
 export type TenancyErrorCode = keyof typeof messages;

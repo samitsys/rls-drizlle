@@ -38,7 +38,11 @@ function contextDatabase<R extends AnyRelations, D extends ContextDimensions, P 
     binding.assertActive();
     return delegate.transaction(access, work, transactionOptions);
   };
-  return Object.freeze({ get transaction() { return transaction; } });
+  const query: ContextDatabase<R, D, P>['query'] = (text, params) => {
+    binding.assertActive();
+    return delegate.query(text, params);
+  };
+  return Object.freeze({ get transaction() { return transaction; }, get query() { return query; } });
 }
 
 export class TenancyModule {

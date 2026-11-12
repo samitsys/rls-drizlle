@@ -266,6 +266,40 @@ await db.transaction({ profile: 'accounts', principal }, async (tx) => {
 });
 ```
 
+### `query()` — para adapters sem `tx` explícito (Story050)
+
+`tx.db.execute` só está ao alcance de quem já recebeu o `tx` do callback.
+Um adapter que só tem o `ContextDatabase` top-level injetado (ex.: via
+`CONTEXT_DATABASE` no Nest), sem um `tx` passado explicitamente na cadeia
+de chamadas, usa `db.query()`/`tx.query()` em vez de `pool.query()` — roda
+na conexão/transação do frame **já ativo no ramo chamador** (via
+`AsyncLocalStorage`), nunca abre uma conexão própria:
+
+```ts
+// Dentro de uma transação já aberta em algum ponto acima na pilha de chamadas
+// (ex.: por um use case wrapped em transactional(...)):
+const { rows, rowCount } = await db.query<{ user_id: string; role: string }>(
+  'SELECT user_id, role FROM work_item_people($1, $2, $3::uuid[])',
+  [userId, workspaceId, refs],
+);
+```
+
+- **Sem savepoint automático** — herda a semântica do frame ativo.
+- **Sem fallback para o pool** — sem contexto ativo, rejeita
+  (`CONTEXT_NOT_ACTIVE`)/frame fechado (`TENANT_SCOPE_CLOSED`); nunca
+  adquire outra conexão.
+- **`text` é SQL de aplicação confiável** — valores não confiáveis sempre
+  via `params` (`$1`/`$2`), nunca interpolados. Comandos de controle de
+  transação/sessão (`BEGIN`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`/`RELEASE`/
+  `SET`/`RESET`/`DISCARD`/`START`/`PREPARE` e sinônimos) e múltiplas
+  instruções são rejeitados antes do envio — defesa necessária, **não**
+  uma sandbox SQL (ver `docs/security.md`, seção "`query()` trust
+  boundary", para a fronteira de confiança e limitações explícitas).
+- **`rowCount` vem do driver real** (`result.rowCount` do `pg`), nunca de
+  `rows.length` — preserva a distinção `0`/`null`.
+- Reaproveita o mesmo mecanismo FIFO/BUSY de `tx.transaction()`/
+  `tx.withContext()`: nunca roda sobreposto na mesma conexão.
+
 ## Integração com NestJS
 
 ```ts

@@ -628,3 +628,242 @@ test('CTX13 legacy engine (no enterContext): concurrent sibling is BUSY, child->
   ownCode(inner, 'TENANT_TRANSACTION_BUSY');
   assert.equal(r.kinds().includes('commit'), false);
 });
+
+// --- query() (Story050): pure engine mechanics via a fake rawQuery hook ---
+interface RawQuery { readonly text: string; readonly params: readonly unknown[]; }
+type RawQueryResult = { readonly rows: readonly unknown[]; readonly rowCount: number | null };
+function rawQueryFixture(rawQuery?: (text: string, params: readonly unknown[]) => Promise<RawQueryResult>) {
+  const commands: TransactionCommand[] = [];
+  const queries: RawQuery[] = [];
+  const defaultRawQuery = async (text: string, params: readonly unknown[]): Promise<RawQueryResult> => {
+    queries.push({ text, params }); return { rows: [{ ok: true }], rowCount: 1 };
+  };
+  const runner = createManagedTransaction({
+    db, metadata, assertHealthy: () => undefined,
+    command: async command => { commands.push(command); },
+    enterContext: async () => ({ metadata, scope: undefined, apply: async () => undefined, restore: async () => undefined }),
+    rawQuery: <TRow>(text: string, params: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> =>
+      (rawQuery ?? defaultRawQuery)(text, params) as Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>,
+  });
+  return { runner, commands, queries, kinds: () => commands.map(command => command.kind) };
+}
+
+test('CQ01 two sibling query() calls never overlap on the same connection: strict FIFO queue, never BUSY', async () => {
+  const entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+  const order: string[] = [];
+  const r = rawQueryFixture(async text => {
+    order.push(`start:${text}`);
+    if (text === 'SELECT 1') { entered.resolve(); await resume.promise; }
+    order.push(`end:${text}`);
+    return { rows: [{ text }], rowCount: 1 };
+  });
+  const result = await r.runner.run(async root => {
+    const first = root.query!('SELECT 1');
+    const second = root.query!('SELECT 2');
+    await entered.promise;
+    assert.deepEqual(order, ['start:SELECT 1']); // second never started while first is in flight
+    resume.resolve();
+    return Promise.all([first, second]);
+  });
+  assert.deepEqual(order, ['start:SELECT 1', 'end:SELECT 1', 'start:SELECT 2', 'end:SELECT 2']);
+  assert.deepEqual(result, [{ rows: [{ text: 'SELECT 1' }], rowCount: 1 }, { rows: [{ text: 'SELECT 2' }], rowCount: 1 }]);
+});
+
+test('CQ02 query() with no concurrent child runs immediately, bypassing the queue', async () => {
+  const r = rawQueryFixture();
+  const result = await r.runner.run(async root => root.query!('SELECT 1 AS answer', [1]));
+  assert.deepEqual(result, { rows: [{ ok: true }], rowCount: 1 });
+  assert.deepEqual(r.queries, [{ text: 'SELECT 1 AS answer', params: [1] }]);
+});
+
+test('CQ03 a child calling query() on its own parent is BUSY at once, never queued (no deadlock)', async () => {
+  for (const spawn of ['transaction', 'withContext'] as const) {
+    const r = rawQueryFixture();
+    let inner: unknown;
+    const outcome = await settleOrHang(r.runner.run(async root => {
+      const call = spawn === 'transaction' ? root.transaction(async () => {
+        inner = rejected(await observe(root.query!('SELECT 1')));
+        return 1;
+      }) : root.withContext!({}, async () => {
+        inner = rejected(await observe(root.query!('SELECT 1')));
+        return 1;
+      });
+      return call;
+    }));
+    assert.notEqual(outcome, 'HANG', `${spawn}: child->parent query() deadlocked`);
+    ownCode(inner, 'TENANT_TRANSACTION_BUSY');
+    assert.deepEqual(r.queries, []);
+  }
+});
+
+test('CQ03b a parent calling its own in-flight child\'s query() reservation is BUSY too (auto-deadlock symmetric case)', async () => {
+  const entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+  const r = rawQueryFixture(async () => { entered.resolve(); await resume.promise; return { rows: [], rowCount: 0 }; });
+  let busy: unknown;
+  const outcome = await settleOrHang(r.runner.run(async root => {
+    const child = observe(root.query!('SELECT blocked'));
+    await entered.promise;
+    busy = thrown(() => root.db); // root.child is the query() reservation: BUSY, same as a real savepoint child
+    resume.resolve();
+    return child;
+  }));
+  assert.notEqual(outcome, 'HANG');
+  ownCode(busy, 'TENANT_TRANSACTION_BUSY');
+});
+
+test('CQ04 query() and transaction()/withContext() queue FIFO behind each other, in both directions', async () => {
+  for (const firstKind of ['query', 'transaction', 'withContext'] as const) {
+    const entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+    const order: string[] = [];
+    const r = rawQueryFixture(async text => {
+      order.push(`query-start:${text}`); entered.resolve(); await resume.promise; order.push('query-end'); return { rows: [], rowCount: 0 };
+    });
+    const blockingWork = async (): Promise<string> => {
+      order.push('other-start'); entered.resolve(); await resume.promise; order.push('other-end'); return 'other';
+    };
+    const result = await r.runner.run(async root => {
+      let first: Promise<unknown>, second: Promise<unknown>;
+      if (firstKind === 'query') {
+        first = root.query!('SELECT blocked');
+        second = root.transaction(blockingWork);
+      } else {
+        first = firstKind === 'transaction' ? root.transaction(blockingWork) : root.withContext!({}, blockingWork);
+        second = root.query!('SELECT blocked');
+      }
+      await entered.promise;
+      assert.equal(order.length, 1); // only the FIRST spawn has started; the second queued behind it
+      resume.resolve();
+      return Promise.all([first, second]);
+    });
+    assert.equal(order.length, 4); // each side pushes start+end: both ran, strictly sequential
+    assert.ok(Array.isArray(result));
+  }
+});
+
+test('CQ17 a query() in flight keeps the frame open: a returning callback is still INCOMPLETE until the query settles', async () => {
+  const entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+  let queryWorkDone = false;
+  const r = rawQueryFixture(async () => { entered.resolve(); await resume.promise; queryWorkDone = true; return { rows: [], rowCount: 0 }; });
+  const outcome = observe(r.runner.run(async root => {
+    void observe(root.query!('SELECT pending')); // fire-and-forget, never awaited by this callback
+    await entered.promise;
+    return 'callback-done'; // returns immediately while query() is still in flight
+  }));
+  await entered.promise;
+  assert.equal(queryWorkDone, false);
+  resume.resolve();
+  ownCode(rejected(await outcome), 'TENANT_TRANSACTION_INCOMPLETE');
+  assert.equal(queryWorkDone, true); // drain() awaited the reservation before closing the frame
+  assert.equal(r.kinds().includes('commit'), false);
+  assert.equal(r.kinds().includes('rollback'), true);
+});
+
+test('CQ19 query() params are bound positionally to rawQuery, never concatenated into the SQL text', async () => {
+  const malicious = "'; DROP TABLE users; --";
+  const r = rawQueryFixture();
+  await r.runner.run(async root => root.query!('SELECT * FROM t WHERE name = $1', [malicious]));
+  assert.deepEqual(r.queries, [{ text: 'SELECT * FROM t WHERE name = $1', params: [malicious] }]);
+  assert.equal(r.queries[0]!.text.includes('DROP TABLE'), false);
+});
+
+test('CQ20 query() rejects every blocked transaction/session control keyword before sending anything, case/whitespace/comment-insensitive', async () => {
+  const blocked = ['BEGIN', 'START TRANSACTION', 'COMMIT', 'END', 'ROLLBACK', 'ABORT',
+    'SAVEPOINT x', 'RELEASE SAVEPOINT x', 'SET search_path = public', 'RESET ALL',
+    'DISCARD ALL', "PREPARE TRANSACTION 'x'"];
+  for (const statement of blocked) {
+    for (const text of [statement, statement.toLowerCase(), `  -- comment\n${statement}`, `/* c */ ${statement}`]) {
+      const r = rawQueryFixture();
+      await r.runner.run(async root => {
+        const outcome = await observe(root.query!(text));
+        ownCode(rejected(outcome), 'CONTEXT_QUERY_COMMAND_REJECTED');
+      });
+      assert.deepEqual(r.queries, []); // never reaches rawQuery: rejected before send
+      assert.equal(r.kinds().includes('commit'), true); // a locally-rejected call never taints the transaction
+      assert.equal(r.kinds().includes('rollback'), false);
+    }
+  }
+});
+
+test('CQ21 a legitimate SELECT containing a blocked keyword as substring/string-literal/comment is not a false positive', async () => {
+  const cases: readonly [string, readonly unknown[] | undefined][] = [
+    ['SELECT reset_at, committed_by FROM audit_log', undefined],
+    ["SELECT * FROM t WHERE label = 'please COMMIT soon'", undefined],
+    ['SELECT * FROM t -- SET this aside\nWHERE id = $1', [1]],
+    ['/* BEGIN comment */ SELECT 1', undefined],
+    ['SELECT $$literal with a ; semicolon inside$$ AS value', undefined],
+  ];
+  for (const [text, params] of cases) {
+    const r = rawQueryFixture();
+    await r.runner.run(async root => root.query!(text, params));
+    assert.equal(r.queries.length, 1, text);
+  }
+});
+
+test('CQ21b query() rejects a real second statement, including a trailing one after a terminal semicolon+comment', async () => {
+  const multi = ['SELECT 1; SELECT 2', 'SELECT 1;;', 'SELECT 1; -- trailing but more SQL\nSELECT 2'];
+  for (const text of multi) {
+    const r = rawQueryFixture();
+    const outcome = await observe(r.runner.run(async root => root.query!(text)));
+    ownCode(rejected(outcome), 'CONTEXT_QUERY_COMMAND_REJECTED');
+    assert.deepEqual(r.queries, []);
+  }
+  // A single trailing semicolon followed only by whitespace/comment is NOT multiple statements.
+  for (const text of ['SELECT 1;', 'SELECT 1; -- just a trailing comment', 'SELECT 1;   ']) {
+    const r = rawQueryFixture();
+    await r.runner.run(async root => root.query!(text));
+    assert.equal(r.queries.length, 1, text);
+  }
+});
+
+test('T06 query() never emits an implicit SAVEPOINT/RELEASE/ROLLBACK-TO, across sequential, concurrent and locally-rejected calls', async () => {
+  const r = rawQueryFixture();
+  await r.runner.run(async root => {
+    await root.query!('SELECT 1');
+    await root.query!('SELECT 2');
+    await Promise.all([root.query!('SELECT 3'), root.query!('SELECT 4'), root.query!('SELECT 5')]);
+    await observe(root.query!('BEGIN')); // locally rejected before send; must still never touch savepoint machinery
+  });
+  assert.deepEqual(r.commands.filter(command => command.kind === 'savepoint' || command.kind === 'release-savepoint' || command.kind === 'rollback-to'), []);
+  assert.equal(r.commands.filter(command => command.kind === 'commit').length, 1);
+  assert.equal(r.queries.length, 5);
+});
+
+test('CQ24 a real rawQuery() adapter failure taints the transaction (sqlReasons) and blocks commit, same as a SAVEPOINT failure', async () => {
+  const E = new Error('rawQuery-adapter-failure');
+  const r = rawQueryFixture(async () => { throw E; });
+  const outcome = await observe(r.runner.run(async root => {
+    const failed = rejected(await observe(root.query!('SELECT 1')));
+    assert.equal(failed, E);
+    return 'recovered-in-callback'; // catching it locally must NOT make the transaction healthy again
+  }));
+  assert.equal(rejected(outcome), E);
+  assert.deepEqual(r.runner.observe().sqlReasons, [E]);
+  assert.equal(r.kinds().includes('commit'), false);
+  assert.equal(r.kinds().includes('rollback'), true);
+});
+
+test('CQ22 load: N concurrent spawns mixing query()/transaction()/withContext() queue strictly FIFO, zero BUSY', async () => {
+  const N = 300;
+  const order: number[] = [];
+  const settleOrder: number[] = [];
+  const r = rawQueryFixture(async text => {
+    const i = Number(text.split(':')[1]);
+    order.push(i); await tick(); await tick(); settleOrder.push(i);
+    return { rows: [{ i }], rowCount: 1 };
+  });
+  const result = await r.runner.run(async root => {
+    const operations: Promise<unknown>[] = [];
+    for (let i = 0; i < N; i++) {
+      const mod = i % 3;
+      const work = async (): Promise<number> => { order.push(i); await tick(); await tick(); settleOrder.push(i); return i; };
+      if (mod === 0) operations.push(root.query!(`SELECT i:${i}`));
+      else if (mod === 1) operations.push(root.transaction(work));
+      else operations.push(root.withContext!({}, work));
+    }
+    return Promise.all(operations);
+  });
+  const expected = Array.from({ length: N }, (_, i) => i);
+  assert.equal(result.length, N);
+  assert.deepEqual(order, expected); // strict FIFO: spawn i starts only after i-1 fully settled, across all 3 kinds
+  assert.deepEqual(settleOrder, expected);
+});

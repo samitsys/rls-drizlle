@@ -34,6 +34,7 @@ const lanes = Object.freeze({
   'cache-sql-composition': 'cache-sql-composition.integration.js',
   'search-postgres-fts': 'search-postgres-fts.integration.js',
   'context-child-scope': 'context-child-scope.integration.js',
+  'context-query': 'context-query.integration.js',
 });
 const canceledExit = signal => signal === 'SIGINT' ? 130 : 143;
 function cancellation() {

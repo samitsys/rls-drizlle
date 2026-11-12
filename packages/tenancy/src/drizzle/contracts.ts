@@ -62,6 +62,18 @@ export interface ContextTransaction<R extends AnyRelations, D extends ContextDim
     request: ContextAccessRequest<K2>,
     work: (tx: ContextTransaction<R, D, P, ContextMetadata<D, P, K2>>, metadata: ContextMetadata<D, P, K2>) => Promise<TResult>,
   ): Promise<TResult>;
+  /**
+   * Runs `text` on this transaction's OWN connection, in its OWN frame — no
+   * savepoint, no fallback to the pool. `text` is trusted, application-owned
+   * SQL: bind untrusted values only through `params` ($1/$2), never
+   * interpolated. Rejects transaction/session control commands (BEGIN/COMMIT/
+   * ROLLBACK/SAVEPOINT/RELEASE/SET/RESET/DISCARD/START/PREPARE and synonyms)
+   * and multiple statements before sending anything — see
+   * docs/security.md "query() trust boundary" for what this check does and
+   * does not cover (it is not a SQL sandbox; RLS and the non-superuser role
+   * are the actual data boundary).
+   */
+  query<TRow>(text: string, params?: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>;
   rollback(): never;
 }
 
@@ -78,4 +90,12 @@ export interface ContextDatabase<R extends AnyRelations, D extends ContextDimens
     work: (tx: ContextTransaction<R, D, P, ContextMetadata<D, P, K>>, context: ContextMetadata<D, P, K>) => Promise<TResult>,
     options?: TenantTransactionOptions,
   ): Promise<TResult>;
+  /**
+   * Runs `text` on the connection/transaction of the frame active in THIS
+   * async context, for THIS `ContextDatabase` instance — never a sibling
+   * branch, never another instance, never the pool. Throws `CONTEXT_NOT_ACTIVE`
+   * when no such frame exists. See `ContextTransaction.query`
+   * for the SQL trust boundary and command restrictions.
+   */
+  query<TRow>(text: string, params?: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>;
 }

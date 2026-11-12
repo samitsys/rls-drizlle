@@ -1,0 +1,99 @@
+schema: 1
+story: '050'
+gate: PASS
+status_reason: >
+  Re-revisão independente (12/11/2026): os dois achados CONCERNS
+  anteriores (TEST-001, DOC-001) foram corrigidos pelo autor e
+  reverificados do zero por esta revisora, sem aceitar a alegação por
+  transcrição. TEST-001: a lane Docker `context-query` ganhou o caso
+  `rowCountProof` (INSERT/UPDATE sem RETURNING/DELETE reais), que prova
+  `rowCount` vindo do driver `pg` real distinto de `rows.length`
+  (`rowCountFromRealDriverNotRowsLength: true` no JSON de saída, 16/16
+  chaves true, nenhuma regressão nas 15 anteriores). DOC-001: a seção
+  "10. Prova adversarial" da story foi corrigida para afirmar
+  corretamente 3 testes derrubados pela Reversão A (CQ20, CQ21b, T06),
+  com nota explícita de que a contagem de 2 era histórica da primeira
+  rodada (antes de T06 existir) — sem nova imprecisão introduzida.
+  `npm run lint` e `npm run typecheck` (Node v26.13.0) seguem limpos;
+  suíte pura completa 2332/2332; lane `context-query` 16/16. PASS.
+reviewer: 'Quinn'
+reviewed_revision: 'pre-commit: 50fb083e60aaf345dda950658496a29978b5d21d+working-tree (pós-fix TEST-001/DOC-001)'
+updated: '2026-11-12T18:40:00Z'
+top_issues: []
+issues_resolved:
+  - id: 'TEST-001'
+    severity: medium
+    original_finding: >
+      `rowCount` só era exercitado por testes puros com um `rawQuery`
+      fake que já devolvia o valor fabricado pelo próprio teste; a lane
+      Docker real nunca lia/afirmava `.rowCount`.
+    resolution: >
+      Adicionado `rowCountProof` em
+      `packages/tenancy/tests/context-query.integration.ts`: um `UPDATE`
+      sem `RETURNING` real contra Postgres prova `rows.length === 0` e
+      `rowCount === 1` simultaneamente, distinguindo as duas métricas com
+      o driver `pg` real. Reverificado nesta rodada: chave
+      `rowCountFromRealDriverNotRowsLength: true` no JSON de saída do
+      lane `context-query`, exit 0, 16/16 chaves true.
+  - id: 'DOC-001'
+    severity: low
+    original_finding: >
+      Seção "10. Prova adversarial" da story afirmava que a Reversão A
+      derrubava exatamente 2 testes (CQ20/CQ21b), quando reprodução
+      independente desta revisora derrubou 3 (incluindo T06).
+    resolution: >
+      Texto da seção 10 corrigido para afirmar 3 testes (CQ20, CQ21b,
+      T06), com nota explícita de que a contagem de 2 era da primeira
+      rodada (antes de T06 existir). Releitura confirma o texto correto,
+      sem nova imprecisão.
+waiver: { active: false }
+independent_reexecution:
+  performed_by: 'Quinn (Test Architect), subagente de QA independente, re-review 12/11/2026'
+  commands:
+    - 'leitura do fix: packages/tenancy/tests/context-query.integration.ts (rowCountProof) e docs/stories/050-context-query-active-connection.md (seção 10 corrigida) — confirmados aplicados como descrito'
+    - 'npm run lint (packages/tenancy) — exit 0, limpo'
+    - 'npm run typecheck (packages/tenancy, Node v26.13.0 via nvm) — exit 0, TYPECHECK: CLEAN; nativeExit=0; accepted=0; unexpected=0; admission=CLEAN'
+    - 'npm run pretest (packages/tenancy) — exit 0'
+    - 'node scripts/run-tests.mjs (packages/tenancy, suíte pura completa) — 2332/2332 passando, exit 0'
+    - 'node scripts/run-tests.mjs context-query (Docker real) — 16/16 chaves true em results, incluindo rowCountFromRealDriverNotRowsLength:true, exit 0'
+  scope_chosen: >
+    Re-revisão focada exclusivamente nos dois achados CONCERNS da rodada
+    anterior (TEST-001, DOC-001) e em confirmar ausência de regressão —
+    não refiz as reversões adversariais A/B nem a auditoria linha a linha
+    já concluídas e aceitas na rodada anterior, por não haver mudança de
+    código nos arquivos que elas cobrem (`guardQueryText`/`runRawQuery`
+    em si não mudaram, só ganharam o novo caso de teste).
+  result: >
+    Os dois achados foram corrigidos de verdade (não apenas descritos) e
+    nenhuma regressão foi introduzida. Gate sobe de CONCERNS para PASS.
+  reused_vs_new: >
+    Reexecutei lint/typecheck/suíte completa/lane Docker do zero (não
+    aceitei por transcrição). Não repeti as reversões adversariais A/B
+    nem a leitura linha a linha de transaction.ts/executor.ts, já
+    cobertas e aceitas na rodada anterior sem mudança de código nessas
+    partes.
+real_infra:
+  postgres:
+    mode: 'Docker real via localDocker()/PostgresFixture, lane context-query (1x, 16/16), zero resíduo'
+  node: 'v26.13.0'
+cases:
+  variants_exercised:
+    - 'Suíte pura completa (transaction.test.ts e demais) — reexecutada, 2332/2332'
+    - 'CQ05-11/13-16/18 + T04/T27 + rowCountProof (real Postgres, context-query.integration.ts) — reexecutado, 16/16'
+  acs:
+    'barreira-pre-envio-blacklist': demonstrated
+    'reserva-conexao-sem-savepoint': demonstrated
+    'isolamento-ALS-por-instancia': demonstrated
+    'rowCount-vem-do-driver-real': 'demonstrated against real Postgres (rowCountProof, TEST-001 resolvido)'
+limits:
+  - 'Itens já disclosed pela própria story como fora de escopo ou lacuna conhecida (CQ04, CQ12 isolado, CQ18 queda de socket, migração Askawai, T41-52/perfis de estresse/SEC-07/09) não foram reauditados nesta rodada — aceito o disclosure da story como está, concordando com a severidade baixa atribuída.'
+evidence:
+  - docs/stories/050-context-query-active-connection.md (seções "Evidências de implementação e QA" e "Segunda rodada de validação")
+  - packages/tenancy/src/drizzle/transaction.ts
+  - packages/tenancy/src/drizzle/executor.ts
+  - packages/tenancy/src/drizzle/contracts.ts
+  - packages/tenancy/src/errors.ts
+  - packages/tenancy/src/nest/module.ts
+  - packages/tenancy/tests/transaction.test.ts (CQ01-04/17/19-22, T06, CQ24)
+  - packages/tenancy/tests/context-query.integration.ts
+  - docs/security.md (seção "`query()` trust boundary (Story050)")

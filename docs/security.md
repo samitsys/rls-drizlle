@@ -214,6 +214,56 @@ referencial, recursos externos ao banco ou privilégios administrativos.
   observaram COMMIT real e drain/cleanup, não cancelamento da query.
 - A aplicação é dona do Pool e de seu shutdown. A biblioteca não chama `pool.end()`.
 
+## `query()` trust boundary (Story050)
+
+`ContextDatabase.query()`/`ContextTransaction.query()` (Story050) executam
+texto SQL na conexão/transação do frame ativo do CHAMADOR, sem savepoint e
+sem fallback para o pool em nenhuma circunstância — rejeição é final.
+
+- **`text` é SQL de aplicação, confiável por contrato** — exatamente a mesma
+  disciplina que `tx.db.execute(sql\`...\`)` já exige hoje (ver seção acima,
+  "o query view não é sandbox SQL"). `query()` não introduz uma superfície
+  nova de confiança: ele reaproveita a mesma. Nenhum valor vindo de entrada
+  não confiável deve compor `text`; valores de entrada vão sempre em `params`
+  (`$1`/`$2`), nunca concatenados. `query()` não torna SQL arbitrário seguro
+  só por passar por ele — quem decide o `text` continua sendo a aplicação.
+- **Barreira pré-envio, não sandbox:** antes de qualquer SQL ser enviado,
+  `query()` recusa (i) mais de uma instrução (`;` fora de string/comentário)
+  e (ii) um conjunto fixo de comandos de controle de transação/sessão
+  (`BEGIN`/`START`/`COMMIT`/`END`/`ROLLBACK`/`ABORT`/`SAVEPOINT`/`RELEASE`/
+  `SET`/`RESET`/`DISCARD`/`PREPARE`, pelo primeiro token do texto, case e
+  comentário líder insensíveis). A checagem (`scanStatementBoundary`,
+  `src/drizzle/transaction.ts`) é um scanner de limite de instrução — entende
+  string `'...'`/`''`, identificador `"..."`/`""`, dollar-quote `$tag$...$tag$`
+  e comentários `--`/`/* */` do Postgres — **não um parser SQL completo**.
+  Falha local (texto bloqueado) nunca reserva a conexão nem a envia ao
+  Postgres; nunca tainta a transação externa.
+- **Limitações explícitas, não resolvidas pela API:**
+  - Não detecta um `SELECT` que chama uma função (inclusive `SECURITY
+    DEFINER`) cujo efeito colateral interno equivale a `set_config`,
+    `COMMIT`, ou qualquer outra mutação de sessão/transação — a defesa real
+    contra isso é a aplicação nunca conceder `EXECUTE` arbitrário à role de
+    runtime, não este scanner.
+  - Não é prova de ausência de SQL injection na aplicação chamadora: um
+    `text` montado por concatenação de entrada não confiável continua
+    inseguro mesmo passando pela checagem (ela só barra um subconjunto fixo
+    de comandos, não valida a intenção da query).
+  - A garantia de isolamento de dados por tenant continua vindo do RLS real
+    e da role não-superuser/sem `BYPASSRLS` (ver "Transação e PostgreSQL"
+    acima) — `query()` herda essa garantia por rodar na MESMA conexão/
+    transação já configurada, não por validação própria de conteúdo.
+- **Contexto:** `CONTEXT_NOT_ACTIVE` quando a instância de `ContextDatabase`
+  nunca teve um frame aberto neste `AsyncLocalStorage`; `TENANT_SCOPE_CLOSED`
+  quando o frame existiu e já foi encerrado/invalidado. Vínculo a outra
+  instância ou outro ramo concorrente é estruturalmente impossível (cada
+  instância tem sua própria ALS; `executing.getStore()` só enxerga a cadeia
+  causal do próprio chamador) — não é uma checagem condicional, é geometria.
+- **Concorrência:** reaproveita o mesmo mecanismo FIFO/BUSY de
+  `transaction()`/`withContext()` (Story048): nunca roda sobreposto na mesma
+  conexão, um frame com `query()` em voo mantém a transação aberta até ela
+  resolver (nunca fecha com a query pendente), e um auto-deadlock (filho
+  chamando `query()` no próprio pai) é `TENANT_TRANSACTION_BUSY` imediato.
+
 ## Privacidade e isolamento fora do banco
 
 Erros pg/usuário podem carregar SQL, parâmetros, rows e credenciais. Não serialize

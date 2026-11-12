@@ -16,6 +16,8 @@ export interface ManagedTransaction<TDb, TMetadata extends object = Readonly<Ten
   withContext?<TResult>(
     request: unknown, work: (tx: ManagedTransaction<TDb, TMetadata>, metadata: TMetadata) => Promise<TResult>,
   ): Promise<TResult>;
+  /** Present only when the control wires `rawQuery` (ContextDatabase only). See `runRawQuery`. */
+  query?<TRow>(text: string, params?: readonly unknown[]): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>;
   rollback(): never;
 }
 
@@ -38,6 +40,98 @@ export interface ManagedTransactionControl<TDb, TMetadata extends object = Reado
     readonly apply: () => Promise<void>;
     readonly restore: () => Promise<void>;
   }>;
+  /** Runs `text`/`params` on the SAME physical connection/transaction as `db`, no savepoint. See `runRawQuery`. */
+  readonly rawQuery?: <TRow>(text: string, params: readonly unknown[]) => Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }>;
+}
+
+/**
+ * Transaction/session control commands `query()` must never reach: each one
+ * mutates state the manager (`issue`/`phase`/savepoint sequence) already owns
+ * by itself, invisibly to this engine. Matched against the FIRST keyword only
+ * (see `scanStatementBoundary`) — `START`/`PREPARE` cover `START TRANSACTION`/
+ * `PREPARE TRANSACTION`; `END`/`ABORT` are the Postgres synonyms for
+ * `COMMIT`/`ROLLBACK`.
+ */
+const BLOCKED_QUERY_COMMANDS = new Set([
+  'BEGIN', 'START', 'COMMIT', 'END', 'ROLLBACK', 'ABORT',
+  'SAVEPOINT', 'RELEASE', 'SET', 'RESET', 'DISCARD', 'PREPARE',
+]);
+
+/**
+ * Statement-boundary scanner, NOT a SQL parser: walks `text` skipping
+ * single-quoted strings (`''` escape), double-quoted identifiers (`""`
+ * escape), dollar-quoted strings (`$tag$...$tag$`), and `--`/`/* *\/`
+ * comments, to find (a) the first bare keyword and (b) whether more than one
+ * statement is present. This is necessary, not sufficient, defense: it
+ * catches the direct surface of `query()`, not SQL run indirectly by a
+ * function it calls (see `runRawQuery` and docs/security.md "query() trust
+ * boundary" for what it does NOT cover).
+ */
+function scanStatementBoundary(text: string): { readonly command: string; readonly multipleStatements: boolean } {
+  let i = 0;
+  const n = text.length;
+  let command = '';
+  let semicolons = 0;
+  let contentAfterSemicolon = false;
+  while (i < n) {
+    const ch = text[i]!;
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') { i++; continue; }
+    if (ch === '-' && text[i + 1] === '-') {
+      i += 2;
+      while (i < n && text[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      i += 2;
+      while (i < n && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    if (ch === ';') { semicolons++; contentAfterSemicolon = false; i++; continue; }
+    if (semicolons > 0) contentAfterSemicolon = true;
+    if (ch === "'") {
+      i++;
+      while (i < n) {
+        if (text[i] === "'" && text[i + 1] === "'") { i += 2; continue; }
+        if (text[i] === "'") { i++; break; }
+        i++;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      i++;
+      while (i < n) {
+        if (text[i] === '"' && text[i + 1] === '"') { i += 2; continue; }
+        if (text[i] === '"') { i++; break; }
+        i++;
+      }
+      continue;
+    }
+    if (ch === '$') {
+      const match = /^\$[A-Za-z0-9_]*\$/.exec(text.slice(i));
+      if (match) {
+        const tag = match[0];
+        const end = text.indexOf(tag, i + tag.length);
+        i = end === -1 ? n : end + tag.length;
+        continue;
+      }
+    }
+    if (command === '' && /[A-Za-z]/.test(ch)) {
+      let j = i;
+      while (j < n && /[A-Za-z]/.test(text[j]!)) j++;
+      command = text.slice(i, j).toUpperCase();
+      i = j;
+      continue;
+    }
+    i++;
+  }
+  return { command, multipleStatements: semicolons > 1 || (semicolons === 1 && contentAfterSemicolon) };
+}
+
+/** Local, pre-send check only — `text` is already known to be a string. See `scanStatementBoundary` for coverage/limits. */
+function guardQueryText(text: string): void {
+  const { command, multipleStatements } = scanStatementBoundary(text);
+  if (multipleStatements || BLOCKED_QUERY_COMMANDS.has(command)) throw new TenancyError('CONTEXT_QUERY_COMMAND_REJECTED');
 }
 
 export interface ManagedTransactionRunner<TDb, TMetadata extends object = Readonly<TenantMetadata>> {
@@ -247,6 +341,47 @@ export function createManagedTransaction<TDb, TMetadata extends object = Readonl
     return promise;
   }
 
+  /**
+   * `query()`'s connection reservation: reuses the exact `frame.child`/`stack`
+   * ownership that `spawnChild` uses for savepoint children (so `guard`/
+   * `guardSpawn`/`mustRejectQueued`/FIFO queueing all apply unchanged), but
+   * issues no SAVEPOINT/RELEASE and runs no user `work()` — the reserved
+   * frame is a placeholder, never passed to `executing.run`. Split into a
+   * synchronous reservation plus an async body (same shape as `spawnChild`/
+   * `executeChild`) so `reservation.settled` is assigned BEFORE the first
+   * await: a `drain()` racing against this reservation always awaits it,
+   * never treats it as already closed (CQ17).
+   */
+  function runRawQuery<TRow>(
+    frame: Frame<TMetadata>, text: string, params: readonly unknown[],
+  ): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> {
+    const reservation = frameFor(frame);
+    frame.child = reservation;
+    stack.push(reservation);
+    const running = executeRawQuery<TRow>(frame, reservation, text, params);
+    reservation.settled = running.then(() => undefined, () => undefined);
+    return running;
+  }
+
+  async function executeRawQuery<TRow>(
+    frame: Frame<TMetadata>, reservation: Frame<TMetadata>, text: string, params: readonly unknown[],
+  ): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> {
+    try {
+      healthy();
+      return await control.rawQuery!<TRow>(text, params);
+    } catch (reason) {
+      sqlReasons.push(reason);
+      throw reason;
+    } finally {
+      reservation.state = 'closed';
+      stack.pop();
+      if (frame.child === reservation) {
+        frame.child = undefined;
+        drainQueue(frame);
+      }
+    }
+  }
+
   function context(frame: Frame<TMetadata>): ManagedTransaction<TDb, TMetadata> {
     const existing = handles.get(frame);
     if (existing !== undefined) return existing;
@@ -286,6 +421,27 @@ export function createManagedTransaction<TDb, TMetadata extends object = Readonl
             return spawnChild(frame, work, switchRequest);
           } catch (reason) {
             return observed(Promise.reject<TResult>(reason));
+          }
+        },
+      }),
+      ...(control.rawQuery === undefined ? {} : {
+        query<TRow>(
+          text: string, params?: readonly unknown[], ...extra: readonly unknown[]
+        ): Promise<{ readonly rows: readonly TRow[]; readonly rowCount: number | null }> {
+          try {
+            guardSpawn(frame);
+            if (typeof text !== 'string' || (params !== undefined && !Array.isArray(params)) || extra.length !== 0) {
+              throw new TenancyError('CONTEXT_CONFIG_INVALID');
+            }
+            guardQueryText(text);
+            const bound = params === undefined ? [] : params;
+            if (frame.child !== undefined) {
+              if (mustRejectQueued(frame)) busy();
+              return observed(enqueueSpawn(frame, () => runRawQuery<TRow>(frame, text, bound)));
+            }
+            return runRawQuery<TRow>(frame, text, bound);
+          } catch (reason) {
+            return observed(Promise.reject(reason));
           }
         },
       }),

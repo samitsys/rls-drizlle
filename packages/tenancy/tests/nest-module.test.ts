@@ -93,7 +93,8 @@ function instrumentation(model: 'methods' | 'forward' = 'methods') {
         if (reservation) { assert.equal(typeof value, 'string'); assert.ok(typeof value === 'string'); reservations.push(value); return value; }
         assert.ok(typeof value === 'object' && value !== null);
         assert.deepEqual(Reflect.ownKeys(value).sort(), registry
-          ? ['onApplicationBootstrap', 'onModuleDestroy', 'register', 'reserve'] : ['transaction']);
+          ? ['onApplicationBootstrap', 'onModuleDestroy', 'register', 'reserve']
+          : provider.provide === CONTEXT_DATABASE ? ['query', 'transaction'] : ['transaction']);
         assert.equal(Object.isFrozen(value), true);
         for (const key of Reflect.ownKeys(value)) {
           const descriptor = Object.getOwnPropertyDescriptor(value, key); assert.ok(descriptor);
@@ -202,7 +203,7 @@ for (const mode of ['sync', 'async'] as const) test(`CTX Nest ${mode} token-only
     assert.equal(eagerCalls, 2);
     const db = app.get<ContextDb>(CONTEXT_DATABASE); assert.equal(app.get<ContextConsumer>(ContextConsumer).db, db);
     assert.throws(() => app!.get(TENANT_DATABASE));
-    assert.deepEqual(Object.keys(db), ['transaction']);
+    assert.deepEqual(Object.keys(db), ['transaction', 'query']);
     assert.equal(Object.isFrozen(f.pool), false); assert.equal(Object.isFrozen(authorizer), false);
     await app.close(); app = undefined; contextGate(db, 'TENANT_NEST_CLOSED');
     assert.equal(authorizer.calls, 0); f.assertInert();
