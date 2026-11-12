@@ -193,6 +193,18 @@ referencial, recursos externos ao banco ou privilégios administrativos.
 - `tx.transaction` cria savepoints próprios seriais. O getter `tx.db` e os métodos
   próprios recusam contexto fechado/suspenso, mas DB/builders/prepared handles já
   obtidos **não são revogados**.
+- `tx.withContext(request, work)` (só `ContextDatabase`, Story048) abre um filho em
+  outro **perfil** via savepoint real na mesma conexão/transação: reautoriza contra
+  o authorizer configurado, nega escalonamento (`CONTEXT_ESCALATION_DENIED`) quando
+  o filho pediria dimensões além das já resolvidas/obrigatórias do pai, e restaura o
+  `set_config` do perfil pai explicitamente **só no caminho de sucesso** — `RELEASE
+  SAVEPOINT` não desfaz `set_config` local sozinho, `ROLLBACK TO SAVEPOINT` desfaz. Um
+  filho concorrente da mesma transação enfileira FIFO (sem rodar sobreposto na mesma
+  conexão); um ramo tentando reentrar em si mesmo (filho chamando o pai) é
+  `TENANT_TRANSACTION_BUSY` imediato, nunca enfileira — evita deadlock. `tx.transaction()`
+  aninhado dentro de uma transação já ativa da mesma instância `ContextDatabase`
+  também passa a entrar automaticamente na transação corrente via `AsyncLocalStorage`
+  (join, mesmo perfil), em vez do erro de reentrada do `TenantDatabase` legado.
 - O executor drena callbacks/descendants gerenciados antes de finalizar o client.
   Erros primários e secundários de lifecycle/release/cleanup são preservados;
   AggregateError externo é opaco, sem promessa de payload seguro para serialização.

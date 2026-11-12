@@ -449,13 +449,18 @@ mesmo compõe, nunca um wildcard/reset geral; o caminho padrão de migração
 é incrementar `version` (formatos antigo/novo coexistem até expirarem):
 
 ```ts
-import { invalidateResourceKey } from '../src/cache/key-migration.js';
+import { invalidateResourceKey } from '@rls-drizzle/tenancy-internal/cache';
 await invalidateResourceKey(cache, { tenantId, principal }, { app: 'billing', environment: 'prod', resource: 'invoices', version: 'v1' });
 ```
 
 **Interceptor HTTP para Nest** (`nest/cache-interceptor.ts`) — só GET
 (elegibilidade checada antes de qualquer trabalho de chave), autoriza em
 toda requisição, nunca substitui um guard existente:
+
+> **Interno, não exportado:** `nest/cache-interceptor.ts` não é
+> reexportado por `./cache` nem por `./nest` hoje. Dentro deste monorepo,
+> use o caminho relativo real; fora dele, só é alcançável copiando o
+> arquivo ou vendorizando a fonte.
 
 ```ts
 import { createTenantHttpCacheInterceptor } from '../src/nest/cache-interceptor.js';

@@ -300,7 +300,7 @@ não promessa de paridade integral nem autorização para portar todas as integr
 | D06 | Proposta técnica para implementação futura | ESM único, TypeScript NodeNext e build com compilador; sem bundler inicialmente. | Dual build CJS/ESM aumenta testes e risco de múltiplas instâncias de contexto; Nest12 já é ESM. |
 | D07 | Proposta técnica para implementação futura | `tenant_id` explícito nas escritas; RLS verifica, não há injeção de campos. | Default SQL é opção de schema do consumidor; reescrever inserts/bulk/upserts duplica o ORM. |
 | D08 | Proposta técnica para implementação futura | `app.tenant_id` como default; override único e imutável no bootstrap, refletido no inventário/DDL/diagnósticos. | Copiar `app.current_tenant` da referência sem alinhar os artefatos cria inconsistência. |
-| D09 | Proposta técnica para implementação futura | Reentrada da API principal recusada; nesting somente pelo `tx.transaction` público, mantendo tenant. | Reabrir transação em outro client pode consumir pool, perder atomicidade ou bloquear com pool max1. |
+| D09 | Implementado (Story048) — supersede a proposta original para `ContextDatabase` | `TenantDatabase` legado mantém a proposta original: reentrada sempre recusada (`TENANT_TRANSACTION_REENTRY`), nesting só pelo `tx.transaction` público, mesmo tenant. `ContextDatabase` evoluiu: `db.transaction()` aninhado dentro de uma transação já ativa da MESMA instância entra automaticamente na transação corrente via `AsyncLocalStorage` (join, não reentrada/erro) — `executor.ts:478-501`; e `tx.withContext(request, work)` (`contracts.ts:61`) abre um filho em outro **perfil**, reautorizado e checado contra não-escalonamento das dimensões já resolvidas pelo pai, via savepoint real na mesma conexão. Concorrência: filhos de uma mesma transação enfileiram FIFO (`TENANT_TRANSACTION_BUSY` só para quem tenta reentrar no próprio ramo, não para irmãos). | Reabrir transação em outro client pode consumir pool, perder atomicidade ou bloquear com pool max1; permitir isso exigiu prova real (Docker+Postgres) de que savepoint+reautorização+não-escalonamento preservam RLS antes de generalizar. |
 | D10 | Proposta técnica para implementação futura | Um pacote com limites lógicos e subpaths explícitos; website independente, npm e testes nativos Node. | Monorepo framework, pacotes por componente e test runner adicional não têm necessidade comprovada. |
 | D11 | Refinamento após revisão AR-01/02 | Executor recebe Pool dedicado + schema, adquire um PoolClient por unidade e cria Drizzle nele por factory pública controlada, sem cache de resultados. Finally externo libera ou descarta o client, inclusive se BEGIN falhar. | Delegar pool/lifecycle a DB arbitrário não demonstra cleanup nem configuração de cache segura. |
 
@@ -502,9 +502,11 @@ por chamada, retry automático ou fallback fora da transação.
 
 | Evento | Contrato pretendido |
 | --- | --- |
-| Reentrada de `tenantDb.transaction`, mesmo tenant ou A→B | Recusar antes de nova autorização/conexão, inclusive quando o authorizer chama a própria API. Services colaboram recebendo o mesmo `tx`; membership não consulta circularmente essa API. |
+| Reentrada de `tenantDb.transaction` (`TenantDatabase` legado), mesmo tenant ou A→B | Recusar antes de nova autorização/conexão, inclusive quando o authorizer chama a própria API. Services colaboram recebendo o mesmo `tx`; membership não consulta circularmente essa API. |
+| Reentrada de `contextDb.transaction` (`ContextDatabase`) dentro de uma transação já ativa da MESMA instância | **Story048:** não recusa — entra automaticamente na transação corrente via `AsyncLocalStorage` (join), mantendo perfil/metadata do pai. Reentrada só é recusada (`TENANT_TRANSACTION_REENTRY`) se o controle não expõe `withContext` (engine legado sem `enterContext`). |
+| `tx.withContext(request, work)` (só `ContextDatabase`) | Abre um filho em outro perfil via savepoint real na mesma conexão: reautoriza, nega escalonamento além das dimensões já resolvidas pelo pai (`CONTEXT_ESCALATION_DENIED`), restaura o `set_config` do perfil pai só no caminho de sucesso (RELEASE não desfaz `set_config`; ROLLBACK TO desfaz sozinho). Um filho concorrente da mesma transação enfileira FIFO; reentrar no próprio ramo (filho chamando o pai) é `TENANT_TRANSACTION_BUSY` imediato, nunca enfileira (evita deadlock). |
 | Preflight de sessão | Antes do setter, ler `NULLIF(pg_catalog.current_setting(settingKey, true), '')` na mesma tx. Qualquer valor não vazio recusa callback, mesmo se igual ao tenant atual. Não fazer RESET ou prometer saneamento do pool. |
-| Savepoint por `tx.transaction` | Permitir composição nativa no mesmo tenant. Setter externo ocorre antes dos savepoints; não redefinir tenant no nested. |
+| Savepoint por `tx.transaction` | Permitir composição nativa no mesmo tenant/perfil. Setter externo ocorre antes dos savepoints; não redefinir tenant no nested (troca de perfil é só via `withContext`). |
 | Callback lança/rejeita | Capturar erro primário dentro do callback e pedir rollback pela Promise nativa. Se rollback também falhar, reportar ambos em `AggregateError` próprio, sem ocultar o primário. Não converter erro em sucesso. |
 | Setter falha | Callback nunca executa; rollback/erro propagam. |
 | BEGIN/commit/rollback/conexão falham | Finally externo descarta o client por `release(true)` em qualquer falha da unidade, mesmo erro de aplicação conservadoramente. Propagar falha, sem sucesso falso/retry; não inferir estado interno não exposto. |
@@ -513,10 +515,19 @@ por chamada, retry automático ou fallback fora da transação.
 | Timeout | Não impor valor arbitrário por padrão. `statement_timeout` é mecanismo DB separado de timeout de aquisição. |
 | Request/worker é cancelado | Sem garantia de cancelamento SQL. Handler deve aguardar a unidade; `AbortSignal` e cancelamento driver/HTTP são extensões condicionadas a teste próprio. |
 
-Erros gerados pela biblioteca têm códigos estáveis propostos:
-`TENANT_CONFIG_INVALID`, `TENANT_ACCESS_REQUIRED`, `TENANT_ACCESS_DENIED`,
-`TENANT_RESOLUTION_INVALID`, `TENANT_SCOPE_CLOSED` e
-`TENANT_TRANSACTION_REENTRY` e `TENANT_SESSION_CONTEXT_PRESENT`. Não incluem tokens, principal, tenant privado,
+Erros gerados pela biblioteca têm códigos estáveis implementados em
+`src/errors.ts`: `TENANT_CONFIG_INVALID`, `TENANT_ACCESS_REQUIRED`,
+`TENANT_ACCESS_DENIED`, `TENANT_RESOLUTION_INVALID`, `TENANT_SCOPE_CLOSED`,
+`TENANT_TRANSACTION_REENTRY`, `TENANT_SESSION_CONTEXT_PRESENT`,
+`TENANT_TRANSACTION_ROLLBACK`, `TENANT_TRANSACTION_BUSY`,
+`TENANT_TRANSACTION_INCOMPLETE`, `TENANT_TRANSACTION_LIMIT` e
+`TENANT_TRANSACTION_COMMAND_UNCONFIRMED` (motor de transação/concorrência);
+mais os `CONTEXT_*` do `ContextDatabase` (Story048 em diante):
+`CONTEXT_CONFIG_INVALID`, `CONTEXT_ACCESS_REQUIRED`, `CONTEXT_ACCESS_DENIED`,
+`CONTEXT_AUTHORIZATION_FAILED`, `CONTEXT_RESOLUTION_INVALID`,
+`CONTEXT_REQUIRED_MISSING`, `CONTEXT_EMPTY_DENIED`, `CONTEXT_SCOPE_MISMATCH`
+e `CONTEXT_ESCALATION_DENIED` (negado quando um `withContext` tenta
+escalonar além das dimensões já resolvidas pelo pai). Não incluem tokens, principal, tenant privado,
 SQL/params ou URL. Falhas externas de authorizer, aplicação e Drizzle não são
 automaticamente mensagens seguras para clientes: a biblioteca não as registra
 nem serializa por padrão; o consumer precisa de error boundary que mantenha
