@@ -114,7 +114,7 @@ semântico. Nenhum retrabalho de prompt. `RTK.md` herdado estava ausente.
 
 Somente stdlib Python/leitura de texto/hash e `functions.patch` para os dois records.
 Limite de 4MiB por manifest/texto e 30.000 entradas por pacote; sem seguir symlinks.
-Nenhuma leitura de `.checked`, `.test-dist`, outputs/gates QA012, secrets ou Askawai.
+Nenhuma leitura de `.checked`, `.test-dist`, outputs/gates QA012, secrets ou consumidor externo.
 Nenhum TMP, serviço, child duradouro, pool, socket, DB, container ou rede próprios
 criados: **cleanup sem recursos próprios**, nada para remover. Logs stdout geridos
 pelo harness não são TMP criado pelo agente. Parada nestes dois records.

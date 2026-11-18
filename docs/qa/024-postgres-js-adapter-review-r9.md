@@ -18,7 +18,7 @@ arquivo com a mesma referência ao nome antigo de variant —
 (`F024-R9-01`, novo). Story continua **Review**; nenhum status/ledger alterado
 por esta QA.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r9/`](evidence/024-postgres-js-adapter/r9/).
 Motivo da rodada: remediação F024-R8-01 (coordenador, 1 arquivo autorizado:
 `postgres-js-adapter-installed.ts`, linhas 168-169), não rerun do mesmo código.
@@ -239,7 +239,7 @@ não uma reabertura de F024-R8-01.
 ## Freeze, versões e emissão
 
 Node26.13.0/npm11.20.0 absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado:
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado:
 `HOME`/`TMPDIR` redirecionados para diretório efêmero próprio da sessão fora
 do repositório, `PATH` restrito a node pinado + binários de sistema + docker;
 nenhuma variável com DSN/segredo herdada (confirmado por varredura `env | grep
@@ -317,7 +317,7 @@ Verificação **independente** desta QA: `docker ps -a --filter
 "id=54c873b413aaef87bff519981662b41ded3cb3e5d74e6c09440fd5f2522c27f8"`
 retornaram vazios; varredura ampla por nome (`adapter024`, `postgres-js`) em
 `docker ps -a` e `docker network ls` também vazia (único container
-pré-existente observado no host, `askawai-dev-postgres-1`, não pertence a
+pré-existente observado no host, `external-consumer-dev-postgres-1`, não pertence a
 esta QA e não foi tocado). Sem resíduos físicos observados desta execução.
 
 Nenhum recurso novo foi criado por esta QA além de: diretório de evidência

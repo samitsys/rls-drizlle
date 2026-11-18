@@ -41,7 +41,7 @@ Como mantenedor, quero expor os métodos instrumentáveis por getters readonly q
 retornam funções estáveis em closure, mantendo `Object.freeze`, para permitir o
 wrapping de métodos do Observe sem violar invariantes de `Proxy.get`.
 
-Finding real **F1** em [QA018 Askawai](../qa/018-askawai-consumer-validation.md):
+Finding real **F1** em [QA018 consumidor NestJS externo](../qa/018-external-consumer-validation.md):
 Observe0.3.22 substitui a função de uma data property congelada do registry e causa
 `TypeError` em `reserve`. Bootstrap falhou com e sem workaround; os proxies vazios
 da018 não cobriam esse comportamento. [018](018-private-nest-registration.md)
@@ -88,7 +88,7 @@ Sem novo token público, API, pin, dependência ou mudança de SQL. Preservar o
   DI-only não prova compatibilidade Observe nem isolamento SQL. Cleanup e ausência
   de resíduos próprios são verificados na mesma execução.
 - [x] **AC6 — Sincronização condicionada e WIP preservado.** Somente após AC4/5
-  aprovados, sincronizar localmente o pacote gerenciado no Askawai a partir do
+  aprovados, sincronizar localmente o pacote gerenciado no consumidor NestJS externo a partir do
   artefato validado, verificando os bytes no destino autorizado. Vendor, manifests
   e lock permanecem inalterados, assim como auth e todo WIP concorrente do consumidor.
   Não editar checkout de aplicação, reiniciar app, fazer deploy, publicar ou push.
@@ -118,14 +118,14 @@ de QA seguem o fluxo existente; sem novos artefatos administrativos/probes aqui.
 
 **Evidência019 prevista:** `docs/qa/019-observe-method-accessors.md` e raws locais
 ignorados em `docs/qa/evidence/019-observe-method-accessors/`. Registro do coordenador:
-`docs/implementation/018-askawai-consumer-validation.md`.
+`docs/implementation/018-external-consumer-validation.md`.
 
 **File List final:** os dois fontes/tests autorizados; esta story; adendo
 `docs/decisions/0011-private-nest-registration.md`; `README.md`, `docs/architecture.md`,
 `docs/security.md`, adendo histórico `docs/stories/018-private-nest-registration.md`;
 registro e relatório acima. Raws ignorados incluem `promote.mjs`,
 `promotion/00-preflight-stop.json` e `promotion-2/00-preflight-comparison.json`,
-`01-sync.json`, `02-import.json`, `03-verification.json`. Nenhum fonte de Askawai
+`01-sync.json`, `02-import.json`, `03-verification.json`. Nenhum fonte de consumidor NestJS externo
 editado. Instalação durável em seu node_modules é intencional, não resíduo.
 
 ## Dev Agent Record

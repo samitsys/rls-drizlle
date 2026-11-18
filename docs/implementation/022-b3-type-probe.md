@@ -20,7 +20,7 @@ Não é conclusão do core, freeze, parecer QA ou falha runtime comprovada.
   manifest/lock, declarations upstream relevantes, stdout/stderr completos,
   comandos/exit/timeouts, inventários/hashes, resultado bruto e análise.
 - Sem alteração de fontes, manifests, lock, configs, deps ou helper da worktree;
-  sem escrita em ADR/design/story/ledger/main/Askawai, commit ou recurso remoto.
+  sem escrita em ADR/design/story/ledger/main/consumidor externo, commit ou recurso remoto.
 
 ## Diagnóstico completo e causa observada
 

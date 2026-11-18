@@ -90,5 +90,5 @@ admissão integral segue bloqueada aqui. Sem decisão de waiver/pin decorrente.
   Sintaxe da análise derivada conferida sem executar produto; sem falha de instrumentação.
 - Memória consultada: **sim**;5e8f/1a52/1386/3a322/2d23/9148 reutilizados.
   Docs TSConfig/Node26 fs/test/child_process/npm11 reutilizadas. Pins/flags intactos.
-  Sem autofix/retry/subagentes, escrita de código/config/manifests/status/ledger/Askawai,
+  Sem autofix/retry/subagentes, escrita de código/config/manifests/status/ledger/consumidor externo,
   recursos produtivos/remotos ou publicação/push/PR. Critério de parada atingido.

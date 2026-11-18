@@ -61,7 +61,7 @@ sem inventar sucesso dos asserts que não foram alcançados.
 
 ## Única rodada serial e pipeline009 original
 
-Node absoluto `/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo
+Node absoluto `/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo
 PATH **11.20.0**, TS7.0.2/Drizzle **RC.5 exato**. Cwd root. Coletor/analisador8438
 reutilizados/rebaseados; helpers012 pinados. HOME/cache/TMP/configs vazios próprios,
 allowlist sem `.env`/PG*/DATABASE_URL/NODE_OPTIONS/tokens herdados; stdin DEVNULL.
@@ -152,7 +152,7 @@ feito autofix nem rerun nesta frente.
 4. **finding/raw novo:** análise dos sete diagnósticos e das16 falhas, leitura focal
    de builder/guard/stack; causa consolidada sem focal rerun/autofix.
 5. **finding/entrega:** este MD+JSON em lote e coletores próprios, sem escrever
-   fonte/config/manifests/lock/story/ledger/plano/status/Askawai. Sem publish/push/PR.
+   fonte/config/manifests/lock/story/ledger/plano/status/consumidor externo. Sem publish/push/PR.
 
 Documentação Node26/npm11/PostgreSQL18/Drizzle1.0 já consultada foi reutilizada,
 com limites dos pins RC.5/18.6 preservados; nenhuma API externa nova ou consulta

@@ -70,7 +70,7 @@ handles nem exactly-once. X03–X05 continuam condicionais.
 Inventariar o delta018/019 da main versus020/021 desta worktree e definir o
 candidato composto. Reaproveitar correções de binding/descritores e negativos,
 sem copiar documentação histórica como estado corrente. Nenhum merge, sync para
-Askawai ou reexecução dos testes do consumidor externo está autorizado aqui.
+consumidor NestJS externo ou reexecução dos testes do consumidor externo está autorizado aqui.
 Após futura composição autorizada, QA própria do composto: DI/proxy/strict e uma
 lane instalada HTTP/RLS. QA das partes permanece histórica, não é somada como PASS.
 
@@ -223,7 +223,7 @@ no “mesmo candidato”. Sem prazo, custo ou economia percentual inventados.
 
 | Mudança no novo snapshot | Lanes que precisam ser executadas | Evidência que pode permanecer histórica, com justificativa |
 | --- | --- | --- |
-| Preparação comum/composição018–021 | Gates completos, autorização não SQL, DI/proxy, pg legado+contextual/RLS e consumer do composto | Não rerodar probes antigos da referência ou serviços externos Askawai |
+| Preparação comum/composição018–021 | Gates completos, autorização não SQL, DI/proxy, pg legado+contextual/RLS e consumer do composto | Não rerodar probes antigos da referência ou serviços externos consumidor NestJS externo |
 | Novo postgres.js/lifecycle/typing | Driver real: auth/LOCAL/ACK, CRUD/raw, nested/falhas/reuse/concorrência; consumer e closure peers; pg sentinela de composição | Detalhe interno pg inalterado não vira prova postgres.js, mas suas fault campaigns antigas não precisam ser repetidas sem aresta afetada |
 | Somente novos casos prepared/SQL/pooler | Casos novos na combinação exata, A/B/error/reuse e consumidor da superfície anunciada | CLI/parser/HTTP completos se imports/DI/driver/deps e respectivos outputs não foram afetados; registrar análise |
 | Bull/BullMQ/Kafka/gRPC | Lane do transporte real + contexto + uma prova installed→executor/RLS pertinente; lifecycle do adapter | Não rodar todos os outros brokers ou todas as campanhas pg/CLI a cada transporte sem impacto comprovado |

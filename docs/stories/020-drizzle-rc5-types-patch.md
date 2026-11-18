@@ -80,8 +80,8 @@ investigação RLS/runtime ou QA histórica.
 
 ## Fontes, baseline e prerequisites
 
-- Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
-  Origem, frente018/Askawai e históricos são read-only; preservar evolução015–017.
+- Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
+  Origem, frente018/consumidor externo e históricos são read-only; preservar evolução015–017.
 - ADR0013 SHA256: `450e5d48009af867228825e2b7ca37366768a3f2eddad1564082bd7d542e668e`.
   Design020 SHA256: `f004f32beb437ca0a556e2f2db1dc9f200d4bc6ce62ecd6421f1592358fa4e9b`.
   Hashes conferidos nesta preparação; nenhuma dependência foi modificada.
@@ -276,7 +276,7 @@ R1 e R8 imutáveis. ADR0013/design020 são snapshots da decisão anterior ao có
 com hashes normativos preservados, não relatórios de execução.
 
 Não editar design/ADR0013 para adequar implementação, locks, configs rigorosas,
-templates hash-pinned, origens018/Askawai, archives/receipts R1–R8, story019 ou
+templates hash-pinned, origens018/consumidor externo, archives/receipts R1–R8, story019 ou
 fontes de negativos. Necessidade fora da allowlist exige explicar gap e obter
 emenda explícita antes de escrever. Nenhum artefato adicional de framework.
 
@@ -323,7 +323,7 @@ publicação e compatibilidade geral continuam fora deste recorte.
   Handoffs do coordenador/outras frentes não consumidos; não retomar sessão ativa.
 - Docs externas: sem consulta nova nesta preparação documental; proveniência
   herdada do design indicada em prerequisites, não suporte/teste novo.
-- Duas leituras auxiliares inexistentes (`/Users/satanare/RTK.md` e task
+- Duas leituras auxiliares inexistentes (`/workspace/operator/RTK.md` e task
   `create-next-story.md`) são **falhas próprias de localização**, não findings do
   produto. Sem recriar framework; estrutura da story local e fontes fechadas
   bastam para esta preparação expressamente delimitada.

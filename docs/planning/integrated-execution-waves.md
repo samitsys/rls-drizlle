@@ -61,7 +61,7 @@ histórica de etapas originais reportada na conversa. 012 passou Draft→Ready�
 integrador exclusivo dos oito candidatos FINAL + manifests/lock `/nest`.
 QA-C futuro prova DI/HTTP novos sem repetir QA-B imutável; 014 continua Draft até
 012/013 Done. Seções staged antigas são proveniência, não bloqueios atuais.
-Nenhuma publicação/push/PR ou escrita no Askawai foi autorizada nesta execução.
+Nenhuma publicação/push/PR ou escrita no consumidor NestJS externo foi autorizada nesta execução.
 
 | Etapa operacional | Entrega | Story / unidade original | Evidência de saída exigida |
 | --- | --- | --- | --- |
@@ -302,7 +302,7 @@ Isso identifica a evidência reutilizada; não é execução nova dos seus quatr
 Config AIOX lida; suas sugestões de PRD sharded/ClickUp/template não substituem a
 solicitação explícita e os artefatos locais adotados. Stories seguem formato numérico
 local. Sem criar epic/PRD, ClickUp ou outros remotos para aparentar conformidade.
-`/Users/satanare/RTK.md` referenciado pelo guia pessoal não foi encontrado; não
+`/workspace/operator/RTK.md` referenciado pelo guia pessoal não foi encontrado; não
 inferir seu conteúdo. Os arquivos efetivamente criados nesta execução são apenas
 este plano e as seis stories novas. Parar antes de install/implementação/DB.
 

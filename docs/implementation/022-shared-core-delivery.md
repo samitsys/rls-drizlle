@@ -71,7 +71,7 @@ ausentes.020/022 requerem aplicação consciente onde necessária; consumidores 
 postgres mediram022 PRISTINE/NOT_REQUIRED. Node26.13.0/npm11.20.0/TS7.0.2/Nest12.3.3/
 DrizzleRC.5 e pins preservados. Docs externas da tarefa reutilizadas para esses pins;
 docs rolling não equivalem a compatibilidade universal.
-Sem commit, merge, push, PR, publicação, alteração Askawai ou recursos remotos.
+Sem commit, merge, push, PR, publicação, alteração consumidor NestJS externo ou recursos remotos.
 Instalação local PATCHED e cache de imagens permanecem intencionais.
 **Memória consultada: sim** — decisões, provas anteriores, continuidade e coletores
 reaproveitados; sem escrita manual rotineira de memória.

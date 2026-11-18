@@ -3,7 +3,7 @@
 ## Status, objetivo e autoridade
 
 **Draft → InProgress → Review → Done — autoria própria, 11/11/2026** (QA1 FAIL; correções aplicadas; QA2 PASS). Pedido direto do usuário,
-motivado pelo consumidor Askawai (`apps/api/src/database/rls-context.ts`,
+motivado pelo consumidor consumidor NestJS externo (`apps/api/src/database/rls-context.ts`,
 fora deste repositório — não acessado, apenas descrito pelo usuário):
 três perfis (`identity`: só `subject`; `organization`: `organization`
 obrigatório, `subject` opcional; `accounts`: `organization`+`accounts`+
@@ -13,7 +13,7 @@ transação. Transação dentro de transação já dava `TENANT_TRANSACTION_REEN
 savepoint já era aceito só no mesmo perfil, um filho por vez
 (`TENANT_TRANSACTION_BUSY`). Este pedido pediu 6 frentes; todas as 6 foram
 implementadas, generalizadas para qualquer `ContextDimensions`/
-`ContextProfiles` (não hard-coded para os 3 perfis do Askawai).
+`ContextProfiles` (não hard-coded para os 3 perfis do consumidor NestJS externo).
 
 ## Escopo deliberado
 
@@ -350,10 +350,10 @@ CTX09/CTX10 confirmados como o M08/M08b anteriores apenas renomeados e
 movidos para um `queueFixture()` com `enterContext` fake — zero mudança
 de comportamento testado, só de rótulo/motor.
 
-**Lado consumidor (Askawai)**, validado em escopo reduzido (fora do
-pacote desta story): worktree `/Users/satanare/dev/askawai/.claude/worktrees/migracao`,
-commit `2ee318c`, `git status` limpo. Checkout principal
-(`/Users/satanare/dev/askawai`) confirmado intocado (limpo, HEAD em
+**Lado consumidor (consumidor NestJS externo)**, validado em escopo reduzido (fora do
+pacote desta story): worktree `/workspace/external-consumer-worktree`,
+commit `[revisão omitida]`, `git status` limpo. Checkout principal
+(`/workspace/external-consumer`) confirmado intocado (limpo, HEAD em
 commit distinto). Tarball vendorizado (sha256 `f011f6c5...`) com
 referência consistente em `apps/api/package.json` e `pnpm-lock.yaml`;
 hash do arquivo bate com o próprio nome. Extraído e confirmado: **zero**
@@ -368,9 +368,9 @@ pacote `rls-drizzle`.
 
 **Achado não bloqueante:** duas tarballs vendorizadas mais antigas
 (`08d00b5a.tgz`, `bcb0f4ae...tgz`) seguem rastreadas em `vendor/` no
-worktree Askawai sem nenhuma referência em `package.json`/
+worktree consumidor NestJS externo sem nenhuma referência em `package.json`/
 `pnpm-lock.yaml` — resíduo provável de rodadas de QA anteriores do lado
 consumidor. Não afeta instalação/build; candidato a limpeza numa story
-de hygiene futura do lado Askawai, não deste repositório.
+de hygiene futura do lado consumidor NestJS externo, não deste repositório.
 
 Gate: `docs/qa/gates/048-context-child-scope.yml`.

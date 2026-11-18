@@ -71,7 +71,7 @@ externa não documentada, nem certificação de patch inferida.
 **Zero Node/JS/import/runtime/npm/compiler/gates/pack/rede/DB autorais.** Tudo novo
 NOT_RUN; QA independente executará. Cleanup autoral: **0 recursos criados, 0 resíduos
 próprios**; **não** se declara cleanup global0 dos recursos retidos pelo QA.
-Sem subagentes/polling/autoaprovação ou escrita em ledger/story/AGENTS/Askawai.
+Sem subagentes/polling/autoaprovação ou escrita em ledger/story/AGENTS/consumidor externo.
 
 Memória consultada: **sim**,3a322/9148/7e7f/612d/83aef e query de ENV reutilizados.
 **Exatas7/native1 não é PASS; G5 strict0 obrigatório.** Parada no delta + dois reports,

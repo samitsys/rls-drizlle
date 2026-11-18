@@ -75,4 +75,4 @@ substitui build raiz. Não foi reutilizado o tgz8298 antigo.
   Docs TSConfig sourceMap/declarationMap e Node26/npm11/PG18/Drizzle1.0 reutilizadas;
   docs major não certificam pins. Node26.13.0/npm11.20.0/TS7.0.2/DrizzleRC.5/pg8.23.1.
 - Sem autofix/subagentes, alteração de source/config/manifests/status/docs de projeto,
-  Askawai, recursos produtivos/remotos, push/PR/publicação. Critério de parada atingido.
+  consumidor NestJS externo, recursos produtivos/remotos, push/PR/publicação. Critério de parada atingido.

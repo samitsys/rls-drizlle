@@ -134,7 +134,7 @@ Architect e revisão SM/PO recebidos e lidos. Dez ACs, allowlist e matriz congel
 dependências Done verificadas na preparação. GO de implementação, não QA de produto.
 
 Preparação SM/PO em **06/11/2026**, limitada a esta story no worktree
-`/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+`/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 **GO_IMPLEMENTATION_AFTER_COORDINATOR_TRANSITION:** revisão SM/PO do desenho final
 concluída na continuação desta mesma preparação; ACs, allowlist e matriz abaixo
  congelados. **A revisão preservou Draft**; somente o coordenador pode transicionar e
@@ -414,7 +414,7 @@ Agregado `e5877ae48af4565060771f9dc929d77b98e33c89a06c474a2d699c192a5bae01`.
   brutos/receipts/tgz em `docs/qa/evidence/019-cli-expansion-x01/`.
 
 `main.ts`, run-consumer/run-example, manifests/lock/configs/pins, root/drizzle/nest,
-website, parent018 e Askawai não foram alterados pela X01. Outputs ignorados foram
+website, parent018 e consumidor NestJS externo não foram alterados pela X01. Outputs ignorados foram
 produzidos somente pelos pipelines. Mudança final apenas documental não requer
 rerun: última validação do código é R8 no agregado acima; native typecheck1 não
 é reclassificado como TSC strict PASS. Execuções/motivos/classificações:
@@ -462,7 +462,7 @@ finding/path/impacto. Root018/ADR0011 e seus gates permanecem fora desta revisã
 - `docs/stories/019-cli-expansion-x01.md` — novo Draft.
 
 Os paths abaixo são relativos **exclusivamente** ao WT absoluto
-`/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`; toda escrita futura
+`/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`; toda escrita futura
 deve usar esse prefixo absoluto. A lista é fechada, não glob nem obrigação de
 alterar todos os arquivos. Só entra em vigor para Dev após transição/despacho do
 coordenador; esta revisão escreveu somente a story.
@@ -569,7 +569,7 @@ freeze, fora da allowlist Dev, evitando conflito com018.
 
 Fora da allowlist: qualquer outro path, root/drizzle/nest,018/ADR0011/copyright,
 manifests/lock/configs rigorosas/pins, website, capturas/hashes históricos,
-artefatos compartilhados produzidos fora do pipeline e árvores parent/Askawai.
+artefatos compartilhados produzidos fora do pipeline e árvores parent/ExternalConsumer.
 Necessidade nova comprovada volta ao coordenador com path/impacto exatos, não
 licença ampla de refactor. Ledger é escrita exclusiva do principal.
 
@@ -600,7 +600,7 @@ freeze, com foco em filesystem, SQL read-only, oracle, privacidade e lifecycle.
   de prompt; nenhuma delegação ou nova execução de agente foi aberta.
 - Prontidão atual: **GO_IMPLEMENTATION_AFTER_COORDINATOR_TRANSITION**, sem
   transição de Draft ou aprovação QA. Apenas esta story foi escrita na continuação;
-  ADR/desenho, parent/Askawai e ledger intocados.
+  ADR/desenho, parent/ExternalConsumer e ledger intocados.
 - Memória reaproveitada na continuação: **sim**, contexto desta mesma sessão,
   baseline/ADR0010 e guards013/014; nenhuma reconsulta histórica redundante.
 - Docs externas: nenhuma chamada nova nesta revisão documental. Reaproveitada

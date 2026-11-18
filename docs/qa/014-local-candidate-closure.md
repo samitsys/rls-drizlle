@@ -59,4 +59,4 @@ Recursos adicionais adquiridos0; nenhum cleanup adicional ou global alegado.
 
 **Memória consultada: sim, por reuso** de c448/ADR0010/M4/6125 e contexto desta
 sessão; sem nova query/MCP externo. Autor documental e revisor são distintos.
-Sem código/config/manifest/lock/Askawai/remoto/push/PR/publish ou mudança de autoridade.
+Sem código/config/manifest/lock/consumidor externo/remoto/push/PR/publish ou mudança de autoridade.

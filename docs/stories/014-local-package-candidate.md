@@ -193,7 +193,7 @@ novos `014-consumer-template-apply.md/json` (JSON em evidence/). Manifests raiz,
 scripts/testes014, bin/exports/files e execução pack/runtime aguardam o desenho
 de lifecycle em elaboração e despacho exclusivo, não um novo aceite humano.
 Essa autoria disjunta pode correr em paralelo ao Architect, que usa records FINAL.
-Não alterar as queries/API/pins/negativos23 ou fontes012/011/013; sem Askawai write.
+Não alterar as queries/API/pins/negativos23 ou fontes012/011/013; sem consumidor NestJS externo write.
 
 **Desenho dos cinco targets recebido:**
 [`014-local-candidate-execution-design.md`](../implementation/014-local-candidate-execution-design.md),
@@ -838,7 +838,7 @@ adendo: `docs/implementation/014-pg-owned-consumer-templates.md` e
 antigos, bytes/diffs/hashes/manifest e confirmar cleanup do TMP na mesma execução.
 Sem instalação, compiler, pack, scripts/runners novos, HTTP/DB, audit ou gates.
 Draft/dependências/AC1–7/G5/mesmo tgzDigest permanecem intactos; `tgzDigest:null`.
-Askawai é o consumidor real identificado, mas esta frente não lê segredos, edita,
+consumidor NestJS externo é o consumidor real identificado, mas esta frente não lê segredos, edita,
 instala ou executa nada nesse repositório. Revisão independente em lote após FINAL;
 o aceite estático antigo não aprova os novos bytes.
 

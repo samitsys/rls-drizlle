@@ -7,8 +7,8 @@ e consumidores de teste. Nenhum comando abaixo foi executado por este desenho.
 
 ## 1. Evidência estática e transformação exata
 
-Root inspecionado: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
-Origem/018/Askawai não são destinos de escrita. WIP X01/015–017 preservado.
+Root inspecionado: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
+Origem/018/consumidor externo não são destinos de escrita. WIP X01/015–017 preservado.
 Node26.13.0/npm11.20.0/TS7.0.2/Drizzle1.0.0-rc.5/mysql2dev3.24.6 permanecem.
 
 Preimages lidos dos oito arquivos físicos `node_modules/drizzle-orm/`; postimages

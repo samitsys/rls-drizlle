@@ -14,8 +14,8 @@ role ou worker nessa execução. [Projeção sanitizada](../qa/evidence/017-exte
   assertion e JavaScript. Reter `42601` e posição numérica, nunca mensagem,
   stack, SQL, URI ou credenciais. Sem mudanças em runtime/core/artefato/worker.
 - Runner atual: `cb4b248a0086500d224b9987427d36bd9d60d449b2221f802f59ef4b88df4bd1`.
-- Snapshot anterior completo dos scripts/manifest/QA: `017-external-postgres-provision-v1.tgz`,
-  SHA256 `f255bfcb2792217d0247317afdb77729cd6cdf14d0b24dfffccdbea00388f602`.
+- Cópia anonimizada do snapshot histórico de scripts/manifest/QA: `017-external-postgres-provision-v1.tgz`,
+  SHA256 da cópia `1883e85a70c73692e2a2db28a0549aaed4ba08ddcd2ebde7def6be6f08f90a43`. Os hashes internos registram os artefatos históricos da rodada. O supervisor original verifica os bytes originais registrados no histórico Git.
   O runner arquivado conserva SHA256 `7fbcea6839833662e852466f2e9539ff389c5f153dfc8c3aa29d5f6e480461e8`.
   A autoria original é histórica e seus hashes não devem ser reinterpretados.
 

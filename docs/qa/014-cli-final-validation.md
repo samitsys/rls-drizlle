@@ -98,7 +98,7 @@ Lease/control/transient/marker/staging ausentes. Retenções próprias deliberad
 dev16777233: `014-run-6ke6Qr` ino110521197 **retained60**; `014-run-w0RuIp`
 ino110558778 **retained29**. Somente `retained/`; test67/build58 e receipts originais
 preservados/conferidos. Nenhum run histórico tocado, source/manifest/lock/config/
-AGENTS/story/ledger alterado, rootinstall/Askawai/remoto/push/PR/publish.
+AGENTS/story/ledger alterado, rootinstall/consumidor externo/remoto/push/PR/publish.
 
 ## Evidência
 

@@ -43,7 +43,7 @@ Paths abaixo relativos ao root, salvo indicação contrária. Leitura local veri
 | `scripts/type-diagnostics.mjs:101–117,163–194` | Snapshot global inclui fonte/test/script/config/lock/deps e checker src+tests inteiros; preservar |
 
 Os paths `src/`, `tests/`, `scripts/` nesta tabela são de `packages/tenancy/`.
-Fontes main018/019 read-only: `/Users/satanare/dev/rls-drizzle/`:
+Fontes main018/019 read-only: `/workspace/operator/dev/rls-drizzle/`:
 
 - `packages/tenancy/src/nest/module.ts`, SHA256 aprovado
   `155c110daa2e665cc4325d5a59f769288d6fb279511c91830f38cb07dbe6f5a4`.
@@ -350,7 +350,7 @@ Probe usa PostgresFixture/localDocker/endpoint owned existentes, imagem18.6-alpi
 e digest já fixados; setupRls, role fixture_app efetiva e oracle admin segregado.
 Criar root postgres real com campos explícitos do endpoint, search_path seguro,
 max1 inicialmente e limites finitos de query/connect/queue da fixture. Não receber
-DSN/env ou aproveitar DB/Askawai. Novo suporte local não modifica fixture pg.
+DSN/env ou aproveitar DB/consumidor externo. Novo suporte local não modifica fixture pg.
 
 | Caso | Evidência independente exigida |
 | --- | --- |
@@ -561,7 +561,7 @@ flags, PATCHED/receita e native exit real, logs brutos, receipt/snapshot fresco,
 artifact SHA/SRI quando instalado, role/oracle quando SQL, resultado e limites,
 recursos owned, drain/cleanup e verificação de ausência. Não copiar receipts.
 Reusar histórico QA020 R2/freeze38 somente como retentor anterior identificado,
-não como validação022. Não repetir probes da referência/Askawai. Falha de parser
+não como validação022. Não repetir probes da referência/consumidor externo. Falha de parser
 é instrumentação: analisar brutos antes de repetir produto. Nova QA apenas por
 finding aberto ou código mudado; não multiplicar rodadas por arquivo.
 
@@ -922,7 +922,7 @@ devolver exatamente a obrigação/lacuna, sem expandir esta decisão.
 ### 13.2. Reconciliação histórica verificável, sem transferência de PASS
 
 Os JSONs011 não estão presentes em `docs/qa/evidence/` desta worktree. Foram lidos
-**read-only na origem** `/Users/satanare/dev/rls-drizzle/docs/qa/evidence/`:
+**read-only na origem** `/workspace/operator/dev/rls-drizzle/docs/qa/evidence/`:
 
 | Arquivo nessa origem | SHA256 conferido | Alcance histórico |
 | --- | --- | --- |

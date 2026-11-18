@@ -6,7 +6,7 @@ Não é resolução aprovada pela QA, PASS, Done ou transição da story.
 ## Proveniência e escopo
 
 Retomada do mesmo autor por **finding real**, não repetição da implementação.
-WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 Finais R1 lidos integralmente, sem alterar seus bytes:
 
 - `docs/qa/019-cli-expansion-x01-review.md`, SHA256
@@ -68,7 +68,7 @@ aguardada: allSettled recebe o mesmo conjunto de promises sem criar array redund
 Somente três fontes e estes dois novos registros de remediação foram escritos.
 Docs/evidence Dev originais permanecem congelados R1; sem edição de testes,
 goldens, outros módulos CLI, story/ledger/QA, configs, manifests, lockfiles ou pins.
-Nenhuma escrita em parent/Nest018/Askawai. Não foram criados recursos externos.
+Nenhuma escrita em parent/Nest018/consumidor externo. Não foram criados recursos externos.
 
 Hashes antes/depois e comandos NOT_EXECUTED estão em
 `docs/implementation/evidence/019-cli-expansion-x01-r1-fixes.json`.

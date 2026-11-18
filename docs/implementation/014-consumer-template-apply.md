@@ -119,7 +119,7 @@ Sem falha de parser/schema/hunk nesta etapa, sem finding ou retrabalho de prompt
 subagente, supervisor, produto JS, HTTP, Pool/client/socket/DB/Docker ou sinal.
 Nenhum TMP criado: cleanup concluído por **não alocação**, resíduos owned zero;
 nenhum recurso/processo compartilhado removido ou sinalizado. Sem commit/push/PR,
-publicação ou Askawai write.
+publicação ou consumidor NestJS externo write.
 
 Critério de parada atingido:11 fontes + estes dois records, sem avançar runners,
 manifests root ou execução do candidato. Esses passos exigem desenho FINAL e

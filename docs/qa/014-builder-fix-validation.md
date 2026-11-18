@@ -44,7 +44,7 @@ nas três preparações. Checker/full native1, emissor native2, admissão sob wa
 
 `packages/tenancy/scripts/run-consumer.mjs:59` exige que o primeiro componente de
 `PATH` seja o diretório do Node fixado. Porém o comando npm exigido insere antes
-`/Users/satanare/dev/rls-drizzle/packages/tenancy/node_modules/.bin`.
+`/workspace/operator/dev/rls-drizzle/packages/tenancy/node_modules/.bin`.
 
 Evidência read-only do npm11.20.0 instalado: `lib/commands/run.js:135–145` chama
 runScript sem `binPaths`; `@npmcli/run-script/lib/make-spawn-args.js:32–48` aplica
@@ -73,9 +73,9 @@ foi observado; **não há decisão humana de waiver/pin a pedir nesta evidência
   Lease/staging ausentes. Outputs009 e receipts frescos ficam retidos intencionalmente.
 - Análise read-only em três passagens: inicial, corroboração do call-site npm e correção
   de idempotência do parser (**falha própria**, registrada). Nenhum gate foi repetido.
-- Sem autofix, subagente, publicação, push, PR, Askawai write ou escrita de status/ledger.
+- Sem autofix, subagente, publicação, push, PR, consumidor NestJS externo write ou escrita de status/ledger.
 - Memória consultada: **sim**; ea0da337/83aef/3304/67eee/2470 reaproveitados,
-  sem consumir handoff de sessão ativa. `/Users/satanare/RTK.md` continua ausente.
+  sem consumir handoff de sessão ativa. `/workspace/operator/RTK.md` continua ausente.
 - Docs da tarefa reutilizadas: Node26/npm11/PostgreSQL18/Drizzle1.0; nenhuma API externa
   nova. Ambiente: Node26.13.0, npm11.20.0, TS7.0.2, Drizzle1.0.0-rc.5, pg8.23.1;
   `strict:true`, `exactOptionalPropertyTypes:true`, `skipLibCheck:false` intactos.

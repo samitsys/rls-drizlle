@@ -26,7 +26,7 @@ diretórios reais. Baselines dos três manifests/lock conferidos antes de escrev
 Os oito arquivos foram criados com `functions.patch`; bytes/hashes conferidos
 contra `sourceUtf8`. Os65 arquivos originais protegidos permaneceram intactos:
 core/root/barrels, fontes011, CLI013, scripts009, helpers010 e configs rigorosos.
-Nenhum README/architecture/security/compatibility/website/Askawai foi alterado.
+Nenhum README/architecture/security/compatibility/website/consumidor externo foi alterado.
 
 ## Dependências e menor delta de manifesto
 
@@ -65,14 +65,14 @@ Entrypoint novo:
 
 ## Única instalação real
 
-Node absoluto `/Users/satanare/.nvm/versions/node/v26.13.0/bin/node` retornou
+Node absoluto `/workspace/operator/.nvm/versions/node/v26.13.0/bin/node` retornou
 `v26.13.0`; npm do mesmo PATH retornou `11.20.0`. HOME/cache/TMP e user/global
 npm configs eram próprios, novos e vazios. Ambiente por allowlist, sem tokens,
 `.env`, PG*/DATABASE_URL/NODE_OPTIONS/preload herdados; `.npmrc` original preservado.
 
 ```text
-cwd: /Users/satanare/dev/rls-drizzle
-argv: /Users/satanare/.nvm/versions/node/v26.13.0/bin/npm install --engine-strict --foreground-scripts --no-audit --no-fund
+cwd: /workspace/operator/dev/rls-drizzle
+argv: /workspace/operator/.nvm/versions/node/v26.13.0/bin/npm install --engine-strict --foreground-scripts --no-audit --no-fund
 UTC: 2026-11-05T16:41:48.978454Z → 2026-11-05T16:41:53.930843Z
 PID/PGID: 23302/23302
 exit: 0
@@ -152,7 +152,7 @@ Sem autoaprovação, transição de status, commit/push/PR/publicação ou pack/
 | Readback dos records | Conferência documental/hash e ausência do TMP; não novo gate. |
 
 Lookup inicial da evidência011 tentou diretório sem `evidence/`; corrigido por glob
-e hash, sem executar produto. `/Users/satanare/RTK.md` e arquivos
+e hash, sem executar produto. `/workspace/operator/RTK.md` e arquivos
 devLoadAlwaysFiles/fallback de standards/stack/source-tree estão ausentes;
 limitação registrada, não requisito inventado. Sem retrabalho de prompt.
 

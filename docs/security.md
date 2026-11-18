@@ -276,7 +276,7 @@ Markers primitivos discriminam registros; não são credenciais de autorização
 Na019 os métodos instrumentáveis são accessors próprios sem setter que devolvem
 funções estáveis em closure. Objetos frozen, capacidade fora do DI e gates de
 lifecycle permanecem; o wrapper não ganha direito de emitir/bindar novamente.
-[QA real Observe/Askawai](qa/019-observe-method-accessors.md) cobre o artefato019,
+[QA real Observe/consumidor externo](qa/019-observe-method-accessors.md) cobre o artefato019,
 sem prometer segurança contra instrumentador hostil ou qualquer implementação Proxy.
 Cache compartilhado pode contornar o banco; não anunciar cache tenant-aware sem
 mecanismo e testes próprios. Filas/RPC/transports não recebem isolamento por inércia.

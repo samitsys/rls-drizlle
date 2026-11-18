@@ -9,7 +9,7 @@ artefatos antigos. R1 permanece histórica e intacta. Sem fix QA/transição de 
 
 - Retomada autorizada por findings reais `X01-R1-01/02` e **seis arquivos corrigidos**;
   não retry da instrumentação R1. Mesmo QA independente, sem outro agente.
-- WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - Novo freeze30, conferido antes/depois:
   `29b23413364936a7895ce934105c4f0a876afceb396006a23c1123fcc7bcff60`.
   Mesmos30 paths de `r1/freeze-before.json.files`, JSON compacto `{path,sha256}`
@@ -24,7 +24,7 @@ artefatos antigos. R1 permanece histórica e intacta. Sem fix QA/transição de 
 - **29 arquivos históricos R1** (brutos/coletores/receipts e dois finais) capturados
   antes e novamente conferidos sem alteração;24 paths protegidos de manifests,
   configs/root/drizzle/nest/context também idênticos à R1/HEAD.
-- Nenhuma escrita em produto/testes/config/pins/ledger/story/parent018/Askawai.
+- Nenhuma escrita em produto/testes/config/pins/ledger/story/parent018/consumidor externo.
 
 Evidência: `docs/qa/evidence/019-cli-expansion-x01-r2.json`;
 raws/manifests/receipts/coletores em `docs/qa/evidence/019-cli-expansion-x01/r2/`.

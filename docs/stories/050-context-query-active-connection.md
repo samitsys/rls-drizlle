@@ -4,7 +4,7 @@
 
 **Draft → InProgress → InReview → Done — QA independente PASS (após
 re-review dos achados TEST-001/DOC-001), 12/11/2026.** Pedido direto do usuário,
-motivado pelo achado ARQ-01 do consumidor Askawai (fora deste
+motivado pelo achado ARQ-01 do consumidor consumidor NestJS externo (fora deste
 repositório): adapters que recebem `pg.Pool` cru (não `tx`/`Database`)
 precisam chamar funções `SECURITY DEFINER` de dentro de uma transação já
 aberta pela aplicação, e hoje só têm `pool.query` — que pega outra
@@ -106,7 +106,7 @@ na seção "Auditoria dos 77 call sites" abaixo), não amostragem:
 - **`rowCount`: zero ocorrências de uso.** Uma única menção no código-fonte
   inteiro (`session-catalog.repository.ts:81`), e é um **comentário**
   explicando por que o adapter usa `returning().length` **em vez de**
-  `rowCount` — convenção deliberada e consistente do próprio Askawai,
+  `rowCount` — convenção deliberada e consistente do próprio consumidor NestJS externo,
   não uma lacuna desta auditoria.
 - **`.fields`/`.command`/`.oid` (metadados de `pg.QueryResult`): zero
   ocorrências** em qualquer um dos 77 pontos. Os únicos hits de `.fields`/
@@ -170,7 +170,7 @@ em algum caso de uso `transactional`):
   mesmo tempo; sugestivo, não confirmado.
 
 **Confirmado fora de escopo** (não migram, por comentário/nome de
-classe explícito no próprio Askawai, ou por serem estruturalmente
+classe explícito no próprio consumidor NestJS externo, ou por serem estruturalmente
 incompatíveis com uma consulta de instrução única):
 - Todo o fluxo pré-autenticação de Identity (sessão, credencial, login
   por passkey, cadastro, desafio 2FA, Google OAuth, reset de senha) —
@@ -402,7 +402,7 @@ dedicada, a decidir na implementação).
 | 3 | Mesma conexão/transação/commit/rollback | `CQ07` `pg_backend_pid()` idêntico entre `tx.db` e `db.query()` no mesmo frame; `CQ08` `db.query()` enxerga alteração não commitada da transação externa; `CQ09` `INSERT` via `db.query()` desfeito pelo `ROLLBACK` externo; `CQ10` `db.query()` enxerga `COMMIT` de um `withContext` irmão que rodou antes dele na fila | Real (Docker) | Prova central do recurso: nunca abre conexão própria quando há contexto |
 | 4 | Restauração de contexto após aninhamento | `CQ11` depois de um `withContext` (perfil B) + fila de `query()` atrás dele drenarem, o PRÓXIMO `query()`/`tx.db` do pai vê o GUC do perfil A restaurado (reaproveita a prova de `restore()` só-sucesso já coberta pela Story048, agora com `query()` no meio da fila) | Real (Docker) | `query()` não quebra a restauração de GUC já provada para `withContext` |
 | 5 | Nenhuma execução fora do contexto autorizado | `CQ12` `ContextDatabase.query()` sem transação ativa → `CONTEXT_NOT_ACTIVE`, **nenhum** SQL enviado (prova por spy/contador de comandos, não só pelo erro); `CQ13` mesmo teste depois que o frame já fechou (`TENANT_SCOPE_CLOSED`); `CQ14` herança por trabalho assíncrono não aguardado que sobrevive ao callback (variante do já comentado no design) | Pura | "Rejeita nesta API" não é só o tipo do erro — é zero side effect |
-| 6 | RLS real, role de aplicação, sem privilégio administrativo | `CQ15` `query()` chamando uma função `SECURITY DEFINER` sob a role efetiva (não superuser, sem `BYPASSRLS`) nunca vê linha de outro tenant — mesmo padrão de prova A/B das lanes `sql`/`sql-context` existentes, migrando um caso real do Askawai (`work_item_people`-equivalente) para o fixture da lib | Real (Docker, role não-superuser) | Fecha o laço do motivo original (ARQ-01): a troca de `pool.query` por `query()` não é só performance de conexão, é a proteção de RLS que faltava |
+| 6 | RLS real, role de aplicação, sem privilégio administrativo | `CQ15` `query()` chamando uma função `SECURITY DEFINER` sob a role efetiva (não superuser, sem `BYPASSRLS`) nunca vê linha de outro tenant — mesmo padrão de prova A/B das lanes `sql`/`sql-context` existentes, migrando um caso real do consumidor NestJS externo (`work_item_people`-equivalente) para o fixture da lib | Real (Docker, role não-superuser) | Fecha o laço do motivo original (ARQ-01): a troca de `pool.query` por `query()` não é só performance de conexão, é a proteção de RLS que faltava |
 | 7 | Reuso seguro de conexão, zero vazamento entre tenants | `CQ16` depois que uma transação com `query()` termina (sucesso ou erro) e o `PoolClient` volta ao pool, uma transação SEGUINTE e NÃO relacionada, na mesma conexão física, não vê GUC/identidade residual do `query()` anterior — reaproveita a infraestrutura de lease/cleanup já existente, só adicionando `query()` ao cenário | Real (Docker) | Generalização do que já é garantido hoje; prova que o caminho novo não abriu uma exceção |
 | 8 | Operações pendentes durante encerramento, falha de conexão | `CQ17` `query()` em voo quando o frame pai começa a `drain()` (callback terminou, child ainda não resolveu) — frame fecha só depois do `query()` resolver, igual já acontece para filhos reais (reaproveita a invariante existente de `drain()`/`settled`); `CQ18` conexão cai (ex.: `client.query` rejeita por erro de rede) durante um `query()` em fila — erro vai para `sqlReasons`, próximo da fila nunca começa achando que terminou bem | Pura (fault injection no `control.rawQuery`) | Nenhuma operação dependente é liberada antes da limpeza real terminar |
 | 9 | SQL parametrizado, fronteira de confiança, restrição de comando de transação/sessão | `CQ19` params sempre posicionais, nunca interpolados (teste que injeta um valor com `'; DROP TABLE` como param e confirma que chega como bind, não concatenado); `CQ20` cada keyword bloqueada (`BEGIN`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`/`RELEASE`/`SET`/`RESET`/`DISCARD`/`START TRANSACTION`/`PREPARE TRANSACTION`) rejeitada antes do envio, variando case e espaço líder; `CQ21` um `SELECT` legítimo que CONTÉM uma dessas palavras como substring no meio (ex.: nome de coluna `reset_at`) não é falso-positivo | Pura | A barreira da seção "Restrição de comandos" acima é código, não só texto de design |
@@ -418,7 +418,7 @@ não é só um ou só o outro.
 ## O que NÃO está nesta story
 
 - Qualquer mudança em `TenantDatabase` legado.
-- Qualquer mudança no lado Askawai (isso é consumo da nova API, story
+- Qualquer mudança no lado consumidor NestJS externo (isso é consumo da nova API, story
   separada, fora deste repositório) — migração dos 2 call sites
   confirmados (`SqlWorkPeopleDirectory.find`, `SqlOwnerDirectory.isWorkspaceMember`)
   continua fora deste repositório.
@@ -668,7 +668,7 @@ typecheck` → `CLEAN/native0`, suíte completa → 47/47 (pure) novamente.
   percorrido (erro em `control.rawQuery` → `sqlReasons` → próximo da
   fila bloqueado) é o mesmo nos dois casos, mas isso não foi provado
   empiricamente para o caso específico de socket.
-- **Migração dos 2 call sites confirmados do Askawai não foi feita**
+- **Migração dos 2 call sites confirmados do consumidor NestJS externo não foi feita**
   (fora de escopo deste repositório, como já documentado).
 - Nenhum risco crítico ou alto de segurança identificado sem
   tratamento.

@@ -44,8 +44,8 @@ Sources vêm do snapshot fechado86ad +lint3/abort/O09, não do root WIP.
 
 ## Receita única e admissão
 
-Python absoluto `/Users/satanare/.pyenv/versions/3.11.9/bin/python3` (3.11.9);
-Node absoluto `/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`.
+Python absoluto `/workspace/operator/.pyenv/versions/3.11.9/bin/python3` (3.11.9);
+Node absoluto `/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`.
 Cwd único owned: `/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/011-availability-signals-4j3ozmjx`.
 Argv/cwd/ambiente/UTC/raw/exits completos em `commandResults`, `launchResults`
 e archive. HOME/TMPDIR próprios, ambiente fechado, sem `.env`/NODE_OPTIONS herdados.
@@ -143,7 +143,7 @@ permanece correto: archiver não aprova QA; a decisão independente está neste 
 Archive verificado antes da remoção exata por ownership/inode; staging e sibling
 selado removidos na mesma execução, após incorporar os bytes ao QA. Runtime dirs,
 grupos, sockets e Pools fechados; nenhum recurso owned retido. Sem prune/global
-kill, recurso externo/Askawai, unknown error/stack/message/ROW/params/credenciais.
+kill, recurso externo/consumidor externo, unknown error/stack/message/ROW/params/credenciais.
 
 ## `finalStoryVerdict` — matriz AC1–6
 

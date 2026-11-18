@@ -13,7 +13,7 @@ em Review; históricos R5 CONCERNS e R6 FAIL intocados. Sem fix QA ou waiver nov
 
 ## Autorização, delta e gates já concluídos
 
-WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 Lido `docs/implementation/019-installed-fault-expectation-fix.md`. Motivo R7:
 **finding real X01-R6-01 +três deltas pequenos de teste**, não retry de parser.
 Helper/validator/sintético agora exigem `[1,3,5,null]`, held cancelled/CANCELLED;
@@ -198,6 +198,6 @@ sem reteste ou impacto no produto. Retrabalho de prompt0.
 **Memória consultada: sim**, contexto da tarefa e relato atual do coordenador
 reutilizados, não autoridade histórica para executar. Docs grounded da mesma tarefa:
 Node26.13.0/pg8.23.1/PostgreSQL18/runtime18.6/protocolo; sem API externa nova.
-Story/ledger/configs/pins/source/tests não escritos pela QA, parent018/Askawai/origem
+Story/ledger/configs/pins/source/tests não escritos pela QA, parent018/consumidor externo/origem
 intocados. Sem publicação/instalação WT/commit/push/PR/merge ou mudança de modelo.
 Rodada encerrada no bloqueio real, com report e riscos honestos, não aprovação.

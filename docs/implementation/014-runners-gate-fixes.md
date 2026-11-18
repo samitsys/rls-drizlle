@@ -134,7 +134,7 @@ usam a exceção documental do AGENTS, sem alterar APIs externas.
   byte a byte. Templates11 e os outros cinco arquivos do manifesto próprio anterior
   mantêm seus hashes. Sem alteração de manifests/lock/pins/009/010/011/012/013.
 - Nenhum fonte Test2 em edição foi lido, alterado ou congelado aqui. As contraprovas
-  RUN-05/07 permanecem com seu owner. AGENTS/story/plano/ledger/Askawai intocados.
+  RUN-05/07 permanecem com seu owner. AGENTS/story/plano/ledger/consumidor externo intocados.
 - Execuções: baseline/hash+raw8438; patches GATE; correção textual de brace omitida
   (**falha própria**, sem checker); leitura do novo407190 e docs já consultados;
   patches RUN; readback/hash/serialização; reconciliação RUN-03 com containment009.

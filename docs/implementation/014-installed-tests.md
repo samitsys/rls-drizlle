@@ -112,7 +112,7 @@ para hashear. Valores null no JSON significam ausência, nunca hash inventado.
 Zero TMP, child de produto, Pool/socket/HTTP/PG/container/rede alocado: cleanup0
 por não alocação; nenhuma inspeção de recursos do outro owner. TSC/lint/test/build/
 pack/install/ci/audit/import JS/runtime **NOT_RUN**. G3 exatas7/native1 não TSC PASS;
-G5 **NOT_RUN**, sem waiver. Nenhuma publicação/push/PR/Askawai write ou subagente.
+G5 **NOT_RUN**, sem waiver. Nenhuma publicação/push/PR/consumidor externo write ou subagente.
 
 **Memória consultada: sim.** Reaproveitados desenho/delta/QA e contexto recebido;
 nenhuma página durável ou handoff criado. Autor não aprova a própria entrega.

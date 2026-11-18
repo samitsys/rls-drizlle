@@ -81,7 +81,7 @@ documentação major não certifica suporte ao patch.
 **Zero imports/runtime Node de produto, compiler/lint/typecheck/test/build/pack/DB
 autorais.** Tudo novo NOT_RUN. Cleanup autoral: **0 recursos de produto criados,
 0 resíduos próprios**; sem declaração de cleanup global. Sem subagentes, polling,
-autoaprovação, ledger/story/AGENTS/Askawai writes, publish/push/PR/commit.
+autoaprovação, ledger/story/AGENTS/consumidor externo writes, publish/push/PR/commit.
 
 Memória consultada: **sim**,594b/5e8f/1a52/1386/3a322/9148 e query bin/mode reutilizados.
 **Exatas7/native1 não é TSC/G3 PASS; G5 strict0 obrigatório, ainda NOT_RUN.** Parada

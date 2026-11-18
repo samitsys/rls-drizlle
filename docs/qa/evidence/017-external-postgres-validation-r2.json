@@ -84,6 +84,11 @@
     "bytes": 38315,
     "sha256": "f255bfcb2792217d0247317afdb77729cd6cdf14d0b24dfffccdbea00388f602"
   },
+  "sanitizedSnapshot": {
+    "path": "docs/qa/evidence/017-external-postgres-provision-v1.tgz",
+    "bytes": 37401,
+    "sha256": "1883e85a70c73692e2a2db28a0549aaed4ba08ddcd2ebde7def6be6f08f90a43"
+  },
   "diagnostic": {
     "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-create-diagnostic.json",
     "bytes": 644,

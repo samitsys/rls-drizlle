@@ -1525,7 +1525,7 @@ interrompê-lo antes do cleanup normal:
 - Containers/network Docker residuais nomeados `rls004-c-*`/`rls004-n-*`
   (dois pares, hashes `4ac39fe5...`/`6b3f55c7...`) — removidos por nome
   próprio da convenção do fixture-runner (`docker rm -f`/`docker network rm`),
-  sem tocar `askawai-dev-postgres-1` (pré-existente, confirmado intocado
+  sem tocar `external-consumer-dev-postgres-1` (pré-existente, confirmado intocado
   por `docker ps -a`/`docker network ls` após a remoção).
 
 Diretórios/arquivos efêmeros de `HOME`/`TMPDIR`/npm config criados para o

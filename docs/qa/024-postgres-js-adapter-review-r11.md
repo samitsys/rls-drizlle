@@ -18,7 +18,7 @@ fixture compartilhada `fullReportFixture`, nunca chama tsc de verdade)
 **não foi atualizado em conjunto**. Story continua **Review**; nenhum
 status/ledger alterado por esta QA.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r11/`](evidence/024-postgres-js-adapter/r11/).
 Motivo da rodada: remediação F024-R10-01 corrigida em dois achados (achado1
 pelo Dev em `installed-consumer.integration.ts`, achado2 pelo coordenador em
@@ -267,7 +267,7 @@ confirmada na lane units, que é gate anterior na ordem admitida
 ## Freeze, versões e emissão
 
 Node `26.13.0`/npm `11.20.0` absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i`: `HOME`/`TMPDIR` redirecionados para diretório efêmero próprio da
 sessão fora do repositório, `PATH` restrito a node pinado + binários de
 sistema + docker, `npm_config_userconfig`/`globalconfig`/`cache`/`registry`
@@ -312,7 +312,7 @@ escalation ou replay diagnóstico de produto além do necessário.
 | `npm run test:example` (sem `--artifact`) | Confirmar dependência documentada | 1 | `INSTALLED_WRAPPER_FAILED` — esperado, `example` exige `--artifact` |
 | `node scripts/run-example.mjs --artifact <tgz>` | Alcançar `example` pela 1ª vez com artefato real | 0 | **`R014_ENTRY_CHECKED_NOT_QA_APPROVED` — primeira aprovação da história** |
 | isolamento de causa raiz de F024-R11-01 (leitura cruzada `installed-consumer.integration.ts`/`package-content.test.ts`) | Confirmar causa exata da regressão de units | — | array `codes` independente em `package-content.test.ts:960`, índices 9/10 ainda `TS2740` |
-| `docker ps -a` / `docker network ls` (antes e depois) | Verificação independente de cleanup | 0 | ambos vazios além do pré-existente `askawai-dev-postgres-1`/`askawai-dev_default`, intocados |
+| `docker ps -a` / `docker network ls` (antes e depois) | Verificação independente de cleanup | 0 | ambos vazios além do pré-existente `external-consumer-dev-postgres-1`/`external-consumer-dev_default`, intocados |
 | `ls .checked-lease` | Verificar órfão | 1 (ENOENT) | diretório inexistente, sem lease órfão |
 | cópia de evidências + remoção dos `014-run-*`/diretórios efêmeros desta sessão | Cleanup final | — | sem resíduo remanescente |
 
@@ -329,7 +329,7 @@ campos de stats zerados. `cleanup` reportado pelo próprio fixture-runner:
 Verificação **independente** desta QA (fora do self-report dos runners):
 `docker ps -a`/`docker network ls`, antes e depois de toda a suíte,
 retornaram apenas o container/rede pré-existentes e alheios
-(`askawai-dev-postgres-1`/`askawai-dev_default`), não tocados.
+(`external-consumer-dev-postgres-1`/`external-consumer-dev_default`), não tocados.
 `.checked-lease/` ausente (sem lease órfão). Os dois diretórios `014-run-*`
 retidos por `consumer`/`example` (local real: `TMP` fixo
 `/private/var/.../T/opencode/`, hardcoded no script, não dentro do

@@ -12,10 +12,10 @@ consumidor, todos sem skips/pendências. Native exits do consumidor0.
 **Typecheck da biblioteca continua native1, exatamente quatro TS2420 admitidos;
 não é TSC strict PASS ou declaração de compatibilidade universal.**
 
-O [FAIL da V1](018-askawai-consumer-validation.md) permanece histórico, sem
+O [FAIL da V1](018-external-consumer-validation.md) permanece histórico, sem
 reescrita. F1 somente está fechado para o novo artefato019: bootstrap Observe real
 e chamadas autenticadas A/B/A concluíram **sem skip específico RLS**, atravessando
-a facade instrumentada. Nenhuma instalação/sync no Askawai real, mudança de story,
+a facade instrumentada. Nenhuma instalação/sync no consumidor NestJS externo real, mudança de story,
 fonte/dependência real, publicação, commit/push/PR ou deploy pela QA.
 
 ## AC1–6 e revisão do delta
@@ -26,7 +26,7 @@ fonte/dependência real, publicação, commit/push/PR ou deploy pela QA.
 | AC2 | **PASS.** `nest-module.test.ts:44–76,82–139`: get trap substitui métodos, cache WeakMap, `Reflect.apply` síncrono sem `async` no wrapper. Contraprova distingue frozen data/accessors, exige TypeError antes da chamada anterior, argumentos intactos, mesma Promise e mesma exceção síncrona. DI verifica descritores/estabilidade/imutabilidade e identidade distinta do wrapper. |
 | AC3 | **PASS no recorte.** Gates eager/closed, mistura dos quatro entrypoints, duplicatas, reexport, contexts independentes, interrupção durante await e negativos foram mantidos. Matriz request scope56:8 isolados/32 DEFAULT/16 REQUEST, ambas as ordens,28 wrapped/28 sem proxy. Factory REQUEST/authorizer/acquire continuam zero nos negativos pertinentes; Pool consumer-owned. |
 | AC4 | **PASS com admissão ADR0010, não TSC PASS.** Uma execução dos quatro gates; freeze integral antes/depois idêntico, negativos e flags preservados. |
-| AC5 | **PASS.** Mesmo tgz novo instalado fisicamente no snapshot, peers efetivos Askawai;84 casos originais e variante3/3 com Observe real, transaction HTTP A/B/A, PostgreSQL real/roles restritas e cleanup verificado. |
+| AC5 | **PASS.** Mesmo tgz novo instalado fisicamente no snapshot, peers efetivos consumidor NestJS externo;84 casos originais e variante3/3 com Observe real, transaction HTTP A/B/A, PostgreSQL real/roles restritas e cleanup verificado. |
 | AC6 | **NOT_EXECUTED.** Nenhum sync/instalação gerenciada no checkout real. Coordenador deve comparar o destino com o manifest58 abaixo e preservar o estado corrente. |
 
 O delta de inputs desde Q2 é **exatamente os dois arquivos autorizados** dos10093
@@ -72,7 +72,7 @@ usou JS do tarball, nunca fontes TS da lib. Sem download/store/manifest/lock alt
 
 Coletor e leitor Q2 copiados para019, mantendo descoberta/validação original de
 versões e paths; adaptações de destino, allowlist de dois arquivos/hashes e
-contagem da contraprova. Cwd `/Users/satanare/dev/rls-drizzle`, Node26.13.0 absoluto,
+contagem da contraprova. Cwd `/workspace/operator/dev/rls-drizzle`, Node26.13.0 absoluto,
 PATH da mesma versão e TMPDIR aprovado. Raws em
 `evidence/019-observe-method-accessors/library/`.
 
@@ -94,9 +94,9 @@ Sem transformar emissão experimental em TSC/G3/G5 PASS.
 ## Execução2 — consumidor atual, pacote instalado
 
 Snapshot novo, não reutilização do conteúdo antigo018. HEAD de proveniência:
-`c3983827a05edf2f91947e5a826835001dcacae3`; git status inicial limpo, diferente do
+`[revisão omitida]`; git status inicial limpo, diferente do
 HEAD/WIP da V1. Foram capturados161 arquivos por bytes, incluindo a implementação
-atual auth/Identity/contracts, testes atuais e migration auth_tokens. Nenhum arquivo
+atual auth/Identity/contracts, testes atuais e migration [migração de autenticação omitida]. Nenhum arquivo
 original foi revertido para obter esse estado; alterações/commits entre V1 e esta
 captura são externos. Captura estável na primeira tentativa, antes = cópia = depois.
 
@@ -107,7 +107,7 @@ links/realpaths e manifests físicos das dependências diretas também idêntico
 não se reivindica um hash integral de cada arquivo transitivo do store.
 Sem copiar `.env`, `.git`, credenciais, caches, dist ou node_modules originais.
 
-Peers via links absolutos da instalação Askawai: common/core/testing12.3.3,
+Peers via links absolutos da instalação consumidor NestJS externo: common/core/testing12.3.3,
 Observe0.3.22, Drizzle1.0.0-rc.5, pg/@types8.23.1, reflect-metadata0.2.2,
 rxjs7.8.2. Vitest4.1.12, Vite8.2.2, API TS6.0.3 e contracts TS7.0.2.
 Realpaths/hashes em `consumer/06-dependencies-before.json`, `09-install-proof.json`
@@ -116,12 +116,12 @@ cópias; seu dist foi gerado dos fontes copiados, não emprestado do checkout re
 
 Ferramentas diretas instaladas, sem pnpm/corepack. Antes dos gates, preflight
 confirmou `tsgolint` nativo7.0.2005 executável e presente no PATH por symlink próprio
-para o bin físico Askawai; não repetiu a falha de lint da V1.
+para o bin físico consumidor NestJS externo; não repetiu a falha de lint da V1.
 
 Cwd base:
-`/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/consumer019-PO06MP/askawai`.
+`/tmp/external-consumer-snapshot`.
 API=`apps/api`, contracts=`packages/contracts`. CLI sempre com
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`.
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`.
 
 | Escopo/comando equivalente ao script real | UTC início → fim | Native exit | Resultado |
 | --- | --- | ---: | --- |
@@ -171,8 +171,8 @@ antes do cleanup. Não houve edição do checkout real.
   grava IDs sintéticos/status, não cookies/tokens/payloads.
 - Pool real da aplicação com **max1**, backend PID **129** antes/depois; três GUCs
   ausentes após as chamadas (normalizados por NULLIF), leitura de users sem contexto0.
-- Quinze tabelas public: owner `askawai_migrator`, RLS e FORCEtrue em todas;
-  `askawai_app` sem superuser/BYPASSRLS.
+- Quinze tabelas public: owner `external-consumer_migrator`, RLS e FORCEtrue em todas;
+  `external-consumer_app` sem superuser/BYPASSRLS.
 
 A variante3/3 contém os dois testes originais e **um cenário novo** com três
 requisições autenticadas; não são três testes novos nem rerun dos82 casos restantes.
@@ -239,7 +239,7 @@ de gate. A falha antiga de PATH/lint da V1 não foi repetida.
 Sem retrabalho de prompt, subdelegação, CodeRabbit, baseline por inércia ou nova
 arquitetura. Critério de parada atingido após library + consumer + variante.
 **Recomendação:** coordenador pode prosseguir ao sync local condicionado do mesmo
-tgz validado, verificando os58 hashes no destino e o estado atual do Askawai. Isso
+tgz validado, verificando os58 hashes no destino e o estado atual do consumidor externo. Isso
 não é aprovação de AC6 já executado nem autorização para mudar vendor/manifest/lock.
 
 **Memória consultada: sim** — query019/Observe e contexto recebido012/ADR0010/F1V1.

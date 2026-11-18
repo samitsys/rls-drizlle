@@ -101,4 +101,4 @@ falha própria ou retrabalho de prompt nesta rodada. Critério: finding funciona
 
 **Memória consultada: sim, reaproveitada** —c1d7/5bdf/9f247/ADR10/M4/6125.
 Docs Node26 URL/fs/child_process/test, npm11/TS7.0.2 reutilizadas; sem API nova.
-Sem source/manifest/config/lock/AGENTS/story/ledger/Askawai/remote/publish/push/PR writes.
+Sem source/manifest/config/lock/AGENTS/story/ledger/consumidor externo/remote/publish/push/PR writes.

@@ -158,7 +158,7 @@
     "pipelinesScriptsOriginalNegativesPinsConfigsModified": false,
     "packageApiOrReportAuthorityContractsChanged": false,
     "runtimeCompilerG5StrictZeroFenceChanged": false,
-    "ledgerStoryAGENTSAskawaiOldEvidenceWritten": false
+    "ledgerStoryAGENTSExternalConsumerOldEvidenceWritten": false
   },
   "documentation": {
     "reusedFromTask": "Node26 fs/child_process/test, npm11, TypeScript and Nest12.3.3 controllers documentation already consulted; Nest recommends @types/express and local5.0.6 was checked by coordinator/QA. New code is internal JSON/hash logic plus previously documented fs APIs.",

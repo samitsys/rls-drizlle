@@ -6,7 +6,7 @@ ao abrir uma worktree nova. Não é ADR final, story Ready, teste ou suporte nov
 
 ## Local e base
 
-- Worktree: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+- Worktree: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 - Branch: `opencode/x02`.
 - HEAD base: `cf8d84852bbb6355b2049d9a3b0c37747d123809`.
 - Base efetiva: working copy de `x01-cli`, incluindo alterações não commitadas
@@ -67,7 +67,7 @@ APIs, versões e arquivos concretos ainda serão definidos e validados no desenh
   cancelamento não justificam vazamento de contexto, sucesso falso ou resíduos.
 - Manutenção e compatibilidade por driver/modo/configuração, com documentação e
   QA independente; o core não passa a depender obrigatoriamente dos dois drivers.
-- Sem merge, alteração do Askawai, commit, push, PR, publicação ou recurso externo.
+- Sem merge, alteração do consumidor NestJS externo, commit, push, PR, publicação ou recurso externo.
 
 ## O que foi transportado e o que não foi
 
@@ -78,7 +78,7 @@ patch aplicado em dependências desta worktree, compilação ou teste aqui.
 Não foram copiados `node_modules`, outputs `dist`/`.test-dist`, receipts de compiler,
 `.env`, configurações pessoais nem a totalidade dos brutos/logs de QA. Os registros
 copiados descrevem a execução histórica no local original, não nova aprovação X02.
-Retentor completo das provas: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+Retentor completo das provas: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 
 Antes de futura execução, instalar a base normalmente no runtime pinado e aplicar
 explicitamente o helper de typings conforme o [guia020](../implementation/020-types-patch-delivery.md).

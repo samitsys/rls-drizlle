@@ -113,7 +113,7 @@
     "reportIpcAuthoritySharedContractsChanged": false,
     "assertInstalledReportAndAll41CaseIds23NegativesChanged": false,
     "oldReportsCopiedOrEdited": false,
-    "ledgerStoryPlanAGENTSAskawaiEdited": false,
+    "ledgerStoryPlanAGENTSExternalConsumerEdited": false,
     "qaRetainedLeaseTmpInspectedOrMutated": false,
     "globalCleanupClaimed": false
   },

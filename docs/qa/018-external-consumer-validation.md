@@ -1,8 +1,8 @@
-# QA018 — consumidor Askawai
+# QA018 — consumidor consumidor NestJS externo
 
 ## Veredito
 
-**FAIL — não sincronizar o pacote018 no Askawai.** QA independente em
+**FAIL — não sincronizar o pacote018 no consumidor externo.** QA independente em
 06/11/2026; classe A, validação moderada, sem implementação ou transição de story.
 O bootstrap real com `NestFactory.create(AppModule, { instrument: ObserveInstrument })`
 falha **com e sem o predicado de workaround**. A falha concreta está na combinação
@@ -59,7 +59,7 @@ supressão, alteração de SQL/policies ou correção de produto pela QA.
   `a7986fec0028d6c37ccdfa99558dc1657c3381dce5bc988cf12507e9b13b6187`.
 - `npm pack --json --pack-destination <owned>` normal, manifest sem prepack;
   nenhuma publicação. Tarball preservado em
-  [`evidence/018-askawai-consumer-validation/attempt-2/rls-drizzle-tenancy-internal-018-7ccb62f7.tgz`](evidence/018-askawai-consumer-validation/attempt-2/rls-drizzle-tenancy-internal-018-7ccb62f7.tgz).
+  `evidence/018-external-consumer-validation/attempt-2/rls-drizzle-tenancy-internal-018-7ccb62f7.tgz` (referência histórica).
 - **SHA256:** `7ccb62f74bf3ff0bc25f3c53f73ba0648f5240a8ca1ab77ae24c1515def0a3f5`;
   54401 bytes,59 membros (manifest +58 outputs), bin executável. Inventário completo
   no raw `02-tar-inventory.json`; hashes ligados ao receipt em `03-artifact.json`.
@@ -67,7 +67,7 @@ supressão, alteração de SQL/policies ou correção de produto pela QA.
   os58 JS/declarations foram comparados byte a byte por SHA256 com o receipt Q2.
   `nest/module.js`: `d719afca2308500263244260e3e6c238af344aadbde397451f403b83f0b887f7`.
   Nenhum fonte TS da biblioteca no runtime.
-- Peers resolvidos por links absolutos para a instalação física **do Askawai**:
+- Peers resolvidos por links absolutos para a instalação física **do consumidor NestJS externo**:
   Nest common/core12.3.3, Drizzle1.0.0-rc.5, pg/@types8.23.1,
   reflect-metadata0.2.2 e rxjs7.8.2. Observe0.3.22, testing12.3.3,
   Vitest4.1.12 e Vite8.2.2 também são os do consumidor. Realpaths completos em
@@ -78,13 +78,13 @@ supressão, alteração de SQL/policies ou correção de produto pela QA.
 
 ## Gates executados uma vez
 
-Runtime absoluto: `/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`.
+Runtime absoluto: `/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`.
 Ferramentas acionadas diretamente pelos respectivos CLI instalados, com PATH/env
 por allowlist; argv físicos completos, cwd, UTC, stdout/stderr e native exits
 estão em cada raw e em `attempt-2/49-executions.json`.
 
 Cwd base do snapshot:
-`/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/consumer018-1oIYYT/askawai`.
+`/tmp/external-consumer-snapshot`.
 `API` abaixo significa `apps/api`; `contracts`, `packages/contracts`.
 Horários UTC de06/11/2026:
 
@@ -134,10 +134,10 @@ teste foi reexecutado para corrigir essa interpretação. Totais aprovados disti
 
 ## Snapshot, WIP e integridade
 
-HEAD de proveniência: `9ea82f4035e9415ad7e95dfce910bb953dd45516`.
+HEAD de proveniência: `[revisão omitida]`.
 Captura de159 arquivos estabilizada na primeira cópia, hashes antes = copiados =
 depois, incluindo auth/Identity/contracts WIP e migration
-`20261106192327_auth_tokens`. Proveniência Git separada do conteúdo não commitado.
+`[migração de autenticação omitida]`. Proveniência Git separada do conteúdo não commitado.
 Não foram copiados `.env`, `.git`, credentials, caches, dist ou node_modules.
 
 - Digest do snapshot: `0e85ddc073cdc741b53dce9193fdc565ff51fe5e12535b0f5c2aab4a55d20797`.
@@ -168,9 +168,9 @@ Não foram copiados `.env`, `.git`, credentials, caches, dist ou node_modules.
   `c007e0fee6a939d9a09d262cba07edb51b6f446c647f38e5e1263fcb23574e0f`;
   SHA privado `60e75fadee0ec5aca3b2c35aa0217dca837b824a498f666b855b6cd139a9ff31`.
   Bootstrap/migrations existentes foram executados somente nesse servidor.
-  As migrations versionadas usaram a conexão explícita `askawai_migrator` do
+  As migrations versionadas usaram a conexão explícita `external-consumer_migrator` do
   harness; não houve coleta adicional do catálogo de owners das tabelas.
-- Role `askawai_app`: `rolsuper:false`, `rolbypassrls:false`, `rolcreatedb:false`;
+- Role `external-consumer_app`: `rolsuper:false`, `rolbypassrls:false`, `rolcreatedb:false`;
   migrator também false nesses atributos. Testes reais verificaram FORCE/RLS.
 - ObserveInstrument permaneceu real; sem `enabled:false`. Nenhum segredo foi
   herdado; AppModule recebeu os placeholders existentes. `OBSERVE_ENDPOINT`
@@ -179,7 +179,7 @@ Não foram copiados `.env`, `.git`, credentials, caches, dist ou node_modules.
   credenciais impede exportação conforme README0.3.22/documentação já consultada;
   não se afirma uma captura de rede universal. Nenhum serviço remoto habilitado.
 - O abort do Nest impediu `afterAll` dos dois bootstraps: antes da remoção ainda
-  existiam `askawai_test_57cbb59892df4a4d` e `askawai_test_98f1f585d56045ae`,
+  existiam `external-consumer_test_57cbb59892df4a4d` e `external-consumer_test_98f1f585d56045ae`,
   sem sessões client residuais. **Não ocultado como cleanup normal do harness.**
   O `finally` externo removeu o servidor exclusivo/tmpfs, destruindo ambos os DBs,
   e removeu a rede após conferir labels/IDs. Sem prune ou remoção alheia.
@@ -202,18 +202,18 @@ Não foram copiados `.env`, `.git`, credentials, caches, dist ou node_modules.
 | Verificação final50,19:43:36 UTC | Confirmar cleanup pós-abort, sem produto | IDs ausentes e sockets fechados; nenhuma nova suíte. |
 
 Sem retrabalho de prompt, subdelegação, CodeRabbit, baseline por inércia,
-instalação no Askawai real, commit/push/PR, publicação ou mudança de story.
+instalação no consumidor NestJS externo real, commit/push/PR, publicação ou mudança de story.
 **Próxima ação:** devolver F1 ao coordenador. Bloquear sync local do018 até
 correção e validação focal com o Observe real; preservar a instalação vendor atual.
 Lint consumidor continua pendente por falha de instrumentação da QA, separado de F1.
 
 **Memória consultada: sim** — briefing/lista/query018, resumo do coordenador sobre
-012/ADR0010 e histórico Askawai; nenhum handoff de outra sessão foi consumido.
+012/ADR0010 e histórico consumidor NestJS externo; nenhum handoff de outra sessão foi consumido.
 **Documentação reaproveitada:** grounded-docs Nest12.3.3 custom providers/lifecycle/
 Reflector e SDK Observe (`docs.nestjs.com/observability/sdk`), conferida contra
 Observe0.3.22 instalado. Sem nova implementação/API externa ou pesquisa redundante.
 Fontes dos coletores e raws em
-[`evidence/018-askawai-consumer-validation/`](evidence/018-askawai-consumer-validation/).
+`evidence/018-external-consumer-validation/` (referência histórica).
 Evidências permanecem locais no diretório ignorado, sem staging forçado.
 Conferência final `git diff --check`: exit0; `git status --short` mostrou somente
 o novo relatório QA além das alterações preexistentes visíveis. Registro do

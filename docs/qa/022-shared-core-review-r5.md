@@ -202,7 +202,7 @@ control/transient/marker confirmados ausentes. Nenhum recurso desconhecido remov
 `node_modules`, patches prévios e image cache são preexistentes/intencionais.
 
 R1–R4 preservados; implementação/manifest/lock/config/story/ledger intactos.
-Sem commit, push, PR, publicação, Askawai, correção QA ou replay. Coordenador recebe
+Sem commit, push, PR, publicação, consumidor NestJS externo, correção QA ou replay. Coordenador recebe
 um finding consolidado e o FAIL; nova execução requer remediação/motivo novo.
 
 **Memória consultada: sim.** MCP briefing/handoff e busca global sem hits úteis

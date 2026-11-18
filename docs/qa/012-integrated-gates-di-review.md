@@ -41,7 +41,7 @@ Sem finding adicional de tipos, isolamento ou DI neste recorte.
 Node absoluto `v26.13.0`; npm do mesmo PATH `11.20.0`; TypeScript/native
 `7.0.2`, tipos Node `26.6.6`; Drizzle **`1.0.0-rc.5` exato**; pg/types `8.23.1`;
 Nest common/core/platform-express `12.3.3`, reflect `0.2.2`, rxjs `7.8.2`,
-typesExpress `5.0.6`. Cwd `/Users/satanare/dev/rls-drizzle`, UTC05/11/2026.
+typesExpress `5.0.6`. Cwd `/workspace/operator/dev/rls-drizzle`, UTC05/11/2026.
 
 | Comando | UTC início → fim | PID/PGID | Resultado |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ Nenhum protocolo HTTP novo foi escrito/executado aqui.
 Uma saída de inspeção excessiva/truncada é **falha própria de instrumentação**,
 não finding de produto; somente a leitura foi estreitada, sem repetir testes.
 Sem retrabalho de prompt, subagentes, polling operacional, autofix, retry,
-publish/push/PR/Askawai writes ou mudança de lifecycle.
+publish/push/PR/consumidor externo writes ou mudança de lifecycle.
 
 **Não GATES_DI_VALIDATED_PENDING_HTTP. Não G3 PASS/G5/Done/compatibilidade.**
 Evidência autocontida: [`evidence/012-integrated-gates-di-review.json`](evidence/012-integrated-gates-di-review.json).

@@ -158,7 +158,7 @@ testes. B014 é finding superveniente separado; zero retrabalho de prompt.
 Nenhum TMP, child de Node/npm/compiler/produto, grupo gerenciado, Pool/app/socket/
 HTTP/PG/container/rede alocado. **Cleanup0 por não alocação**, resíduos owned zero;
 nenhum grupo/recurso compartilhado sinalizado/removido. Sem subagente, supervisor,
-polling, commit/push/PR/publicação/Askawai write. Story/ledger/plano/status intactos.
+polling, commit/push/PR/publicação/consumidor externo write. Story/ledger/plano/status intactos.
 
 ## Condição de retomada, sem espera ativa
 

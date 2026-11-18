@@ -24,7 +24,7 @@ novos/não exatos. TYPES native1; **G5 não passou**. Sem candidato privado comp
 | Receipts sob lease original |0|1,003036| Revalidar sem refazer gates |
 | `npm run test:consumer --workspace=packages/tenancy` |**1**|33,243307| PACK/proof atuais pelo produtor original |
 
-Node/npm em `/Users/satanare/.nvm/versions/node/v26.13.0/bin/`; ENV fechado com
+Node/npm em `/workspace/operator/.nvm/versions/node/v26.13.0/bin/`; ENV fechado com
 HOME/cache/configs/TMP próprios. Launcher/cancellation/supervisor009 originais.
 Collector executado uma vez; análise do mesmo raw enriquecida sem rerun de produto.
 
@@ -94,4 +94,4 @@ Core-only0 não é aprovação global. Cada tupla acima aparece uma vez no scope
 - Memória consultada: **sim**;d569/8ece/2f1c/7c14/a2c94/74a6/594b/1386 reutilizados.
   Docs Node26/npm11/TS7.0.2/Nest12.3.3/@typesexpress5.0.6 reutilizadas; execução
   26.13.0/11.20.0. Sem source/config/manifests/lock/flags/receipts manuais/status/
-  ledger/AGENTS edits, subagentes/autofix/retry/Askawai/prod/publish/push/PR.
+  ledger/AGENTS edits, subagentes/autofix/retry/consumidor externo/prod/publish/push/PR.

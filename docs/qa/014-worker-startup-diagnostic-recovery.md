@@ -83,4 +83,4 @@ password ou SQL real. Zero falha própria de instrumentação/retrabalho nesta r
 **Memória consultada: sim, reaproveitada** —5bdf/c1d7/ADR10/M4/6125.
 Docs Node26 URL.href/WHATWG consultadas pelo principal e Node net/fs/child_process
 da tarefa reutilizadas. Sem source/manifest/config/ledger/story edits, subagentes,
-autofix, remote/Askawai/publish/push/PR ou alteração de pins/política.
+autofix, remote/consumidor externo/publish/push/PR ou alteração de pins/política.

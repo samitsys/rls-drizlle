@@ -91,7 +91,7 @@ npm pack foi feito. Bijeção/closure são os guards internos sob teste.
 Execuções, todas **finding**: A1 QA/baseline/proteções/ausências; A2 append dos três
 grupos; A3 texto/hash/reconstrução e inventário37; A4 estes dois reports/readback.
 Sem falha de coleta/hunk, retry de gate ou retrabalho de prompt. Nenhum autor QA,
-subagente/poll/supervisor/publicação/push/PR/Askawai write. Uma QA conjunta após
+subagente/poll/supervisor/publicação/push/PR/consumidor externo write. Uma QA conjunta após
 fan-in Dev+Test pertence ao coordenador/revisor; não iniciada por este autor.
 
 **Zero Node/JS/npm/TSC/lint/test/build/pack/install/audit/network/DB/resources**.

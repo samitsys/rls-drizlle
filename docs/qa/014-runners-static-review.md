@@ -292,7 +292,7 @@ restrição de comandos; não se afirma selo final independente.
 Pool/socket/DB/container/rede criado; somente processos finitos de leitura/hash.
 
 Parada nos dois reports e parecer estático completo:10 grupos abertos, old closures
-preservados. Sem code/design/old-QA/ledger/story/plano/status/Askawai edits, subagente,
+preservados. Sem code/design/old-QA/ledger/story/plano/status/consumidor externo edits, subagente,
 polling, supervisor novo, nova frente ou gates. G5 zero continua obrigatório;
 G3 atual9/native1 está BLOCKED, não exatas7/TSC PASS;
 private0.0.0/UNLICENSED/licenças pendentes preservados.

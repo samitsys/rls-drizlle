@@ -48,12 +48,12 @@ Nenhum artefato fictício, export removido ou verificação afrouxada. **Zero fi
 
 ## Única rodada serial no root
 
-Node absoluto `/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo
+Node absoluto `/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo
 PATH11.20.0. TS/native7.0.2/typesNode26.6.6, Drizzle **1.0.0-rc.5 exato**, pg/types
 8.23.1; Nest common/core/platform-express12.3.3, reflect0.2.2, rxjs7.8.2,
 typesExpress5.0.6. Pins/lock/SRI/instalação anteriores reutilizados por igualdade de
 bytes/inventário físico; **nenhum install/ci/registry/audit novo**.
-Cwd `/Users/satanare/dev/rls-drizzle`, UTC05/11/2026.
+Cwd `/workspace/operator/dev/rls-drizzle`, UTC05/11/2026.
 
 | Comando | UTC início → fim | PID/PGID | Resultado |
 | --- | --- | --- | --- |
@@ -151,7 +151,7 @@ autofix, retry adicional, polling operacional ou subagente.
 
 **Não QA-C final, G5, Done ou compatibilidade Nest geral.** AC4/5/HTTP pendentes;
 011 Done/QA-B prévio não é reexecutado nem revogado. Nenhum publish/push/PR,
-Askawai write, instalação, nova frente ou transição de lifecycle.
+consumidor NestJS externo write, instalação, nova frente ou transição de lifecycle.
 
 Evidência autocontida: [`evidence/012-integrated-gate-fixes-review.json`](evidence/012-integrated-gate-fixes-review.json).
 

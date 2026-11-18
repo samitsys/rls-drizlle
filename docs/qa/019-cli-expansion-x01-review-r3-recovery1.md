@@ -10,13 +10,13 @@ receipt; faltam positivos PG X01/bin instalado, portanto não há aceite experim
 
 - **Recuperação explícita da falha própria de instrumentação**, não rodada geral,
   mudança de produto, novo freeze ou repetição autorizada dos quatro gates.
-- WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - Mesmo freeze30 R3, conferido antes/depois:
   `495c92fc5cdefe8cba5a1d85a30644d4d81823e433f6e76b237618e39f294312`.
   Mesmo array `{path,sha256}` ordenado por path, JSON compacto UTF-8 sem LF.
 - **95 arquivos históricos R1/R2/R3** conferidos intactos.24 paths protegidos de
   config/root/drizzle/nest/context também inalterados. Nenhuma edição de fonte,
-  testes, manifests, pins, story/ledger ou parent018/Askawai; nenhum subagente.
+  testes, manifests, pins, story/ledger ou parent018/consumidor externo; nenhum subagente.
 - Handoffs reconciliados pelo coordenador e conferidos antes da invocação:
   - `DOCTOR013_PROD_MAIN_SHA256=5c533a94f0048ca9f027717596cc4ca71dbade9c6fbbc8b3db07863286ebc692`;
     `src/cli/main.ts` byte-idêntico ao HEADbaseline autorizado.

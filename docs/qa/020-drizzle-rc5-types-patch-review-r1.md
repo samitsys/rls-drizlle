@@ -93,8 +93,8 @@ workspace não substitui essa evidência nem declara suporte CJS da biblioteca.
 
 ## Execuções realmente realizadas
 
-WT/cwd exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
-`node` e `npm` absolutos de `/Users/satanare/.nvm/versions/node/v26.13.0/bin/`;
+WT/cwd exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
+`node` e `npm` absolutos de `/workspace/operator/.nvm/versions/node/v26.13.0/bin/`;
 argv, timestamps, PID/PGID e exits estão nos sete `*-launch.json`,
 `*-invocation.json` e `*-runtime.json`. Helper abaixo é
 `packages/tenancy/compat/drizzle-rc5-exact-optional-types.mjs`;
@@ -152,7 +152,7 @@ lista posterior inventada. Leases workspace/patch ausentes.
 Nenhum recurso PostgreSQL/Docker criado nesta rodada; nada alheio foi removido.
 O workspace permanece intencionalmente **PATCHED**, não é resíduo a desfazer.
 Receipts parciais atuais foram preservados como produzidos; sem restauração de
-receipts antigos, despatch ou rollback parcial. Origem/018/Askawai sem escrita.
+receipts antigos, despatch ou rollback parcial. Origem/018/consumidor externo sem escrita.
 Sem commit/push/PR/merge/publicação ou mudança de story/ledger pelo QA.
 
 ## Arquivos da entrega e documentação

@@ -70,7 +70,7 @@ Manifests/config/contratos/old records/ledger/story/plano/status intactos.
 
 **Zero gates/Node/JS/npm/TSC/lint/test/build/pack/rede/DB/resources** nesta autoria.
 QA fará a rodada autorizada após fan-in com Dev; não a iniciei ou observei por polling.
-Sem subagentes, supervisor, publicação/push/PR/Askawai write. **Cleanup0 por não
+Sem subagentes, supervisor, publicação/push/PR/consumidor externo write. **Cleanup0 por não
 alocação**, zero TMP/children/Pool/socket/HTTP/PG/container/rede e nenhuma varredura
 de recursos alheios. G3 exact7/native1 não PASS; G5 zero obrigatório, sem novo waiver.
 

@@ -22,7 +22,7 @@
     },
     "changedInputsOrOpenFinding": "real callback API changed to TenantTransaction with db query view and own savepoint/rollback",
     "whyPriorEvidenceInsufficient": "old source references native transaction members; previous static review does not approve new bytes or pg-owned semantics",
-    "taskScope": "migration only, no new features/runtime/Askawai changes"
+    "taskScope": "migration only, no new features/runtime/ExternalConsumer changes"
   },
   "authorizedRepoWrites": [
     "docs/implementation/014-pg-owned-consumer-templates.md",
@@ -770,7 +770,7 @@
     "libraryTestsManifestsLocksOutputsPipelineHelpersQaStoriesPlansAgentesLedgerOrRootReadmeWritten": false,
     "oldFinalArchivesWritten": false,
     "test011WipOr012WipRead": false,
-    "askawaiReadOrWritten": false,
+    "externalConsumerReadOrWritten": false,
     "npmInstallCiRegistryTscNoEmitLintTestBuildPackAuditRuntimeOrSignals": false,
     "tarballFakeOrPlaceholderExecuted": false,
     "newSubagentsSupervisorOrPolling": false,

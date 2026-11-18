@@ -2,7 +2,7 @@
 
 ## Adendo019 — accessors instrumentáveis, aprovado em 06/11/2026
 
-Após o finding real [Observe/Askawai F1](../qa/018-askawai-consumer-validation.md),
+Após o finding real [Observe/consumidor externo F1](../qa/018-external-consumer-validation.md),
 o usuário aprovou “aplique”: manter os objetos frozen, mas expor `reserve`,
 `register`, hooks e `transaction` legacy/context por getters sem setter. Cada
 getter retorna a mesma função capturada em closure; não criar funções por leitura,

@@ -111,7 +111,7 @@ qualquer execução — não é um bug de tipos da lib (diferente do caso
   ambas idênticas —
   `{"unauthorizedMiss":"DENIED","missBeforeSet":null,"hitAfterSet":"value-A","aAfterDeleteA":null,"bAfterDeleteA":"value-B","revokedAfterWarm":"DENIED","stillPhysicallyPresent":"value-B-again","concurrentA":"concurrent-A","concurrentB":"concurrent-B","backendFailure":"BACKEND_FAILURE"}`.
   Zero resíduo do harness desta story confirmado por diff de `docker ps -a`
-  antes/depois (um container `askawai-push-db` não relacionado
+  antes/depois (um container `external-consumer-push-db` não relacionado
   desapareceu entre as rodadas — ambiente externo concorrente, mesmo
   padrão já observado e documentado na story038, estruturalmente
   impossível de ter sido causado por este harness que só age sobre seus
@@ -162,7 +162,7 @@ contaminação, falha de backend classificada como
 
 `docker ps -a` comparado antes/depois das 2 execuções da lane: única
 diferença é o timestamp "Up" de um container alheio e não relacionado
-(`askawai-test-w4c01`); zero container/rede criado por esta lane
+(`external-consumer-test-w4c01`); zero container/rede criado por esta lane
 sobrevivente.
 
 ### Reexecução dos demais gates

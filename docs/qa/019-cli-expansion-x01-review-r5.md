@@ -13,7 +13,7 @@ native1**. O parecer não reescreve nenhum desses relatórios.
 
 ## Escopo, freeze e proveniência
 
-- WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - Motivo: finding real **X01-R4-01** e delta de teste/helper, não retry de coleta.
 - Registro lido: `docs/implementation/019-cli-expansion-x01-installed-fixture-fix.md`.
   A inversão das três linhas reproduz exatamente o SHA R4: parâmetro `input`,
@@ -28,7 +28,7 @@ native1**. O parecer não reescreve nenhum desses relatórios.
 - **220 arquivos históricos** e **24 paths protegidos** conferidos intactos.
   Oito evidências R4 reutilizadas têm hashes em `r5/freeze-before.json`.
 - Sem alteração QA de fonte/teste, story/ledger, configs/pins/templates, receipt
-  manual, parent018 ou Askawai. Sem subagente, instalação WT, commit/push/PR/publicação.
+  manual, parent018 ou consumidor externo. Sem subagente, instalação WT, commit/push/PR/publicação.
 
 Evidências: `docs/qa/evidence/019-cli-expansion-x01-r5.json` e
 `docs/qa/evidence/019-cli-expansion-x01/r5/`. A análise é reproduzível por

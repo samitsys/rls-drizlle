@@ -1,10 +1,10 @@
 {
   "story": "017",
-  "scope": "Askawai consumer patch dependency alignment; class A; no public library code changed",
+  "scope": "consumidor NestJS externo consumer patch dependency alignment; class A; no public library code changed",
   "completedAt": "2026-11-06T14:02:51.581Z",
   "node": "v26.13.0",
   "packageManager": "pnpm@12.16.1",
-  "changedFiles": ["/Users/satanare/dev/askawai/apps/api/package.json", "/Users/satanare/dev/askawai/pnpm-lock.yaml", "/Users/satanare/dev/askawai/vendor/README.md"],
+  "changedFiles": ["/workspace/external-consumer/apps/api/package.json", "/workspace/external-consumer/pnpm-lock.yaml", "/workspace/external-consumer/vendor/README.md"],
   "nestResolved": {"common": "12.3.3", "core": "12.3.3", "platform-express": "12.3.3", "testing": "12.3.3", "microservices": "12.3.3"},
   "samePhysicalNestForConsumerAndLibrary": {"common": true, "core": true},
   "artifactSha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2",
@@ -21,7 +21,7 @@
   "instrumentationFailures": [
     {"classification": "falha própria", "detail": "Initial metadata lookup used CJS require.resolve on import-only library export; corrected to metadata directory lookup, without reinstall/test rerun"},
     {"classification": "falha própria", "detail": "Initial patch expected malformed .nvmrc seen earlier; file had already been corrected externally. Patch rejected without writes; current pin verified, user change preserved"},
-    {"classification": "falha própria", "detail": "Initial sibling memory lookup used guessed project key askawai; marker identifies askwai-2. Correct lookup used, no writes or tasks repeated"}
+    {"classification": "falha própria", "detail": "Initial sibling memory lookup used guessed project key external-consumer; marker identifies external-consumer. Correct lookup used, no writes or tasks repeated"}
   ],
   "limits": ["No PostgreSQL integration/E2E rerun, DB access, .env access, migration or external telemetry", "No full unrelated workspace gate", "Four admitted library TS2420 remain upstream; API typecheck0 is a distinct claim", "No commit, push, PR or publication"],
   "documentation": ["grounded-docs pnpm12 update CLI", "grounded-docs NestJS12 migration/package alignment"],

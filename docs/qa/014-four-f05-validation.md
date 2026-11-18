@@ -95,7 +95,7 @@ Motivos: finding+delta → focal/gates; warning não funcional → apenas cadeia
 não executada. Falhas próprias de instrumentação: triagem antiga do lint, delimiter
 de continuação e duas suposições do leitor (outcome/devOptional), corrigidas sobre
 mesmo raw/antes de executar produto. **Zero rerun de produto**, autofix ou subagente.
-Sem source/manifest/lock/ledger/story/remotos/Askawai/push/PR/publicação writes.
+Sem source/manifest/lock/ledger/story/remotos/consumidor externo/push/PR/publicação writes.
 
 **Memória consultada: sim, reaproveitada** — ADR10/M4/6125/b62f/4d4b/da6b.
 Docs reutilizadas: mysql2 3.24.6, Node26 fs/test/child_process, npm11.20,

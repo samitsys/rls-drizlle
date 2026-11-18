@@ -96,4 +96,4 @@ projeções/message hashes anteriores preservados, sem texto inventado/segundo T
 - Memória consultada: **sim**;8ece/2f1c/7c14/a2c94/74a6/594b/1386/3a322/9148.
   Docs reutilizadas Node26 fs/test/child_process, npm11, TypeScript7.0.2 e
   Nest12.3.3/@typesexpress5.0.6; execução26.13.0/11.20.0. DrizzleRC.5 intacto.
-  Sem pins/waivers/flags novos, Askawai/remotos/push/PR/publicação.
+  Sem pins/waivers/flags novos, consumidor externo/remotos/push/PR/publicação.

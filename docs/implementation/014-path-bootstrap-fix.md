@@ -58,7 +58,7 @@ nova não documentada; docs major não certificam suporte ao patch.
 **Zero Node/JS/npm/compiler/lint/test/build/gates/pack/install/audit/rede/DB autorais.**
 Tudo novo permanece NOT_RUN para QA independente. Cleanup autoral: **0 recursos de
 produto criados, 0 resíduos próprios**. Sem TMP de produto, subagentes, polling,
-autoaprovação ou alterações em suporte/manifests/flags/AGENTS/story/ledger/Askawai.
+autoaprovação ou alterações em suporte/manifests/flags/AGENTS/story/ledger/consumidor externo.
 
 Memória consultada: **sim**, QA612d/37&567/83aef e query de bootstrap reutilizados.
 **G3 exact7/native1 não é PASS; G5 strict0 obrigatório.** Parada no patch + reports,

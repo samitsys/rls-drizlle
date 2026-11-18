@@ -100,7 +100,7 @@ non_blocking_notes:
   - >
     Observação ambiental, não um achado da story: entre o baseline desta
     revisora e a checagem após a 1ª execução da lane, um container
-    pré-existente não relacionado (`askawai-c404-pg`, sem qualquer rótulo
+    pré-existente não relacionado (`external-consumer-c404-pg`, sem qualquer rótulo
     ou nome do padrão `rls038-*`/`OWNER_KEY` deste harness) desapareceu do
     `docker ps -a`. O mecanismo de cleanup desta story só localiza/remove
     recursos pelo próprio token aleatório via label, tornando

@@ -30,7 +30,7 @@ ESM único/NodeNext, workspace npm nativo, Node26.13.0/npm11.20.0/TS7.0.2,
 Drizzle1.0.0-rc.5 exato, pg/types8.23.1, Nest12.3.3/reflect0.2.2/rxjs7.8.2
 reaproveitados. Nenhuma descoberta de versão ou decisão estrutural nova: **sem ADR
 novo**. Metadados0.0.0/private:true/UNLICENSED não mudam. Liberação de publicação,
-nome de release, licença, push/PR e escrita no Askawai permanecem excluídos.
+nome de release, licença, push/PR e escrita no consumidor NestJS externo permanecem excluídos.
 
 ## 2. Arquivos, owners e comandos futuros
 

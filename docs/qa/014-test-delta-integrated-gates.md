@@ -55,8 +55,8 @@ Nenhuma promessa de mutation testing observado. Os34 grupos014 continuam
 
 ## Única rodada serial — resultados nativos
 
-Cwd `/Users/satanare/dev/rls-drizzle`. Node absoluto
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo PATH,
+Cwd `/workspace/operator/dev/rls-drizzle`. Node absoluto
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin/node`, npm do mesmo PATH,
 **11.20.0**. TS7.0.2 e native binary hash conferidos pelo009 original;
 Drizzle **1.0.0-rc.5** e instalação/pins anteriores conservados.
 
@@ -132,14 +132,14 @@ parser/classifier/verifier009 novos nem fontes usados pelos gates.
    de findings; nenhum comando de produto repetido.
 4. **falha própria:** leitura inicial do JSON omitiu `evidence/`; preview amplo de
    metadata truncou. Corrigidas apenas leituras, sem repetir gate ou classificar
-   isso como defeito do produto. `/Users/satanare/RTK.md` ausente, sem substituto.
+   isso como defeito do produto. `/workspace/operator/RTK.md` ausente, sem substituto.
 5. **finding/entrega:** dois records QA e fontes do coletor/analisador, sem escrever
    lifecycle/story/ledger/plano. Sem retrabalho de prompt, autofix ou subagentes.
 
 **STOP:** não avançar a build/pack/G5 com este grafo bloqueado. Coordenador consolida
 com o outro QA; nova rodada exige remediação e novo freeze/despacho. Não foram
 executados SQL/HTTP/consumer/example014/install/ci/audit/rede/Docker, nem simulados
-G5/candidato, publish/push/PR ou escrita Askawai. G4/G5 continuam sem waiver.
+G5/candidato, publish/push/PR ou escrita consumidor externo. G4/G5 continuam sem waiver.
 
 Memória consultada: **sim** — briefing/handoffs/query, QA012/coletor, QAf81,
 FINAL23f8/01570 e limites exact7 reutilizados. Handoffs de sessões ativas alheias

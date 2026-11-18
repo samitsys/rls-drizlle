@@ -94,4 +94,4 @@ após a barreira G5. Core-only observado não aprova entry/relatório/pacote int
   Docs Node26 fchmod/fs/test/child_process/npm11/TSConfig reutilizadas; major não
   certifica patch. TS7.0.2/Drizzle1.0.0-rc.5/pg8.23.1 e flags intactos.
 - Sem autofix/retry/subagentes, alteração de source/config/manifests/status/ledger/
-  Askawai, recursos produtivos/remotos ou publicação/push/PR. Primeiro G5 real atingido.
+  consumidor NestJS externo, recursos produtivos/remotos ou publicação/push/PR. Primeiro G5 real atingido.

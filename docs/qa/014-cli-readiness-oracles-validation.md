@@ -78,4 +78,4 @@ Nenhum requisito de RLS reaberto ou candidato/tipos/legalPASS concedido.
 Docs MCP Node26 net/child_process/fs/signals e pg8.23.1/pg-pool3.14.0 reutilizadas;
 startup conferido no pg8.23.1/serializer pg-protocol1.16.1, sem imports extras.
 Pins preservados. Sem source/manifests/lock/config/story/ledger/AGENTS edits,
-rootinstall/Askawai/remotos/push/PR/publish.
+rootinstall/consumidor externo/remotos/push/PR/publish.

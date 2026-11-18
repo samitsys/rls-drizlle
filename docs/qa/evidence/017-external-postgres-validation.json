@@ -171,12 +171,12 @@
     }
   ],
   "artifact": {
-    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
+    "path": "/workspace/operator/dev/rls-drizzle/docs/qa/evidence/014-cli-final-consumerResources-014-run-6ke6Qr-rls-drizzle-tenancy-internal-0.0.0.tgz",
     "bytes": 54322,
     "sha256": "08d00b5ad3a87d2e36f14ab374677f21dd169f1233849e60cec41536d0efecf2"
   },
   "qaCollector": {
-    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-supervise.mjs",
+    "path": "/workspace/operator/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-supervise.mjs",
     "bytes": 11427,
     "sha256": "922cd255a223e665cca3207898251cfd89a044236a7955aac01187729b3fcd47"
   },
@@ -207,7 +207,7 @@
     "exit": 1
   },
   "runnerReport": {
-    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-run.json",
+    "path": "/workspace/operator/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-run.json",
     "bytes": 4699,
     "sha256": "054913793d22f6bf8b7613079e8efae1511c2fc673e236f1a1523e9dba1fbed0"
   },
@@ -441,10 +441,10 @@
     "No installed runtime/RLS/fault validation occurred; no story017 closure or new support claim",
     "Prior014/c448/988 and ADR0010 four-error type waiver unchanged; no TSC/G3/G5 PASS",
     "Original .env was read only by runner into parent RAM; no credential/URI/SQL/error message/cause/stack/stdio payload persisted by QA",
-    "No retry/diagnostic SQL/core debugging/root install/build/pack/audit/Askawai/remote/publish/push/PR/source changes"
+    "No retry/diagnostic SQL/core debugging/root install/build/pack/audit/ExternalConsumer/remote/publish/push/PR/source changes"
   ],
   "analysisOnly": {
-    "path": "/Users/satanare/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-analysis.py",
+    "path": "/workspace/operator/dev/rls-drizzle/docs/qa/evidence/017-external-postgres-qa-analysis.py",
     "sha256": "010f50119caad72867faeee28ed75efa54069ec312cf377c6b81b17331014ce3",
     "productCalls": 0
   },

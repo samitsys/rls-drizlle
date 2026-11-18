@@ -341,7 +341,7 @@ revisora.
   story, nas 2 rodadas.
 - **Observação ambiental não atribuível a esta story:** entre meu baseline
   e a verificação após a 1ª execução, o container pré-existente
-  `askawai-c404-pg` (nome/rótulo sem qualquer relação com o padrão
+  `external-consumer-c404-pg` (nome/rótulo sem qualquer relação com o padrão
   `rls038-*`/`OWNER_KEY` deste harness) desapareceu do `docker ps -a`. O
   mecanismo de cleanup desta story só localiza/remove recursos pelo seu
   próprio token aleatório (`listed(..., byName: true)` filtra por

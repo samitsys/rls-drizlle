@@ -88,5 +88,5 @@ nunca impressas/persistidas. Reports/scripts QA são retenções deliberadas.
 **Memória consultada: sim** —017/preflight/c448/M4/ADR0010 e contrato faults233–317
 reutilizados. Docs MCP Node26/pg8.23.1/pg-pool3.14.0/PostgreSQL18 já consultadas,
 sem API externa nova. Sem alteração de source/config/manifest/lock/.env/story/
-ledger/Askawai/recursos existentes ou publish/push/PR. Critério: finding real da
+ledger/consumidor externo/recursos existentes ou publish/push/PR. Critério: finding real da
 preparação nova com cleanup owned comprovado; nenhuma nova rodada autorizada.

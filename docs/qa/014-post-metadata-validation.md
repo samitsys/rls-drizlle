@@ -86,4 +86,4 @@ IDs, não sweep. Nenhuma capability bruta/secret foi copiada. Bancos criados por
   Docs MCP Node26/npm11/PG18/Drizzle1.0 e docs metadata do coordenador reutilizadas.
 - Node26.13.0/npm11.20.0, TS7.0.2, Drizzle1.0.0-rc.5, pg8.23.1 e flags intactos.
   Sem subagentes, novo waiver, publicação/push/PR ou escrita em código/manifests/lock/
-  flags/AGENTS/story/ledger/plano/Askawai. Critério de parada atingido; sem retry.
+  flags/AGENTS/story/ledger/plano/consumidor externo. Critério de parada atingido; sem retry.

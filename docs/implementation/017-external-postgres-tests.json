@@ -138,6 +138,6 @@
     "Original target DB is not created/adopted; only maintenancepostgres and random test DB/role are authorized",
     "A live runner cannot prove its own PGID absent; external original009 observation remains required",
     "Process hard-kill, DDL uncertainty or broken connection may leave owned IDs requiring coordinator handling; such outcomes never become PASS",
-    "No ledger/story/old reports/core/config/env/Askawai writes and no subagent dispatch"
+    "No ledger/story/old reports/core/config/env/ExternalConsumer writes and no subagent dispatch"
   ]
 }

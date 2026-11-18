@@ -12,7 +12,7 @@ R7 permanece FAIL/CANCELLED/SIGKILL histórico, sem reclassificação ou ediçã
 
 ## Escopo, mudança e freeze
 
-WT único: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+WT único: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 Plano `docs/implementation/019-retained-validator-remediation-plan.md` lido
 integralmente. Motivo: **finding real X01-R7-01 +código novo de validator/unit**.
 Autor não executou gates/runtime; esta é a execução independente autorizada.
@@ -28,7 +28,7 @@ antes/depois, método path/SHA/JSON ordenado já usado. Somente dois paths mudar
 Prefixo dos dois: `packages/tenancy/`.29 outros arquivos idênticos, incluindo
 produto/PG/wire/facts9. **1100 históricos R1–R7,11 provas de reuso e599 arquivos
 do checkout preservados**. Sem escrita QA em fonte/teste, story/ledger, configs,
-pins/templates/deps, parent018/Askawai/origem. Nenhum agente adicional.
+pins/templates/deps, parent018/consumidor externo/origem. Nenhum agente adicional.
 
 Delta revisado: snapshots locais `ownFields/ownField` validam prototype plain/null,
 keys string sem Symbols, descriptors próprios data/enumerable sem invocar getters.

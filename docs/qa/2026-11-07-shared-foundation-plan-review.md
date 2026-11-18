@@ -6,7 +6,7 @@ preparação executável, implementação, dependências, suporte ou integraçã
 
 - Data: 07/11/2026.
 - SessionID: `ses_e4859426effeOhGt0LjQPJrzjt`.
-- Cwd: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+- Cwd: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 - HEAD: `cf8d84852bbb6355b2049d9a3b0c37747d123809`; WIP020/021 integra a base efetiva.
 - Única escrita desta QA: este relatório, via `patch`. Ledger é do coordenador.
 
@@ -30,7 +30,7 @@ o novo feature-impact. Paths completos estão acima.
 | Gates e receipt globais preservados | Plano:203–232; snapshot/checker em `packages/tenancy/scripts/type-diagnostics.mjs:101–117,177–180`. Lint/typecheck/units/build uma vez por snapshot; seleção manual somente de lanes caras, sem narrowing do checker ou receipt reciclado | PASS |
 | Reúso não concede PASS ao novo candidato | Plano:210–246. Análise de inputs/deps/outputs e QA explícitas; dependência nova não herda compatibilidade por hash do core. Novo candidato exige pack/install/import/types/optional peers e composição próprios | PASS |
 | Extensões de distribuição independentes | Plano:133–149,171–178; TSV:6,34. Entrypoints/peers enumerados, autoridade independente do tarball, sem wildcard/self-approval. Root pode manter dois exports runtime; validator atual precisa mudança explícita | PASS |
-| Autoridade e continuidade | Plano:3–8,61–68,180–196; roadmap:7–11; ledger:9–20. X03–X05 condicionais; composição018/019 só futura, sem incorporar main, instalar, implementar, Askawai, commit, serviço ou recurso externo | PASS |
+| Autoridade e continuidade | Plano:3–8,61–68,180–196; roadmap:7–11; ledger:9–20. X03–X05 condicionais; composição018/019 só futura, sem incorporar main, instalar, implementar, consumidor NestJS externo, commit, serviço ou recurso externo | PASS |
 
 **Findings por severidade/path/linha/impacto: nenhum.** As pendências listadas em
 plano:248–268 são bloqueadores honestos do futuro freeze, não falhas deste
@@ -106,7 +106,7 @@ preparação/reúso, não repetição da QA dos macroplanos:
 | `git diff --check` | Exit0; whitespace dos três arquivos novos/adendo também conferido separadamente |
 | `patch` | Escrever somente este parecer permitido |
 
-Limitações/falhas próprias: `/Users/satanare/RTK.md` não existe no path indicado
+Limitações/falhas próprias: `/workspace/operator/RTK.md` não existe no path indicado
 pelas regras pessoais; leitura retornou File not found, sem efeito no produto.
 A ausência dos arquivos de persona QA foi informada na delegação e não foi
 pesquisada novamente. Zero correções de parser, reruns de produto, retrabalho de

@@ -11,7 +11,7 @@ aprovação dessas duas lanes relatada pela QA R11 e não re-verificada pelo
 coordenador nesta entrega ("Nenhum gate de SQL/Docker ... foi re-executado
 por esta autoria"). **F024-R12-01** (novo). Veredito: **FAIL**.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r12/`](evidence/024-postgres-js-adapter/r12/).
 Motivo da rodada: remediação F024-R11-01 (candidato R13, 1 arquivo,
 `package-content.test.ts`), não rerun do mesmo código. Sessão QA nova.
@@ -200,7 +200,7 @@ Provas: [`source-lane.stdout.log`](evidence/024-postgres-js-adapter/r12/source-l
 ## Freeze, versões e emissão
 
 Node `26.13.0`/npm `11.20.0` absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i` nas tentativas 1/2/4: `HOME`/`TMPDIR` redirecionados para diretório
 efêmero próprio da sessão fora do repositório, `PATH` restrito a node pinado
 + binários de sistema + docker, `npm_config_userconfig`/`globalconfig`/
@@ -248,7 +248,7 @@ F024-R12-01.
 | `npm run test:consumer` (shell normal, tentativa 3) | Descartar artefato do ambiente saneado | 1 | idêntico |
 | `node scripts/run-example.mjs --artifact <tgz retido>` | Confirmar example neste candidato exato | 1 | **`INSTALLED_WRAPPER_FAILED` — mesmo achado, lane sem scope postgres-js-esm** |
 | `npm run test:consumer` (env -i, tentativa 4) | Confirmar reprodutibilidade final | 1 | idêntico |
-| `docker ps -a` / `docker network ls` (antes, entre tentativas, depois) | Descartar resíduo/contenção de rodadas anteriores como causa | 0 | idênticos, apenas `askawai-dev-postgres-1`/`askawai-dev_default` pré-existentes, intocados |
+| `docker ps -a` / `docker network ls` (antes, entre tentativas, depois) | Descartar resíduo/contenção de rodadas anteriores como causa | 0 | idênticos, apenas `external-consumer-dev-postgres-1`/`external-consumer-dev_default` pré-existentes, intocados |
 | `ulimit -n`, `df -h`, `docker system df`, `ps aux` | Descartar esgotamento de recursos como causa | — | todos normais, sem zumbis do node pinado |
 | `ls .checked-lease` | Verificar órfão | 1 (ENOENT) | diretório inexistente, sem lease órfão |
 | cópia de evidências + remoção dos `014-run-*`/diretório efêmero desta sessão | Cleanup final | — | sem resíduo remanescente |
@@ -271,7 +271,7 @@ diretório de execução).
 Verificação **independente** desta QA (fora do self-report dos runners):
 `docker ps -a`/`docker network ls`, antes e entre todas as tentativas e no
 final, retornaram apenas o container/rede pré-existentes e alheios
-(`askawai-dev-postgres-1`/`askawai-dev_default`), não tocados.
+(`external-consumer-dev-postgres-1`/`external-consumer-dev_default`), não tocados.
 `.checked-lease/` ausente (sem lease órfão). O único diretório `014-run-*`
 retido (tentativa 1, `014-run-NS6eC7`, local real: `TMP` fixo
 `/private/var/.../T/opencode/`, hardcoded no script) foi copiado (apenas o

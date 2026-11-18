@@ -230,7 +230,7 @@ removido. `node_modules`, patches prévios e image cache continuam intencionais.
 Freeze44/inventário156, dependências e seals R1–R5 conferidos antes/depois; somente
 report R6/evidência R6 escritos além dos outputs normais autorizados. Sem mudança
 de implementação/story/ledger/manifest/lock/config/pins, commit/merge/push/PR,
-publicação ou Askawai. **STOP:** nenhuma execução adicional autorizada por este
+publicação ou consumidor externo. **STOP:** nenhuma execução adicional autorizada por este
 PASS; fechamento/congelamento pertence ao coordenador.
 
 **Memória consultada: sim.** Briefing/handoff/query explícitos Nortrez/rls-drizzle;

@@ -77,7 +77,7 @@ exemplo, PostgreSQL, E2E/CLI/oracles014 e audit do consumidor.
   dev/inode conferidos. **Resíduos temporários próprios0; bancos0; lease/staging ausentes.**
   Outputs00952/88 e receipts retidos intencionalmente; metadata/hardlinks não tocados.
 - Uma coleta e uma análise read-only; sem falha de parser, retry, autofix, subagente,
-  novo waiver, publicação/push/PR ou escrita em código/manifests/flags/AGENTS/ledger/story/plano/Askawai.
+  novo waiver, publicação/push/PR ou escrita em código/manifests/flags/AGENTS/ledger/story/plano/consumidor externo.
 - Memória consultada: **sim**;612d/7e7f/83aef/3304/67eee/2470 reutilizados.
   Docs MCP npm CLI11 npm-run e Node26 child_process/test reutilizados; sem API nova.
   Ambiente: Node26.13.0/npm11.20.0, TS7.0.2, Drizzle1.0.0-rc.5, pg8.23.1 intactos.

@@ -103,7 +103,7 @@ Raw de negativos/proofs/audits/execuções vinculado uma vez no JSON.
 Execuções: delta novo → focal/gates/build/consumer; finding real → syntax/import-only
 diagnostics e recovery dos quatro IDs. Zero rerun/autofix/subagentes; sem falha
 própria de parser/coleta nesta rodada. Sem source/manifest/lock/config/ledger/story,
-Askawai, recursos remotos, push/PR/publicação. Critério de parada: finding real
+consumidor NestJS externo, recursos remotos, push/PR/publicação. Critério de parada: finding real
 acionável de funcionamento/closure, não gate artificial de tipos.
 
 **Memória consultada: sim, reaproveitada** — ADR10/M4/6125/b62f/f3b0/c1d7.

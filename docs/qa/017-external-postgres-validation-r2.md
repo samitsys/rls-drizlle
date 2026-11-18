@@ -90,7 +90,7 @@ análise pós-run usou sufixo de tar e capturou também AppleDouble; duas análi
 read-only falharam, listagem focal identificou o membro, caminho exato corrigiu
 a análise completa do mesmo raw/tar. Nenhum rerun/conexão/finding RLS decorrente.
 Retrabalho de prompt0/subagentes0/full gates0/typecheck0/build0/pack0/audits0.
-Históricos/autor/runner/worker/core/locks/.env/story/ledger/Askawai intactos;
+Históricos/autor/runner/worker/core/locks/.env/story/ledger/consumidor externo intactos;
 sem publish/push/PR ou recurso remoto além dos objetos descartáveis autorizados.
 
 **Memória consultada: sim** — review017/preflight/c448/M4/ADR0010 e contrato233–317

@@ -21,7 +21,7 @@ dedicado `test:postgres-js-adapter` — que é justamente o que invoca
 `run-tests.mjs postgres-js-adapter` e depende do objeto `lanes` ausente essa
 entrada.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r14/`](evidence/024-postgres-js-adapter/r14/).
 Motivo da rodada: incidente operacional da R13 (destruição de conteúdo
 uncommitted de `run-tests.mjs`), usuário aceitou a versão revertida
@@ -100,7 +100,7 @@ hash incremental com separadores `\0`/`\n`, preservado em
 | `npm run test:postgres-js-adapter` (Docker/Postgres real) | **1** | **FALHA — `Error: Unknown test lane` antes de iniciar qualquer processo/Docker.** Lane `postgres-js-adapter` ausente no objeto `lanes` de `run-tests.mjs` revertido. **0/4 witnesses reconfirmados nesta rodada** (não regrediram no produto — simplesmente não foram executados, o comando que os produziria está quebrado) |
 | `npm run test:consumer` (receipts frescos) | 0 | **PASS** — `consumer-wrapper-final.json` outcome `LOCAL_CANDIDATE_READY_FOR_QA`, 91 comandos, cleanup com `containerAbsent/networkAbsent: true` em todos os `fixtureResources`; tgz retido `rls-drizzle-tenancy-internal-0.0.0.tgz` sha256 `405458bd794c010bee9b50644a143b56fc7342a759891043afca2e40d84cf2ea` (**idêntico a R11/R12/R13**) |
 | `node scripts/run-example.mjs --artifact <tgz retido acima>` | 0 | **PASS** — `example-wrapper-final.json` outcome `LOCAL_CANDIDATE_READY_FOR_QA` |
-| `docker ps -a`/`docker network ls` (antes/depois) | 0 | idênticos, só `askawai-dev-postgres-1`/`askawai-dev_default` pré-existentes e alheios, intocados |
+| `docker ps -a`/`docker network ls` (antes/depois) | 0 | idênticos, só `external-consumer-dev-postgres-1`/`external-consumer-dev_default` pré-existentes e alheios, intocados |
 | remoção dos `014-run-*` próprios (`AoBpF5`, `J7PGhU`) e diretórios efêmeros de ambiente (`qa024r14`, `qa024r14-env`) | — | cleanup completo, sem resíduo |
 
 **Nenhuma escrita em `scripts/`/`src/`/`tests/`/`compat/` ocorreu entre a
@@ -167,7 +167,7 @@ novo; é a consequência concreta e agora confirmada do incidente já conhecido.
 ## Freeze, versões e emissão
 
 Node `26.13.0`/npm `11.20.0` absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i` com lista explícita de variáveis (corrigido após falha própria de
 metodologia, ver nota acima): `HOME`/`TMPDIR` redirecionados para diretório
 efêmero próprio da sessão sob o prefixo TMP aprovado desta máquina
@@ -191,7 +191,7 @@ em ambos; `cleanup.fixtureResources` do consumer com `containerAbsent`/
 `networkAbsent: true` em todos os 5 slots observados, `processGroupEmpty:
 true`, `uncertain: false`. `docker ps -a`/`docker network ls` antes e depois
 de toda a sessão retornaram apenas o container/rede pré-existentes e alheios
-(`askawai-dev-postgres-1`/`askawai-dev_default`), não tocados.
+(`external-consumer-dev-postgres-1`/`external-consumer-dev_default`), não tocados.
 
 Recursos efêmeros próprios desta sessão — dois diretórios `014-run-*`
 (`AoBpF5` do consumer, `J7PGhU` do example) e dois diretórios de ambiente

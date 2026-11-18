@@ -74,7 +74,7 @@ Manifest dos11 novos candidatos:
 conserva os11 sourceUtf8/bytes/hash, parent hashes, diffs contextuais, add-diffs
 desde root ABSENT, manifesto/recipe e snapshots/origens dos inputs. Todos11 paths
 reais e ancestrais conferidos antes/depois: **ausentes, sem symlink**, baseline:null.
-Root, Askawai, manifests/locks/pipeline/helpers/tests/QA/archives não foram editados.
+Root, consumidor NestJS externo, manifests/locks/pipeline/helpers/tests/QA/archives não foram editados.
 Escritas no repo limitadas a este MD e seu JSON novo.
 
 ## Execuções e parada

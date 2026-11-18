@@ -100,7 +100,7 @@ Autor aplica/instala e entrega freeze com hashes/comandos/lock/integrities; **n�
 executa gates de produto para duplicar o QA**. Depois do freeze e despacho próprio,
 QA independente executa uma rodada lint/typecheck/test e DI/HTTP/PG reais sobre
 emissão009 admitida. Sem alterar pipeline009, fixtures010, CLI013 ou fontes011.
-G3 permanece exceção exata native1, não tsc PASS; G4/G5 sem novo waiver. Askawai
+G3 permanece exceção exata native1, não tsc PASS; G4/G5 sem novo waiver. consumidor NestJS externo
 continua somente leitura; pack/consumer014 não liberados até012 Done.
 
 **Draft mantido; GO somente de autoria staged em TMP próprio, após despacho.**
@@ -422,7 +422,7 @@ List por este adendo. Conservar UTF-8/diffs/before-after hashes/manifest e proto
 de reconstrução completo; limpar e confirmar ausência do TMP próprio na mesma
 execução. Zero gates/instalação/runtime; revisão independente em lote após FINAL.
 Mudança futura na superfície011 exige reconciliar apenas o delta real, não repetir
-probes ou transferir PASS histórico ao código novo. Askawai permanece somente leitura.
+probes ou transferir PASS histórico ao código novo. consumidor NestJS externo permanece somente leitura.
 
 ## Acceptance Criteria
 

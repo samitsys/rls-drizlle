@@ -21,11 +21,11 @@ admitidos, **não TSC PASS**. Cleanup confirmado. Sem nova validação SQL/HTTP/
 publicação ou commit. Fechamento documental reutiliza os gates do freeze D2:
 `42c30cb5a56a1fac6780be6507e164b43b0a12dd3c391ad7a576ad17a80b7e39`.
 
-**Adendo posterior — consumidor Askawai bloqueado:** a
-[validação adicional autorizada](../qa/018-askawai-consumer-validation.md) descobriu
+**Adendo posterior — consumidor consumidor NestJS externo bloqueado:** a
+[validação adicional autorizada](../qa/018-external-consumer-validation.md) descobriu
 incompatibilidade de métodos frozen com wrappers do Observe0.3.22. O Done acima
 continua histórico do recorte DI/unidades Q2, não aprovação de bootstrap real com
-Observe. Não houve instalação no Askawai. Correção adicional e revalidação focal
+Observe. Não houve instalação no consumidor externo. Correção adicional e revalidação focal
 pendentes;82 integrações/181 unitários+contrato passaram, os dois testes de bootstrap
 não concluíram. Sem alterar o status por aprovação inexistente do consumidor.
 
@@ -168,8 +168,8 @@ coordenador e não foi alterado por SM/PO.
 - `README.md`
 - `docs/qa/018-private-nest-registration.md`
 - `docs/qa/018-private-nest-registration-q2.md`
-- `docs/implementation/018-askawai-consumer-validation.md`
-- `docs/qa/018-askawai-consumer-validation.md`
+- `docs/implementation/018-external-consumer-validation.md`
+- `docs/qa/018-external-consumer-validation.md`
 - Raws locais ignorados: `docs/qa/evidence/018-private-nest-registration/` (Q1 e Q2).
 
 ## Dev Agent Record

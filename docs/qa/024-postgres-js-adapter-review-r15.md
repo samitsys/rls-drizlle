@@ -8,7 +8,7 @@ passaram do zero, nesta sessão, neste candidato exato (agregado de manifesto
 `889841964c2773ea02647bb91a81b2b5d4ce365afca5ef8d54a30124be6e2d6c`), e os
 18 ACs foram percorridos individualmente com rigor total.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r15/`](evidence/024-postgres-js-adapter/r15/).
 Motivo da rodada: remediação F024-R14-01 (lane `postgres-js-adapter`
 recomposto em `packages/tenancy/scripts/run-tests.mjs`), aplicada pelo
@@ -40,7 +40,7 @@ Ambiente montado com `env -i` e lista explícita de variáveis desde o início
 diretório próprio sob o prefixo TMP aprovado
 (`/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/`),
 `PATH` restrito a Node `26.13.0` pinado (binário
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`) + binários de sistema,
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`) + binários de sistema,
 `npm_config_userconfig`/`globalconfig`/`cache`/`registry` redirecionados para
 arquivos/diretórios próprios vazios e distintos (userconfig ≠ globalconfig,
 evitando double-loading). Confirmado por `env | sort` que nenhuma variável
@@ -60,7 +60,7 @@ token/password/secret/credential/authorization) foi herdada.
 | `npm run test:postgres-js-adapter` (Docker/Postgres real) | **0** | **PASS — lane reconhecida e executada integralmente.** `failed:false`. **4/4 witnesses F02 corretos** (`PJ04-WIRE-COMMIT-LOST-ACK`, `ROOT-ROLLBACK-ERROR`, `ROOT-ROLLBACK-UNDEFINED`, `CHILD-RECOVERY`), todos com `nextTenantClean:true`/`baselineRestored:true`/`witnessClosed:true` e 10/10 eventos cada. 24/24 `resources.closed` com todos os campos (`connections/opening/idle/leased/waiting`) zerados. `cleanupConfirmed:true`. `lostAck: COMMIT_ACK_LOSS_MEASURED` e `individualLifecycleAcks: NOT_EXPOSED` — **idênticos a R12** (verificado por comparação direta do mesmo campo na evidência histórica), sem regressão nem melhora indevidamente alegada |
 | `npm run test:consumer` (receipts frescos) | 0 | **PASS** — `consumer-wrapper-final.json` outcome `LOCAL_CANDIDATE_READY_FOR_QA`; 91 comandos; `cleanup.fixtureResources` 5/5 com `containerAbsent`/`networkAbsent:true`; `closeAcknowledged:true`; `uncertain:false`; `processGroupEmpty:true`; tgz retido `rls-drizzle-tenancy-internal-0.0.0.tgz` sha256 `405458bd794c010bee9b50644a143b56fc7342a759891043afca2e40d84cf2ea` (**idêntico a R11-R14**), sha512/SRI conferidos |
 | `node scripts/run-example.mjs --artifact <tgz retido acima>` | 0 | **PASS** — `example-wrapper-final.json` outcome `LOCAL_CANDIDATE_READY_FOR_QA`; `gates.installedG5` com `status:"PASS"` em ambas as lanes (`example`, `cli`); `cleanup.fixtureResources` 5/5 com `containerAbsent`/`networkAbsent:true` |
-| `docker ps -a`/`docker network ls` (antes/depois) | 0 | idênticos, só `askawai-dev-postgres-1`/`askawai-dev_default` pré-existentes e alheios, intocados |
+| `docker ps -a`/`docker network ls` (antes/depois) | 0 | idênticos, só `external-consumer-dev-postgres-1`/`external-consumer-dev_default` pré-existentes e alheios, intocados |
 | remoção dos `014-run-*` próprios (`KyeLoX`, `fFY7S8`) e diretório de ambiente (`qa024r15-env`) | — | cleanup completo, sem resíduo próprio |
 
 **Nenhuma escrita em `scripts/`/`src/`/`tests/`/`compat/` ocorreu entre a
@@ -130,7 +130,7 @@ que esta sessão criou (Docker containers/networks e os dois diretórios acima).
 ## Freeze, versões e emissão
 
 Node `26.13.0`/npm `11.20.0` absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i` com lista explícita de variáveis desde a primeira tentativa (lição
 da R14 aplicada corretamente nesta sessão): `HOME`/`TMPDIR` redirecionados
 para diretório efêmero próprio sob o prefixo TMP aprovado desta máquina
@@ -147,7 +147,7 @@ rodada: imagem `postgres:18.6-alpine` (`platform: linux/arm64`), Docker
 mesma execução (`fixture.cleanup.containerAbsent`/`networkAbsent: true`,
 `counterproofDetected: false`). `docker ps -a`/`docker network ls`
 confirmam, antes e depois de toda a sessão, apenas o container/rede
-pré-existentes e alheios (`askawai-dev-postgres-1`/`askawai-dev_default`).
+pré-existentes e alheios (`external-consumer-dev-postgres-1`/`external-consumer-dev_default`).
 
 ## Cleanup na mesma execução
 

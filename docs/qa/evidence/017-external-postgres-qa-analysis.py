@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from datetime import datetime, timezone
 
-ROOT=Path('/Users/satanare/dev/rls-drizzle')
+ROOT=Path(__file__).resolve().parents[3]
 RAW=ROOT/'docs/qa/evidence'
 QA=RAW/'017-external-postgres-validation.json'
 RUN=RAW/'017-external-postgres-qa-run.json'
@@ -74,7 +74,7 @@ e['failureClassification']={'runtimeRetries':0,'newFullGates':0,'ownInstrumentat
  'qaAssertion':'Supervisor wrapper asserted runner exit0 and correctly rejected observed native1. This is an expected failure gate, not a separate product diagnosis.'}
 e['limits']=['No installed runtime/RLS/fault validation occurred; no story017 closure or new support claim','Prior014/c448/988 and ADR0010 four-error type waiver unchanged; no TSC/G3/G5 PASS',
  'Original .env was read only by runner into parent RAM; no credential/URI/SQL/error message/cause/stack/stdio payload persisted by QA',
- 'No retry/diagnostic SQL/core debugging/root install/build/pack/audit/Askawai/remote/publish/push/PR/source changes']
+ 'No retry/diagnostic SQL/core debugging/root install/build/pack/audit/ExternalConsumer/remote/publish/push/PR/source changes']
 e['analysisOnly']={'path':str(Path(__file__)),'sha256':H(Path(__file__).read_bytes()),'productCalls':0}
 e['completedReviewAt']=datetime.now(timezone.utc).isoformat()
 QA.write_text(json.dumps(e,ensure_ascii=False,indent=2)+'\n')

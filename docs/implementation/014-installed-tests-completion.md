@@ -168,7 +168,7 @@ recursos do outro executor. Apenas processos finitos de leitura/hash documental.
 **Gates e runtime NOT_RUN**: nenhum Node/JS import/--check, TSC/noEmit/lint/typecheck/
 test/build/pretest/pack/install/ci/audit/registry/rede/HTTP/PG/Docker/probe. G3
 exatas7/native1 não TSC PASS; G5 NOT_RUN/strict0 obrigatório, sem waiver ou fallback.
-Nenhum subagente, supervisor novo, polling, publicação/push/PR ou Askawai write.
+Nenhum subagente, supervisor novo, polling, publicação/push/PR ou consumidor NestJS externo write.
 
 **Memória consultada: sim, por reuso** nesta mesma sessão: base997d/ba81/QA613,
 DESIGN closures,530/DI+26HTTP/QA-C907c78 e templates11 já fornecidos. Sem nova página

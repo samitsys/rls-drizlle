@@ -46,8 +46,8 @@ updated: '2026-11-11'
 story_status_changed: true
 top_issues: []
 non_blocking_notes:
-  - 'Lado consumidor (Askawai, worktree /Users/satanare/dev/askawai/.claude/worktrees/migracao, commit 2ee318c): validado em escopo reduzido (fora do repositório desta story). Checkout principal confirmado intocado (`git status` limpo, HEAD em commit distinto). Tarball vendorizado (sha256 f011f6c5...) consistente entre `apps/api/package.json` e `pnpm-lock.yaml`; hash do arquivo bate com o nome. Extração confirmou AUSÊNCIA de `withContext`/`CONTEXT_ESCALATION_DENIED`/`currentContext` no pacote vendorizado — confirma que o commit de fato exclui a Story048 (QA1 FAIL), como a própria mensagem do commit afirma. O commit já documenta seu próprio ciclo de QA (rodada 1 CONCERNS corrigida, rodada 2 PASS, sha256 conferido) com gates próprios (rls:dev:test 324/324, api test 1490/1490) — não reexecutados por esta revisora (fora do escopo/responsabilidade desta story e do pacote rls-drizzle).'
-  - 'Duas tarballs vendorizadas mais antigas (`08d00b5a.tgz`, `bcb0f4ae...tgz`) permanecem rastreadas em `vendor/` sem nenhuma referência em `package.json`/`pnpm-lock.yaml` — provável resíduo de rodadas de QA anteriores no lado consumidor. Não bloqueante (não afetam instalação/build), mas candidato a limpeza numa story de hygiene futura do lado Askawai.'
+  - 'Lado consumidor (consumidor NestJS externo, worktree /workspace/external-consumer-worktree, commit [revisão omitida]): validado em escopo reduzido (fora do repositório desta story). Checkout principal confirmado intocado (`git status` limpo, HEAD em commit distinto). Tarball vendorizado (sha256 f011f6c5...) consistente entre `apps/api/package.json` e `pnpm-lock.yaml`; hash do arquivo bate com o nome. Extração confirmou AUSÊNCIA de `withContext`/`CONTEXT_ESCALATION_DENIED`/`currentContext` no pacote vendorizado — confirma que o commit de fato exclui a Story048 (QA1 FAIL), como a própria mensagem do commit afirma. O commit já documenta seu próprio ciclo de QA (rodada 1 CONCERNS corrigida, rodada 2 PASS, sha256 conferido) com gates próprios (rls:dev:test 324/324, api test 1490/1490) — não reexecutados por esta revisora (fora do escopo/responsabilidade desta story e do pacote rls-drizzle).'
+  - 'Duas tarballs vendorizadas mais antigas (`08d00b5a.tgz`, `bcb0f4ae...tgz`) permanecem rastreadas em `vendor/` sem nenhuma referência em `package.json`/`pnpm-lock.yaml` — provável resíduo de rodadas de QA anteriores no lado consumidor. Não bloqueante (não afetam instalação/build), mas candidato a limpeza numa story de hygiene futura do lado consumidor externo.'
 independent_reexecution:
   performed_by: 'QA2 independente, sessão principal, 11/11/2026'
   commands:
@@ -59,14 +59,14 @@ independent_reexecution:
     - 'node scripts/run-tests.mjs sql-context — exit 0, sem achado'
     - 'node scripts/run-tests.mjs sql — lane mais pesada (matriz 2 ambientes, ContextDatabase+TenantDatabase extensivamente) — exit 0, sem achado, sem regressão'
     - 'reprodução adversarial: mustRejectQueued temporariamente neutralizado (mantendo early-return do legado), CTX11 confirmado travando (HANG ~504ms), restaurado byte a byte, suíte completa reconfirmada 2319/2319'
-    - 'validação do lado Askawai (escopo reduzido): git status em /Users/satanare/dev/askawai (checkout principal intocado) e no worktree migracao (limpo); conferência de referência do tarball em package.json/pnpm-lock.yaml; sha256 do arquivo; extração e grep confirmando ausência de código da Story048'
+    - 'validação do lado consumidor NestJS externo (escopo reduzido): git status em /workspace/external-consumer (checkout principal intocado) e no worktree migracao (limpo); conferência de referência do tarball em package.json/pnpm-lock.yaml; sha256 do arquivo; extração e grep confirmando ausência de código da Story048'
   scope_chosen: >
     Validação de uma correção pós-QA1 que mexe no motor de concorrência/
     join (área de alto risco: deadlock e isolamento entre tenants). Prova
     adversarial do bug F1 (não só confiar na leitura do código ou no teste
     novo) foi priorizada sobre re-auditar F4-F7 (documentados como
     comportamento conhecido, não mudança de código) e sobre reexecutar a
-    suíte completa do consumidor Askawai (fora do escopo desta story).
+    suíte completa do consumidor consumidor NestJS externo (fora do escopo desta story).
   result: >
     F1/F2/F3 confirmados corretos e suficientes; bug F1 reproduzido
     adversarialmente como real antes da correção. Zero regressão nas duas
@@ -101,11 +101,11 @@ frozen_file_change:
   nature: 'Nenhuma mudança fora do escopo das correções F1-F3 e seus testes; src/postgres-js/* e TenantDatabase/TenantTransaction legado permanecem com o comportamento BUSY original (confirmado por CTX13).'
 limits:
   - 'F4-F6 permanecem comportamento documentado, não bloqueante, conforme já registrado na seção "Correções pós-QA1" — não re-auditados nesta rodada por não envolverem mudança de código.'
-  - 'Gates do lado consumidor (Askawai) não foram reexecutados por esta revisora — validação limitada a consistência de artefato/referência e ausência de código não aprovado.'
+  - 'Gates do lado consumidor (consumidor NestJS externo) não foram reexecutados por esta revisora — validação limitada a consistência de artefato/referência e ausência de código não aprovado.'
 evidence:
   - docs/stories/048-context-child-scope.md (seções "Correções pós-QA1" e "QA Record — revisão independente (QA2), 11/11/2026")
   - packages/tenancy/src/drizzle/transaction.ts
   - packages/tenancy/src/drizzle/executor.ts
   - packages/tenancy/tests/transaction.test.ts (CTX11, CTX12, CTX13)
   - packages/tenancy/tests/context-child-scope.integration.ts
-  - /Users/satanare/dev/askawai/.claude/worktrees/migracao (commit 2ee318c, validação de escopo reduzido)
+  - /workspace/external-consumer-worktree (commit [revisão omitida], validação de escopo reduzido)

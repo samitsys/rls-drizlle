@@ -88,4 +88,4 @@ Tarball real **não admitido**,53988 bytes, preservado com os reports em
 - Memória consultada: **sim**;1386/3a322/2d23/9148/7e7f/612d/83aef reutilizados.
   Docs Node26 fs/test/child_process e npm11 reutilizadas, sem certificar patches.
   Node26.13.0/npm11.20.0, TS7.0.2, DrizzleRC.5 e pg8.23.1 intactos.
-  Sem autofix/retry/subagentes, escrita de código/status/ledger/Askawai ou publicação/push/PR.
+  Sem autofix/retry/subagentes, escrita de código/status/ledger/consumidor externo ou publicação/push/PR.

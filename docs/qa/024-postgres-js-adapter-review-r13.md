@@ -30,7 +30,7 @@ estado após validar a maior parte dos gates.** Decisão de remediação
 (reconstituir `run-tests.mjs` a partir do histórico do Dev, ou aceitar a
 versão do HEAD como baseline) cabe exclusivamente ao coordenador/usuário.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r13/`](evidence/024-postgres-js-adapter/r13/).
 Motivo da rodada: investigação F024-R12-01 concluída pelo Dev (causa raiz:
 receipt stale por `scripts/` incluído no snapshot de inputs), candidato R14
@@ -138,7 +138,7 @@ receipts e os gates dependentes, ambiente saneado, Node/npm pinados:
 | `node scripts/run-example.mjs --artifact <tgz retido do consumer acima>` | 0 | **PASS** — mesmo padrão, `example-wrapper-final.json` outcome `LOCAL_CANDIDATE_READY_FOR_QA`; escopo confirmado como só `example`/`cli` (sem prefixo `postgres-js-esm`, consistente com o achado secundário de R12) |
 | prova de causalidade (regenerar → PASS → alterar conteúdo real em `scripts/` → FAIL com causa exata capturada) | 0 / 1 | **F024-R12-01 explicada e causalidade provada, não apenas correlação** |
 | tentativa de restauração via `git checkout --` | — | **FALHOU — incidente crítico, ver acima** |
-| `docker ps -a`/`docker network ls` (antes/depois de todas as execuções) | 0 | idênticos, só `askawai-dev-postgres-1`/`askawai-dev_default` pré-existentes e alheios, intocados |
+| `docker ps -a`/`docker network ls` (antes/depois de todas as execuções) | 0 | idênticos, só `external-consumer-dev-postgres-1`/`external-consumer-dev_default` pré-existentes e alheios, intocados |
 | remoção dos `014-run-*` próprios (`ZgTy19`, `T77piK` — extra, mode errado — , `FEdc2R`) e diretório efêmero de ambiente (`qa024r13-env`) | — | cleanup completo, sem resíduo |
 
 ## Achado secundário confirmado (não é bug, comportamento correto)
@@ -177,7 +177,7 @@ disco após o erro de restauração desta QA.
 ## Freeze, versões e emissão
 
 Node `26.13.0`/npm `11.20.0` absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i`: `HOME`/`TMPDIR` redirecionados para diretório efêmero próprio da
 sessão sob o prefixo TMP aprovado desta máquina
 (`/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/`),
@@ -206,7 +206,7 @@ resultado relevantes).
 Verificação independente desta QA (fora do self-report dos runners):
 `docker ps -a`/`docker network ls`, antes e depois de todas as execuções,
 retornaram apenas o container/rede pré-existentes e alheios
-(`askawai-dev-postgres-1`/`askawai-dev_default`), não tocados. Todos os
+(`external-consumer-dev-postgres-1`/`external-consumer-dev_default`), não tocados. Todos os
 `014-run-*` criados por esta sessão (`ZgTy19`, `T77piK`, `FEdc2R`) e o
 diretório de ambiente efêmero (`qa024r13-env`) foram removidos fisicamente
 ao final, confirmado por `ls` direto após a remoção.

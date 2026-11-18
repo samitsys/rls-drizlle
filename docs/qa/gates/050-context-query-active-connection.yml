@@ -86,7 +86,7 @@ cases:
     'isolamento-ALS-por-instancia': demonstrated
     'rowCount-vem-do-driver-real': 'demonstrated against real Postgres (rowCountProof, TEST-001 resolvido)'
 limits:
-  - 'Itens já disclosed pela própria story como fora de escopo ou lacuna conhecida (CQ04, CQ12 isolado, CQ18 queda de socket, migração Askawai, T41-52/perfis de estresse/SEC-07/09) não foram reauditados nesta rodada — aceito o disclosure da story como está, concordando com a severidade baixa atribuída.'
+  - 'Itens já disclosed pela própria story como fora de escopo ou lacuna conhecida (CQ04, CQ12 isolado, CQ18 queda de socket, migração consumidor NestJS externo, T41-52/perfis de estresse/SEC-07/09) não foram reauditados nesta rodada — aceito o disclosure da story como está, concordando com a severidade baixa atribuída.'
 evidence:
   - docs/stories/050-context-query-active-connection.md (seções "Evidências de implementação e QA" e "Segunda rodada de validação")
   - packages/tenancy/src/drizzle/transaction.ts

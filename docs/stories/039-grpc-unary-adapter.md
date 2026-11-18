@@ -219,7 +219,7 @@ restaurado via `cp` do backup e `git diff --stat` reconfirmado vazio.
 ### Reexecução independente de gates e lane
 
 **Nota ambiental relevante (não atribuível a esta story):** durante esta
-revisão, o mesmo working tree principal (`/Users/satanare/dev/rls-drizzle`,
+revisão, o mesmo working tree principal (`/workspace/operator/dev/rls-drizzle`,
 sem isolamento de worktree) estava sendo editado em tempo real por outra
 sessão `claude-code` concorrente, desenvolvendo as stories040–043
 (`hot-source`, `resource-key`, `cache-adapter`) de forma não commitada.
@@ -260,7 +260,7 @@ passaram limpos:
   idêntico à claim do autor.
 - Resíduo Docker: zero contêiner com padrão `rls039-*` em todas as
   rodadas; em duas delas um contêiner **não relacionado**
-  (`askawai-push-db`, sem rótulo/nome do padrão desta story) apareceu/
+  (`external-consumer-push-db`, sem rótulo/nome do padrão desta story) apareceu/
   desapareceu entre snapshots — atribuível à mesma sessão concorrente
   descrita acima, mesmo padrão já documentado no gate anterior (story038).
   Zero processo próprio pendurado ao final (`ps aux` limpo).

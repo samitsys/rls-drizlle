@@ -160,7 +160,7 @@ privados importados, sem novo arquivo auxiliar ou contrato de runtime.
 
 Zero Node/JS import/--check/npm/TSC/noEmit/lint/type/test/build/pretest/pack/install/
 ci/audit/registry/rede/HTTP/PG/Docker; zero subagente/supervisor/polling/publicação/
-push/PR/Askawai write. **G3 exact7/native1 não TSC PASS; G5 zero obrigatório, NOT_RUN.**
+push/PR/consumidor externo write. **G3 exact7/native1 não TSC PASS; G5 zero obrigatório, NOT_RUN.**
 Zero TMP/produto child/Pool/socket/HTTP/PG/container/rede: **cleanup0 por não alocação**,
 sem varrer ou inspecionar recursos alheios. Só os quatro arquivos de entrega.
 

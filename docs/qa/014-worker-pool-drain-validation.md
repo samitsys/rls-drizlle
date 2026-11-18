@@ -120,4 +120,4 @@ Raw/tuplas/proofs/audits/diffs autorais vinculados por hash no JSON.
 **Memória consultada: sim** —98f2/2cca/19072/5bdf/c1d7/ADR0010/M4/6125 reutilizados.
 Docs MCP pg8.23.1/pg-pool3.14.0 end/remove/events e Node26.13.0/fs/IPC/test/URL
 reutilizadas; nenhuma API externa nova. Pins TS7.0.2/Nest12.3.3/DrizzleRC.5/mysql2@3.24.6
-mantidos. Sem rootinstall/Askawai/remotos/publish/push/PR/story/ledger writes.
+mantidos. Sem rootinstall/consumidor externo/remotos/publish/push/PR/story/ledger writes.

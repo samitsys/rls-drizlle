@@ -9,7 +9,7 @@ de evidência em PASS nem em vulnerabilidade inventada. Story/ledger intocados.
 
 ## Freeze e motivo da rodada
 
-- WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - R3 autorizada por **finding real X01-R2-01 + código novo**, não retry de coleta.
 - Freeze30 antes/depois:
   `495c92fc5cdefe8cba5a1d85a30644d4d81823e433f6e76b237618e39f294312`.
@@ -22,7 +22,7 @@ de evidência em PASS nem em vulnerabilidade inventada. Story/ledger intocados.
   Sem cast/supressão, mudança de chars0..31/limite256, API, flags ou handoff QA autoral.
 - **60 arquivos históricos R1/R2** capturados e reconferidos sem alteração;
  24 paths protegidos de config/root/drizzle/nest/context permanecem idênticos.
-  Nenhuma edição de produto/teste/pin/config/story/ledger/parent018/Askawai.
+  Nenhuma edição de produto/teste/pin/config/story/ledger/parent018/consumidor externo.
 
 Evidência principal: `docs/qa/evidence/019-cli-expansion-x01-r3.json`.
 Raw logs, receipts, manifesto e coletores focais:

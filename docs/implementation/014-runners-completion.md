@@ -124,7 +124,7 @@ executar outputs antigos. Nenhum suporte, engine, G4/G5 ou runtime foi aprovado.
 
 **Cleanup autoral: 0 recursos criados, 0 resíduos próprios.** Sem temporários de
 produto, processos, containers ou networks criados. Sem subagentes, polling,
-auto-QA, commit/push/PR/publicação, Askawai write ou nova frente.
+auto-QA, commit/push/PR/publicação, consumidor NestJS externo write ou nova frente.
 
 Memória consultada: **sim, contexto herdado reutilizado** —2470, QA613,43b1 e
 closures009/010; nenhuma nova escrita durável. Parada: freeze Dev3 completo para

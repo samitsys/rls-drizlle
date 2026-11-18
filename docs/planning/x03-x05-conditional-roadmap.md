@@ -137,6 +137,6 @@ referência. Seus findings não provam bugs nas dependências futuras desta lib.
   [relatório histórico](../qa/020-drizzle-rc5-types-patch-review-r2.md).
   Isso não é teste executado em x02 nem validação de X03–X05.
 - Execuções/motivos e revisão registrados em `.aiox/integrated-execution.json`.
-  Sem commit, merge, push, PR, publicação ou alteração do Askawai.
+  Sem commit, merge, push, PR, publicação ou alteração do consumidor externo.
 - Memória consultada: sim — contexto X02, baseline020/021 e pesquisa anterior,
   sem repetir seus probes nem criar novas notas duráveis de memória.

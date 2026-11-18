@@ -20,7 +20,7 @@ consultada. Story012 permanece Draft; nenhuma transição/alteração de ACs/DAG
 O record Dev011 usa `manifestSha256/files`, sem fontes UTF-8 embutidas. Seus seis
 arquivos FINAL foram conferidos pelos `afterSha256` antes de usar os contratos e
 arquivados como dados no JSON novo. Não foram modificados nem confundidos com WIP.
-Nenhum Test011/014 em WIP ou Askawai foi consultado. FINALs antigos intactos.
+Nenhum Test011/014 em WIP ou consumidor NestJS externo foi consultado. FINALs antigos intactos.
 
 ## Delta mínimo
 

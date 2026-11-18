@@ -17,7 +17,7 @@ R5 continua o snapshot histórico CONCERNS/BLOCKED_EXPERIMENTAL/native1 original
 - Autorização humana atual **“autorizo completar”**, não aceitar lacunas.
   Plano `docs/implementation/019-installed-fault-completion-plan.md`, story atual
   e parecer R5 lidos integralmente. Plano não redefine API/policy/pins/guards.
-- WT único: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT único: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - Freeze31 **`b12e4509c42f603f1c798d892465dd20492bdabd8c282ce78a81aaeab7b6b559`**,
   conferido antes/depois, mesmo array ordenado path/SHA/JSON compacto da R5.
 - Seis deltas exatamente iguais aos hashes autorizados: `rls-fixture.ts`,
@@ -27,7 +27,7 @@ R5 continua o snapshot histórico CONCERNS/BLOCKED_EXPERIMENTAL/native1 original
 - **415 arquivos históricos** R1–R5 e **596 arquivos do checkout** registrados
   antes da execução permaneceram byte-idênticos. Oito provas R4 reutilizadas
   têm hashes atuais conferidos. Sem alteração de story/ledger/docs anteriores,
-  configs/pins/deps/templates, parent018/Askawai ou origem.
+  configs/pins/deps/templates, parent018/consumidor externo ou origem.
 - QA escreveu somente os dois finais R6 e arquivos em `evidence/.../r6/`.
   Outputs/receipts ignorados foram produzidos pelo pipeline normal, sem restauração.
 
@@ -209,7 +209,7 @@ não novo defeito funcional de RLS demonstrado. Bloqueia a entrega pedida.
   root retido transferido e lease. cleanupCodes[], uncertainfalse,
   closeAcknowledged/transientRemoved/groupEmptytrue. Nada desconhecido removido.
 - Freeze31/415 históricos/596 checkout e oito provas R4 intactos ao encerrar.
-  Sem escrita externa/preexistente, parent018/Askawai, commit/push/PR/publicação.
+  Sem escrita externa/preexistente, parent018/consumidor externo, commit/push/PR/publicação.
 
 ## Prestação de contas, memória e documentação
 

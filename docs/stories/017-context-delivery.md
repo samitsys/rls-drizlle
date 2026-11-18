@@ -110,7 +110,7 @@ Executor futuro integrador `@dev`, QA independente e coordenador único do regis
   contratos e limitações. [Story014](014-local-package-candidate.md) continua
   InProgress em outra sessão/árvore; não exigir que ela termine, promovê-la, alterar
   seu status, buscar patches na origem ou presumir suas falhas como aceitas.
-- Workdir exclusivo `/Users/satanare/.local/share/opencode/worktree/a98b0a/rls-context`.
+- Workdir exclusivo `/workspace/operator/.local/share/opencode/worktree/a98b0a/rls-context`.
   Proveniência recebida: HEAD `e60e6e5` só README tracked, snapshot2076 sem mutação
   durante captura (branch atual feat/typed-rls-context; detached no desenho é
   histórico), manifest SHA-256
@@ -275,7 +275,7 @@ na origem. Nome/licença pública não são resolvidos por esta story.
 - `docs/qa/evidence/001-015-017-closure-review.mjs`
 - `README.md`, `docs/architecture.md`, `docs/security.md`, `docs/compatibility.md`
 - `docs/planning/cli-contract.md`, `docs/implementation/014-local-package-candidate.md`
-- `docs/implementation/017-askawai-peer-alignment.json` — consumidor, não novo artefato.
+- `docs/implementation/017-external-consumer-peer-alignment.json` — consumidor, não novo artefato.
 - `docs/stories/017-context-delivery.md`, `.aiox/integrated-execution.json`
 O README hash-pinned do template do exemplo e o tgz permanecem inalterados.
 

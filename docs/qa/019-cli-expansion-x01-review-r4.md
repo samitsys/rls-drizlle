@@ -8,7 +8,7 @@ X01 obrigatórios no bin instalado. Consumidor retornou **FAILED**, não apenas
 
 ## Freeze, mudança e proveniência
 
-- WT exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x01-cli`.
+- WT exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x01-cli`.
 - Motivo da R4: **finding real X01-REC1-01 + código de teste novo**, não recuperação
   da omissão de env antiga, nem retry de coleta.
 - Freeze31, conferido antes/depois:
@@ -22,7 +22,7 @@ X01 obrigatórios no bin instalado. Consumidor retornou **FAILED**, não apenas
  61 casos conectados preservados. Registro do coordenador lido integralmente.
 - **116 arquivos históricos** R1/R2/R3/recovery1 conferidos intactos;24 paths
   protegidos de config/root/drizzle/nest/context iguais. Sem escrita QA em produto,
-  teste, configuração/pin, story/ledger, parent018/Askawai ou recurso externo existente.
+  teste, configuração/pin, story/ledger, parent018/consumidor externo ou recurso externo existente.
 - Evidência principal: `docs/qa/evidence/019-cli-expansion-x01-r4.json`.
   Brutos/receipts/manifestos/tgz: `docs/qa/evidence/019-cli-expansion-x01/r4/`.
 
@@ -173,7 +173,7 @@ para esconder o FAILED atual: os positivos instalados obrigatórios nem rodaram.
   quatro coletores, root retido transferido e lease. Outputs e receipts normais
   atuais preservados, sem alteração manual/restauração.
 - Nenhum registry write/publicação, push/commit/PR, instalação WT, alteração de
-  recurso externo existente, permissões globais, parent018 ou Askawai.
+  recurso externo existente, permissões globais, parent018 ou consumidor externo.
 
 ## Prestação de contas, memória e docs
 

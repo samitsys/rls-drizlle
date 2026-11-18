@@ -19,7 +19,7 @@ foram executados e o lane `consumer` falhou** (`F024-R10-01`, novo,
 independente de F024-R9-01). Story continua **Review**; nenhum
 status/ledger alterado por esta QA.
 
-Workdir exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+Workdir exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
 Evidências: [`evidence/024-postgres-js-adapter/r10/`](evidence/024-postgres-js-adapter/r10/).
 Motivo da rodada: remediação F024-R9-01 (coordenador, 1 arquivo autorizado:
 `package-content.test.ts`, linhas 977-978), não rerun do mesmo código.
@@ -242,7 +242,7 @@ um já testado.
 ## Freeze, versões e emissão
 
 Node26.13.0/npm11.20.0 absolutos (binário pinado
-`/Users/satanare/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
+`/workspace/operator/.nvm/versions/node/v26.13.0/bin`), ambiente saneado via
 `env -i` (não apenas `export` sobre shell herdado — ver F024-R10-01,
 Observação 1, para o motivo exato dessa escolha mais estrita):
 `HOME`/`TMPDIR` redirecionados para diretório efêmero próprio da sessão
@@ -290,7 +290,7 @@ isolar F024-R10-01.
 | diagnóstico `assertInstalledEntryEnvironment()` isolado via módulo compilado | Descartar hipótese de env-guard do entry | — | passa limpo; causa está em outra camada |
 | `npm pack --dry-run` | Sanity check do artefato fora do sandbox estrito | 0 | tarball OK, 97 arquivos, 95.2kB |
 | `npm run test:example` | Completude do diagnóstico | 1 | `INSTALLED_WRAPPER_FAILED` — dependência de artefato de consumer não satisfeita |
-| `docker ps -a` / `docker network ls` (filtros por ID + varredura ampla) | Verificação independente de cleanup | 0 | ambos vazios — sem resíduo (apenas `askawai-dev-postgres-1` pré-existente, intocado) |
+| `docker ps -a` / `docker network ls` (filtros por ID + varredura ampla) | Verificação independente de cleanup | 0 | ambos vazios — sem resíduo (apenas `external-consumer-dev-postgres-1` pré-existente, intocado) |
 
 ## Cleanup na mesma execução
 
@@ -306,7 +306,7 @@ Verificação **independente** desta QA: `docker ps -a --filter
 `docker network ls --filter
 "id=a83ef5a17fa2290aac1a86c9a62a38c6bb4f46888aea36811ff285895eb77d2c"`
 retornaram vazios; varredura ampla também vazia (único container
-pré-existente observado no host, `askawai-dev-postgres-1`, não pertence a
+pré-existente observado no host, `external-consumer-dev-postgres-1`, não pertence a
 esta QA e não foi tocado). As tentativas de consumer/example (ambas
 falhadas) não criaram nenhum diretório `014-run-*`/`014-control-*`
 residual — confirmado por varredura em `$TMPDIR` após cada tentativa

@@ -23,7 +23,7 @@ confirmado. SQL/HTTP R5 e focais B3 retidos por análise de impacto identificada
 não reexecutados/rebatizados na R6; G4 global não é automatizado pelo native0 scoped.
 Freeze B0–B5 registra21 fontes comuns e política de reabertura por finding/teste.
 Não é X02 completo, implementação X03–X05, suporte geral ou release. Sem commit,
-merge, push, PR, publicação ou Askawai. Fechamento somente documental, sem rerun.
+merge, push, PR, publicação ou consumidor externo. Fechamento somente documental, sem rerun.
 
 **QA R5 — FAIL; remediação candidata R6, 07/11/2026:**
 [parecer R5](../qa/022-shared-core-review-r5.md): F022-R4-01 resolvido, gates
@@ -173,7 +173,7 @@ apagar o histórico nem dispensar seus requisitos de segurança e evidência.
 
 ## Baseline, dependências e precedência
 
-- Cwd exclusivo: `/Users/satanare/.local/share/opencode/worktree/a98b0a/x02`.
+- Cwd exclusivo: `/workspace/operator/.local/share/opencode/worktree/a98b0a/x02`.
   Há WIP de CLI020/021, tooling, documentação e evidência: não descartar,
   sobrescrever em bloco ou tratar untracked como descartável.
 - [015](015-context-runtime.md), com evolução016–017 integrada: preservar contratos
@@ -519,7 +519,7 @@ substituem gates nem aprovação do candidato final. Instalações separadas por
 quando necessárias, sem multiplicar tarballs por caso. QA seleciona demais lanes
 por impacto: evidência antiga retida deve identificar seu candidato e dependências
 não afetadas; não copiar receipts nem rebatizar resultado antigo como execução nova.
-Não repetir probes históricos da referência ou recursos externos Askawai.
+Não repetir probes históricos da referência ou recursos externos consumidor externo.
 
 Cleanup ocorre na mesma execução, só por IDs com ownership identificado, com
 verificação explícita de ausência de resíduos antes do relatório. Falhas de
@@ -622,7 +622,7 @@ já aprovada, conforme §12 do desenho; seu restante permanece protegido.
 executor/lease/manager pg e CLI são regiões de preservação, não alvos de refactor.
 Nada autoriza sobrescrever WIP, refatorar014, criar segundo ALS/kernel, adapter
 postgres.js completo, brokers/cache/search/OTel ou vendors X03–X05. Sem commit,
-merge, push, PR, publish, sincronização Askawai ou mudanças remotas.
+merge, push, PR, publish, sincronização consumidor NestJS externo ou mudanças remotas.
 
 ## Decisões abertas e critério de parada
 
