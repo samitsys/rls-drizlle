@@ -15,6 +15,7 @@ import { supportedSubpaths, privateSubpaths } from './support/supported-subpaths
 import { context022Negatives, context022Scenarios, installedContextNegatives022 } from './support/context-runtime-installed.js';
 import { inspectPostgresJsTypesRecipe, postgresJsTypesMember, postgresJsTypesRecipe, postgresJsTypesRecipeSha256 } from './support/postgres-js-types-recipe.js';
 import { inspectDriverAbsence024, postgresJsTemplates024 } from './support/postgres-js-adapter-installed.js';
+import { closedChildPath, ensurePrivateTemporaryRoot, pinnedNode, privateTemporaryRoot } from './support/host-profile.js';
 
 function check(condition: boolean): void { assert.equal(condition, true, 'T014_FIXED_ASSERTION'); }
 function rejects(operation: () => unknown): void {
@@ -390,7 +391,7 @@ test('T014-P07: checksum, UTF8, octal/mode, terminators, truncation and expansio
   const expanded = gzipSync(Buffer.alloc(134217729)); rejects(() => inspectCandidateArchive(expanded, { authority: a, npmPackRecord: {} }));
 });
 
-const tmpRoot = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
+const tmpRoot = privateTemporaryRoot();
 function launchData(suffix = 'A') {
   // Synthetic observations are data only; no path/resource is created or adopted.
   const runRoot = { path: `${tmpRoot}/test014-data-${suffix}`, dev: '1', ino: '101' };
@@ -1702,11 +1703,14 @@ test('T014-A03: npm corroboration must be bijective, not duplicate one equal-siz
 
 // F014-BUILDER-01: isolated offline calls to the REAL wrapper. Invalid argv is
 // the pre-lease fence; neither these probes nor their child check runs npm/pack/PG.
-const bootstrapNode = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';
-const bootstrapClosedPath = '/Users/satanare/.nvm/versions/node/v26.13.0/bin:/usr/bin:/bin:/usr/sbin:/sbin';
+// Host profile (single source): Darwin values unchanged; Linux derived from passwd home.
+const bootstrapNode = pinnedNode();
+const bootstrapClosedPath = closedChildPath();
+// Darwin injects __CF_USER_TEXT_ENCODING into every spawned child; Linux children carry only the closed set.
+const bootstrapChildKeys = ['HOME', 'LANG', 'LC_ALL', 'PATH', 'TMPDIR', 'TZ', ...(process.platform === 'darwin' ? ['__CF_USER_TEXT_ENCODING'] : [])].sort().join(',');
 function bootstrapProbe(callerPath: string, extraEnvironment: Readonly<Record<string, string>> = {}): string {
   const wrapper = new URL(import.meta.url.endsWith('.ts') ? '../scripts/run-consumer.mjs' : '../../scripts/run-consumer.mjs', import.meta.url);
-  const childCheck = `process.stdout.write(process.env.PATH === ${JSON.stringify(bootstrapClosedPath)} && !Object.hasOwn(process.env, 'NODE') && Object.keys(process.env).sort().join(',') === 'HOME,LANG,LC_ALL,PATH,TMPDIR,TZ,__CF_USER_TEXT_ENCODING' ? 'CLOSED' : 'UNSAFE');`;
+  const childCheck = `process.stdout.write(process.env.PATH === ${JSON.stringify(bootstrapClosedPath)} && !Object.hasOwn(process.env, 'NODE') && Object.keys(process.env).sort().join(',') === ${JSON.stringify(bootstrapChildKeys)} ? 'CLOSED' : 'UNSAFE');`;
   const probe = [
     "import { spawnSync } from 'node:child_process';",
     'try {',
@@ -1804,7 +1808,7 @@ function entryEnvironmentProbe(environment: Readonly<Record<string, string>>, th
   return stdout;
 }
 function withEntryConfigFiles(work: (files: Readonly<Record<'root' | 'user' | 'global' | 'nonempty' | 'symlink' | 'hardlink', string>>) => void): void {
-  const root = mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-entry-env-unit-');
+  const root = mkdtempSync(join(ensurePrivateTemporaryRoot(), '014-entry-env-unit-'));
   const owned = lstatSync(root, { bigint: true });
   try {
     const user = join(root, 'user.npmrc'), global = join(root, 'global.npmrc'), nonempty = join(root, 'nonempty.npmrc');
@@ -1883,7 +1887,7 @@ function templateInputs(): { parentBytes: Buffer; amendmentBytes: Buffer; mysql2
 }
 function cloneTemplate<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
 function withTemplateWorkspace(work: (workspace: string, inputs: ReturnType<typeof templateInputs>) => void): void {
-  const workspace = mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/014-template-unit-');
+  const workspace = mkdtempSync(join(ensurePrivateTemporaryRoot(), '014-template-unit-'));
   const owner = lstatSync(workspace, { bigint: true });
   try {
     const inputs = templateInputs(), root = new URL(import.meta.url.endsWith('.ts') ? '../../../' : '../../../../', import.meta.url);
@@ -1912,7 +1916,10 @@ function withTemplateWorkspace(work: (workspace: string, inputs: ReturnType<type
 }
 test('T014-TPL01: real reconciler preserves9 candidates and real copier uses both amended manifests with only TGZ substitution', () => {
   withTemplateWorkspace((workspace, inputs) => {
-    check(hash(inputs.parentBytes) === 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e');
+    // Anonymized successor (01964e3) of the original parent fe84b369…, which the amendment still references.
+    check(hash(inputs.parentBytes) === '680c7ed447862919fd549c6f5f0b47d88e08f5a2aa67ec7258ef4b196965936c');
+    check((JSON.parse(inputs.amendmentBytes.toString('utf8')) as { parentSha256: unknown }).parentSha256
+      === 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e');
     check(hash(inputs.amendmentBytes) === '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1');
     const effective = admits(() => reconcileTemplateInventory(inputs.parent, inputs.amendment));
     check(effective.length === 11 && new Set(effective.map(candidate => candidate.targetPath)).size === 11);

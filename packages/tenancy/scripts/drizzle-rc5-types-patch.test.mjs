@@ -6,8 +6,9 @@ import { test, mock } from 'node:test';
 import { apply, inspect, parseArguments, recipe, recipeSha256 } from '../compat/drizzle-rc5-exact-optional-types.mjs';
 import { packageRoot, sha256, classify, allowedDiagnostics } from './type-diagnostics.mjs';
 import { superviseRuntime } from './run-tests.mjs';
+import { ensurePrivateTemporaryRoot } from '../tests/support/host-profile.ts';
 
-const temporary = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
+const temporary = ensurePrivateTemporaryRoot();
 const workspace = path.resolve(packageRoot, '../..');
 const helperPath = fileURLToPath(new URL('../compat/drizzle-rc5-exact-optional-types.mjs', import.meta.url));
 const resolved = 'https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-1.0.0-rc.5.tgz';

@@ -19,6 +19,7 @@ import { contextCoreCaseIds, context022Negatives, decodeInstalledContext022, ins
 import type { ContextCoreCaseId, ContextCoreFacts022 } from './context-runtime-installed.js';
 import { assertPostgresJsResult024, inspectDriverAbsence024, postgresJsTemplates024, postgresJsNegativeCodes024, postgresJsInstalledProgram024 } from './postgres-js-adapter-installed.js';
 import type { PostgresJsInstalledFacts024 } from './postgres-js-adapter-installed.js';
+import { pinnedNode, pinnedNpm } from './host-profile.js';
 import { PostgresJsAdapterDocker } from './postgres-js-adapter-cases.js';
 
 export type FileIdentity = Readonly<{ dev: string; ino: string }>;
@@ -838,8 +839,9 @@ interface CapturedCommand {
   readonly signalDelivery: CommandEvidence['signalDelivery'];
   readonly group: Readonly<{ pgid: number; empty: boolean; observationFailed: boolean; remainingPids: readonly number[]; observedAt: string }>;
 }
-const PINNED_NODE = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';
-const PINNED_NPM = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/npm';
+// Host profile (single source): Darwin values unchanged; Linux derived from passwd home.
+const PINNED_NODE = pinnedNode();
+const PINNED_NPM = pinnedNpm();
 
 function observeOwnedEntryDescendants(): Readonly<{ remainingPids: readonly number[]; observedAt: string }> {
   // Original009 creates this entry as its POSIX group leader. All finite
@@ -1067,7 +1069,12 @@ interface PreparedInstallation {
   readonly gate: G5LaneGate;
 }
 
-const TEMPLATE_PARENT_SHA256 = 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e';
+// Explicit successor: commit 01964e3 anonymized two metadata strings of the parent
+// (taskScope text and one boolean key name); candidates are byte-identical. The bytes
+// on disk are pinned to the anonymized successor, while the unchanged amendment keeps
+// referencing the original parent it was authored against.
+const TEMPLATE_PARENT_ORIGINAL_SHA256 = 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e';
+const TEMPLATE_PARENT_SHA256 = '680c7ed447862919fd549c6f5f0b47d88e08f5a2aa67ec7258ef4b196965936c';
 const TEMPLATE_AMENDMENT_SHA256 = '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1';
 const MYSQL2_AMENDMENT_SHA256 = 'b30e644d0dafd9f4f197e872434e76fafaf98dbbccf2d6b1e6320ea5b1df7400';
 const templateFreeze017: Readonly<Record<string, string>> = Object.freeze({
@@ -1099,7 +1106,7 @@ type FrozenTemplate = Readonly<{ targetPath: string; producedSha256: string; sou
 export function reconcileTemplateInventory(parentValue: unknown, amendmentValue: unknown): readonly FrozenTemplate[] {
   const parent = object(parentValue), amendment = exact(amendmentValue, ['schemaVersion', 'parentSha256', 'amendments']);
   if (parent.schemaVersion !== 1 || !Array.isArray(parent.candidates) || parent.candidates.length !== 11
-    || amendment.schemaVersion !== 1 || amendment.parentSha256 !== TEMPLATE_PARENT_SHA256
+    || amendment.schemaVersion !== 1 || amendment.parentSha256 !== TEMPLATE_PARENT_ORIGINAL_SHA256
     || !Array.isArray(amendment.amendments) || amendment.amendments.length !== 2) return failure();
   const candidates = new Map<string, FrozenTemplate>();
   for (const raw of parent.candidates) {

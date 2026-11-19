@@ -6,6 +6,7 @@ import { test, mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { apply, inspect, parseArguments, recipe, recipeSha256 } from '../compat/drizzle-rc5-postgres-js-types.mjs';
 import { inspect as inspect020 } from '../compat/drizzle-rc5-exact-optional-types.mjs';
+import { ensurePrivateTemporaryRoot } from '../tests/support/host-profile.ts';
 
 const workspace = path.resolve(import.meta.dirname, '../../..');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -79,7 +80,7 @@ function tree(root) {
   return out;
 }
 function fixture() {
-  const root = fs.mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/022-helper-');
+  const root = fs.mkdtempSync(path.join(ensurePrivateTemporaryRoot(), '022-helper-'));
   const owned = fs.lstatSync(root, { bigint: true }), drizzle = path.join(root, 'node_modules/drizzle-orm');
   fs.mkdirSync(path.join(drizzle, 'postgres-js'), { recursive: true });
   fs.mkdirSync(path.join(root, 'node_modules/postgres'));

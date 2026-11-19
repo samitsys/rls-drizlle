@@ -151,7 +151,10 @@ export function negativeChecks(pkg, identity, expectedUpstream) {
       }
       fs.writeFileSync(file, lines.join('\n'));
       const check = compiler(copied, identity, 'tsconfig.types.json');
+      // Deliberate probe: its native diagnostics are expected evidence, not a build failure.
+      console.log(`NEGATIVE PROBE (${mode}): expected diagnostics follow, not a failure; tests/executor-contract.types.ts`);
       printRecord(check);
+      console.log(`NEGATIVE PROBE (${mode}): end`);
       const parsed = classify(check.record, identity);
       const local = parsed.diagnostics.filter(d => d.file === file);
       const upstreamRecord = { ...check.record, stdout: check.record.stdout }; // Keep the full native output in evidence.
@@ -485,6 +488,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     } catch (error) { console.error(error); }
     process.exitCode = code;
   });
+  // Deterministic artifact modes regardless of the caller's umask (e.g. 002 in IDE/pnpm shells):
+  // tsc writes 0o666 & ~umask and finalizeBuildBin admits only an initial 0644/0755 bin.
+  process.umask(0o022);
   try { requireThat(process.argv.length === 3, 'Expected one target'); admitted = prepare(packageRoot, process.argv[2]); }
   catch (error) { console.error(error); process.exitCode = 1; }
 }

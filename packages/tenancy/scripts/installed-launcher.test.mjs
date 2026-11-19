@@ -8,11 +8,16 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 
-const TMP = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
-const NODE = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';
+import { closedChildPath, ensurePrivateTemporaryRoot, pinnedNode } from '../tests/support/host-profile.ts';
+
+// Host profile (single source): Darwin values unchanged; Linux derived from passwd home.
+const TMP = ensurePrivateTemporaryRoot();
+const NODE = pinnedNode();
 const BIN = path.dirname(NODE);
-const SAFE_PATH = [BIN, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(path.delimiter);
-const ENTRY_KEYS = ['HOME', 'LANG', 'LC_ALL', 'PATH', 'TMPDIR', 'TZ', '__CF_USER_TEXT_ENCODING'].sort();
+const SAFE_PATH = closedChildPath();
+// Darwin injects __CF_USER_TEXT_ENCODING into every process; Linux must not carry it.
+const DARWIN = process.platform === 'darwin';
+const ENTRY_KEYS = ['HOME', 'LANG', 'LC_ALL', 'PATH', 'TMPDIR', 'TZ', ...(DARWIN ? ['__CF_USER_TEXT_ENCODING'] : [])].sort();
 const NPM_ROOT = path.resolve(BIN, '../lib/node_modules/npm');
 const NPM = path.join(NPM_ROOT, 'bin/npm-cli.js');
 const active = new Set();
@@ -188,7 +193,7 @@ function rejected(result, message = 'INSTALLED_WRAPPER_REJECTED') {
 }
 
 test('installed launcher bootstrap: real npm lifecycle, direct invocation and closed guards', async () => {
-  assert.equal(process.platform, 'darwin', 'private launcher harness only admits the observed Darwin profile');
+  assert.ok(['darwin', 'linux'].includes(process.platform), 'private launcher harness only admits the Darwin/Linux host profiles');
   assert.equal(process.version, 'v26.13.0'); assert.equal(fs.realpathSync(process.execPath), fs.realpathSync(NODE));
   // Pin actual npm code from Q9, not a fake executable or npm env metadata.
   const npmHashes = {
@@ -254,10 +259,18 @@ test('installed launcher bootstrap: real npm lifecycle, direct invocation and cl
     assert.deepEqual(events(entryBaseline)[1].keys, ENTRY_KEYS);
     const uid = process.getuid();
     const nativeEncoding = `0x${uid.toString(16).toUpperCase()}:0x0:0x47`;
-    const { isInstalledDarwinTextEncoding } = await import(new URL('../.test-dist/tests/installed-consumer.integration.js', import.meta.url));
+    const { isInstalledDarwinTextEncoding, isInstalledHostTextProfile } = await import(new URL('../.test-dist/tests/installed-consumer.integration.js', import.meta.url));
     assert.equal(isInstalledDarwinTextEncoding('darwin', uid, nativeEncoding), true);
     for (const platform of ['linux', 'win32', 'freebsd', 'aix']) {
       assert.equal(isInstalledDarwinTextEncoding(platform, uid, nativeEncoding), false);
+    }
+    assert.equal(isInstalledHostTextProfile('darwin', uid, nativeEncoding), true);
+    assert.equal(isInstalledHostTextProfile('darwin', uid, undefined), false);
+    assert.equal(isInstalledHostTextProfile('linux', uid, undefined), true);
+    for (const value of [nativeEncoding, '', 'C']) assert.equal(isInstalledHostTextProfile('linux', uid, value), false);
+    for (const platform of ['win32', 'freebsd', 'aix']) {
+      assert.equal(isInstalledHostTextProfile(platform, uid, undefined), false);
+      assert.equal(isInstalledHostTextProfile(platform, uid, nativeEncoding), false);
     }
     for (const value of [`0x${(uid + 1).toString(16).toUpperCase()}:0x0:0x47`, `0x0${uid.toString(16).toUpperCase()}:0x0:0x47`,
       nativeEncoding.replace(/^0x/, '0X'), nativeEncoding.replace(':0x0:', ':0x1:'), nativeEncoding.replace(':0x47', ':0x0'),
@@ -265,7 +278,14 @@ test('installed launcher bootstrap: real npm lifecycle, direct invocation and cl
       assert.notEqual(value, nativeEncoding);
       rejected(await invokeEntry({}, ['--cf-value', value]), 'R014_REPORT_REJECTED');
     }
-    rejected(await invokeEntry({}, ['--cf-missing']), 'R014_REPORT_REJECTED');
+    if (DARWIN) rejected(await invokeEntry({}, ['--cf-missing']), 'R014_REPORT_REJECTED');
+    else {
+      // Linux baseline is the absence itself; any present value (even Darwin's exact one) is rejected.
+      rejected(await invokeEntry({}, ['--cf-value', nativeEncoding]), 'R014_REPORT_REJECTED');
+      const missing = await invokeEntry({}, ['--cf-missing']);
+      assert.equal(missing.code, 0, missing.stdout + missing.stderr);
+      assert.deepEqual(events(missing)[1]?.keys, ENTRY_KEYS);
+    }
     rejected(await invokeEntry({ __CF_USER_TEXT_ENCODING_EXTRA: nativeEncoding }), 'R014_REPORT_REJECTED');
     // Caller config/metadata must not be laundered through a valid wrapper
     // baseline. Reintroducing it at the actual entry guard is rejected.
