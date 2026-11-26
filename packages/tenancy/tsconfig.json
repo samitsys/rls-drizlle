@@ -3,7 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@rls-drizzle/tenancy-internal/drizzle": ["./src/drizzle/index.ts"]
+      "@rls-drizzle/tenancy/drizzle": ["./src/drizzle/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts"]

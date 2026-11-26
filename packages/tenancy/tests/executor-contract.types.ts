@@ -1,7 +1,7 @@
 import { defineRelations, sql } from 'drizzle-orm';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import type { Pool } from 'pg';
-import type { TenantDatabase, TenantDatabaseOptions, TenantTransactionOptions } from '@rls-drizzle/tenancy-internal/drizzle';
+import type { TenantDatabase, TenantDatabaseOptions, TenantTransactionOptions } from '@rls-drizzle/tenancy/drizzle';
 import type { TenantAuthorizer } from '../src/contracts.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

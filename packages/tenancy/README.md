@@ -1,4 +1,4 @@
-# @rls-drizzle/tenancy-internal
+# @rls-drizzle/tenancy
 
 Biblioteca de multitenancy para NestJS com integração nativa ao **Drizzle
 ORM** e isolamento de dados por **PostgreSQL Row-Level Security (RLS)**.
@@ -48,8 +48,8 @@ Para o caso mais simples: um único `tenantId` por isolamento.
 import { Pool } from 'pg';
 import { defineRelations } from 'drizzle-orm';
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { createTenantDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import type { TenantAuthorizer } from '@rls-drizzle/tenancy-internal';
+import { createTenantDatabase } from '@rls-drizzle/tenancy/drizzle';
+import type { TenantAuthorizer } from '@rls-drizzle/tenancy';
 
 const invoices = pgTable('invoices', {
   id: uuid('id').primaryKey(),
@@ -87,9 +87,9 @@ contas específicas) e mais de um "modo de acesso" (perfil), use
 `defineRlsContext` + `createContextDatabase`.
 
 ```ts
-import { defineRlsContext } from '@rls-drizzle/tenancy-internal';
-import { createContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import type { ContextAuthorizer } from '@rls-drizzle/tenancy-internal';
+import { defineRlsContext } from '@rls-drizzle/tenancy';
+import { createContextDatabase } from '@rls-drizzle/tenancy/drizzle';
+import type { ContextAuthorizer } from '@rls-drizzle/tenancy';
 
 const context = defineRlsContext({
   dimensions: {
@@ -304,7 +304,7 @@ const { rows, rowCount } = await db.query<{ user_id: string; role: string }>(
 
 ```ts
 import { Module } from '@nestjs/common';
-import { TenancyModule } from '@rls-drizzle/tenancy-internal/nest';
+import { TenancyModule } from '@rls-drizzle/tenancy/nest';
 
 @Module({
   imports: [TenancyModule.forContext({ pool, relations, context, authorizer })],
@@ -389,7 +389,7 @@ envelope estruturado):
 
 ```ts
 import { Worker } from 'bullmq';
-import { tenantJobData, withTenantAuthorization } from '@rls-drizzle/tenancy-internal/transport/bullmq';
+import { tenantJobData, withTenantAuthorization } from '@rls-drizzle/tenancy/transport/bullmq';
 
 // Produtor: ao enfileirar, embrulhe o payload com a claim já autenticada.
 await queue.add('charge-account', tenantJobData({ tenantId, principal }, { accountId, amount }));
@@ -406,7 +406,7 @@ Exemplo — mensageria com header (Kafka; NATS/JetStream segue o mesmo
 padrão de header, trocando `headers` HTTP-like por `MsgHdrs`):
 
 ```ts
-import { tenantProducerRecord, withTenantAuthorization } from '@rls-drizzle/tenancy-internal/transport/kafka';
+import { tenantProducerRecord, withTenantAuthorization } from '@rls-drizzle/tenancy/transport/kafka';
 
 // Produtor
 await producer.send(tenantProducerRecord('charges', { tenantId, principal }, JSON.stringify(payload)));
@@ -421,12 +421,12 @@ Exemplo — gRPC unário (metadata carrega a claim) e fonte quente
 (EventEmitter, reautoriza por emissão/por assinante):
 
 ```ts
-import { tenantMetadata, withTenantAuthorization } from '@rls-drizzle/tenancy-internal/transport/grpc';
+import { tenantMetadata, withTenantAuthorization } from '@rls-drizzle/tenancy/transport/grpc';
 server.addService(definition, {
   charge: withTenantAuthorization(authorizer, async (request, resolution, call) => { /* ... */ }),
 });
 
-import { withTenantAuthorizationEmitter } from '@rls-drizzle/tenancy-internal/transport/hot-source';
+import { withTenantAuthorizationEmitter } from '@rls-drizzle/tenancy/transport/hot-source';
 const stop = withTenantAuthorizationEmitter(emitter, 'charge-event', authorizer, (payload, resolution) => {
   // reautorizado nesta emissão especificamente; outro assinante com outro authorizer nunca vê isto.
 });
@@ -443,7 +443,7 @@ const stop = withTenantAuthorizationEmitter(emitter, 'charge-event', authorizer,
 colisão por conteúdo (enquadramento estilo netstring):
 
 ```ts
-import { resourceKey } from '@rls-drizzle/tenancy-internal/cache';
+import { resourceKey } from '@rls-drizzle/tenancy/cache';
 const key = resourceKey({ app: 'billing', environment: 'prod', resource: 'invoice-list', version: 'v1', tenantId, scope: ['locale=pt-BR'] });
 ```
 
@@ -453,8 +453,8 @@ depois que o valor já foi cacheado perde acesso na PRÓXIMA chamada, mesmo
 que o valor ainda esteja fisicamente no backend:
 
 ```ts
-import { createTenantCache } from '@rls-drizzle/tenancy-internal/cache';
-import { ioredisBackend } from '@rls-drizzle/tenancy-internal/cache/ioredis';
+import { createTenantCache } from '@rls-drizzle/tenancy/cache';
+import { ioredisBackend } from '@rls-drizzle/tenancy/cache/ioredis';
 
 const cache = createTenantCache(ioredisBackend(redisClient), authorizer);
 await cache.set({ tenantId, principal }, key, JSON.stringify(data), 60_000);
@@ -467,7 +467,7 @@ checar o cache (chave nunca escapa do que o banco autorizou); em um
 sob a resolução antiga se ela divergir:
 
 ```ts
-import { cachedTenantQuery } from '@rls-drizzle/tenancy-internal/cache';
+import { cachedTenantQuery } from '@rls-drizzle/tenancy/cache';
 
 const invoices = await cachedTenantQuery({
   cache, access: { tenantId, principal },
@@ -483,7 +483,7 @@ mesmo compõe, nunca um wildcard/reset geral; o caminho padrão de migração
 é incrementar `version` (formatos antigo/novo coexistem até expirarem):
 
 ```ts
-import { invalidateResourceKey } from '@rls-drizzle/tenancy-internal/cache';
+import { invalidateResourceKey } from '@rls-drizzle/tenancy/cache';
 await invalidateResourceKey(cache, { tenantId, principal }, { app: 'billing', environment: 'prod', resource: 'invoices', version: 'v1' });
 ```
 
@@ -513,7 +513,7 @@ não deste helper:
 
 ```ts
 import { and, eq } from 'drizzle-orm';
-import { tsMatches, tsRank } from '@rls-drizzle/tenancy-internal/search';
+import { tsMatches, tsRank } from '@rls-drizzle/tenancy/search';
 
 await db.transaction({ tenantId, principal }, async (tx) => tx.db
   .select({ id: invoices.id, rank: tsRank(invoices.description, 'atraso') })
@@ -582,7 +582,7 @@ documenta explicitamente quem fecha a conexão:
 
 ```ts
 import postgres from 'postgres';
-import { createPostgresJsTenantDatabase } from '@rls-drizzle/tenancy-internal/postgres-js';
+import { createPostgresJsTenantDatabase } from '@rls-drizzle/tenancy/postgres-js';
 
 const sql = postgres(connectionString);
 const db = createPostgresJsTenantDatabase({
@@ -596,7 +596,7 @@ await db.shutdown(); // único ponto de encerramento — nunca feche `sql` por f
 Há também `createPostgresJsContextDatabase` (equivalente multi-perfil) e
 um módulo Nest próprio: `PostgresJsTenancyModule` (tokens
 `POSTGRES_JS_TENANT_DATABASE`/`POSTGRES_JS_CONTEXT_DATABASE`, subpath
-`@rls-drizzle/tenancy-internal/postgres-js/nest`) — **nota:** `withContext`/
+`@rls-drizzle/tenancy/postgres-js/nest`) — **nota:** `withContext`/
 join automático via ALS (ver acima) existem só no adapter `pg`
 (`createContextDatabase`), não neste adapter.
 
@@ -610,7 +610,7 @@ banco) concordam com `assertContextScopeEqual` antes de confiar nas duas
 juntas:
 
 ```ts
-import { createContextRuntime, assertContextScopeEqual } from '@rls-drizzle/tenancy-internal/context';
+import { createContextRuntime, assertContextScopeEqual } from '@rls-drizzle/tenancy/context';
 
 const resource = createContextRuntime({ context, authorizer });
 await resource.run({ profile: 'organization', principal }, async (resourceScope) => {

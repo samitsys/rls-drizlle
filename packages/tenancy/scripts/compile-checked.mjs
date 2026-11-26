@@ -249,7 +249,7 @@ export function finalizeBuildBin(pkg, staging, owner, files, manifestHash) {
   };
   assertStage();
   const manifest = readManifest(), metadata = manifest.value;
-  requireThat(metadata.private === true && metadata.version === '0.0.0' && metadata.license === 'UNLICENSED'
+  requireThat(metadata.private === undefined && metadata.version === '0.1.0' && metadata.license === 'PolyForm-Noncommercial-1.0.0'
     && digest(metadata.bin) === digest({ 'tenancy-internal': './dist/cli/main.js' })
     && digest(metadata.exports) === digest({
       '.': { types: './dist/index.d.ts', import: './dist/index.js' },

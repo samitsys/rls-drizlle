@@ -10,12 +10,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineRelations } from 'drizzle-orm';
 import { foreignKey, integer, pgSchema, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { Pool } from 'pg';
-import { defineRlsContext, TenancyError } from '@rls-drizzle/tenancy-internal';
-import type { TenantAccessRequest, TenantAuthorizer } from '@rls-drizzle/tenancy-internal';
-import type { TenantDatabase, TenantDatabaseOptions } from '@rls-drizzle/tenancy-internal/drizzle';
-import { CONTEXT_DATABASE, TENANT_DATABASE, TenancyModule } from '@rls-drizzle/tenancy-internal/nest';
-import type { ContextAccessRequest, ContextAuthorizer } from '@rls-drizzle/tenancy-internal';
-import type { ContextDatabase, ContextDatabaseOptions } from '@rls-drizzle/tenancy-internal/drizzle';
+import { defineRlsContext, TenancyError } from '@rls-drizzle/tenancy';
+import type { TenantAccessRequest, TenantAuthorizer } from '@rls-drizzle/tenancy';
+import type { TenantDatabase, TenantDatabaseOptions } from '@rls-drizzle/tenancy/drizzle';
+import { CONTEXT_DATABASE, TENANT_DATABASE, TenancyModule } from '@rls-drizzle/tenancy/nest';
+import type { ContextAccessRequest, ContextAuthorizer } from '@rls-drizzle/tenancy';
+import type { ContextDatabase, ContextDatabaseOptions } from '@rls-drizzle/tenancy/drizzle';
 
 // Metadata for the closed Fixture Text schema. No DDL/migration/seed is executed.
 const schema = pgSchema('Fixture Text');

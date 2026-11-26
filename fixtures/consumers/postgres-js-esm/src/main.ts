@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import * as adapter from '@rls-drizzle/tenancy-internal/postgres-js';
-import { defineRlsContext } from '@rls-drizzle/tenancy-internal';
+import * as adapter from '@rls-drizzle/tenancy/postgres-js';
+import { defineRlsContext } from '@rls-drizzle/tenancy';
 import { defineRelations, sql } from 'drizzle-orm';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import type { ReservedSql, Sql, TransactionSql } from 'postgres';

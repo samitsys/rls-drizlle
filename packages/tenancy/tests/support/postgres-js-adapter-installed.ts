@@ -7,9 +7,9 @@ import { createBackendFrameGate, createPostgresJsWireWitness } from './postgres-
 import type { CompilerCheck, ProcessObservation } from './installed-consumer.js';
 
 export const postgresJsTemplates024 = Object.freeze({
-  'fixtures/consumers/postgres-js-esm/package.json': '5a988439f8cf1013e2e8d977e1c5bf9e45e17db41e153dbf3097deba9f90c745',
+  'fixtures/consumers/postgres-js-esm/package.json': 'aa46268238c62e894ede5c5f6ac6deb36d6ab6cb684e2377e0ea522d47ad6fc0',
   'fixtures/consumers/postgres-js-esm/tsconfig.json': 'b1d88a2a07237ca63deb9d622ce84bcb68df6bdd77c934f01d3438d2327fbc17',
-  'fixtures/consumers/postgres-js-esm/src/main.ts': '561654dc0c2aef81af5eda7f16df82793d768ecdd2d255b9d678f3a4e844f032',
+  'fixtures/consumers/postgres-js-esm/src/main.ts': '2cbe56a953cadb9073b0ae20b8d0eb03ebd38d4b1314b52bb790abcf99142dfb',
 });
 export const postgresJsNegativeCodes024 = [
   ['pj024-no-pg-peer', 'TS2307'], ['pj024-no-nest-peer', 'TS2307'],
@@ -78,13 +78,13 @@ export function inspectDriverAbsence024(directory: string, lane: 'core-only' | '
 /** Generated worker is owned by the existing supervisor and imports the physical artifact. */
 export function postgresJsInstalledProgram024(): string {
   return `import fs from 'node:fs';import assert from 'node:assert/strict';import{createRequire}from'node:module';
-import * as adapter from '@rls-drizzle/tenancy-internal/postgres-js';import * as contextRuntime from '@rls-drizzle/tenancy-internal/context';import{inspectPostgresJs}from'./dist/main.js';
+import * as adapter from '@rls-drizzle/tenancy/postgres-js';import * as contextRuntime from '@rls-drizzle/tenancy/context';import{inspectPostgresJs}from'./dist/main.js';
 try {
 const endpoint=JSON.parse(fs.readFileSync(new URL('./postgres-js-endpoint.json',import.meta.url),'utf8'));
 const run=${postgresJsAdapterCases.toString()};
 const frameGate=${createBackendFrameGate.toString()};const wireWitness=${createPostgresJsWireWitness.toString()};
 const require=createRequire(import.meta.url);const denied=[];
-for(const name of ['@rls-drizzle/tenancy-internal/postgres-js','@rls-drizzle/tenancy-internal/unknown','@rls-drizzle/tenancy-internal/postgres-js/executor']){
+for(const name of ['@rls-drizzle/tenancy/postgres-js','@rls-drizzle/tenancy/unknown','@rls-drizzle/tenancy/postgres-js/executor']){
 try{require(name);assert.fail('REQUIRE_OR_PRIVATE_EXPORT_VISIBLE');}catch(reason){assert.equal(reason.code,'ERR_PACKAGE_PATH_NOT_EXPORTED');denied.push(name);}}
 const inspected=inspectPostgresJs();const result=await run(adapter,endpoint,contextRuntime,{gate:frameGate,witness:wireWitness});process.stdout.write(JSON.stringify({inspected,denied,result}));
 } catch {process.stderr.write('PJ04_WIRE_WORKER_FAILED\\n');process.exitCode=1;}`;

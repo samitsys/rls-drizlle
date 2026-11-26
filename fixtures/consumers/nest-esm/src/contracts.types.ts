@@ -1,10 +1,10 @@
 // Compile-only consumer: never import/execute this module as an E2E or data probe.
 import type { Pool } from 'pg';
-import type { TenantAccessRequest, TenantAuthorizer, TenantMetadata } from '@rls-drizzle/tenancy-internal';
-import type { TenantDatabaseOptions, TenantQueryDatabase, TenantTransaction } from '@rls-drizzle/tenancy-internal/drizzle';
-import { createTenantDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import { TenancyModule } from '@rls-drizzle/tenancy-internal/nest';
-import type { AsyncTenancyOptions } from '@rls-drizzle/tenancy-internal/nest';
+import type { TenantAccessRequest, TenantAuthorizer, TenantMetadata } from '@rls-drizzle/tenancy';
+import type { TenantDatabaseOptions, TenantQueryDatabase, TenantTransaction } from '@rls-drizzle/tenancy/drizzle';
+import { createTenantDatabase } from '@rls-drizzle/tenancy/drizzle';
+import { TenancyModule } from '@rls-drizzle/tenancy/nest';
+import type { AsyncTenancyOptions } from '@rls-drizzle/tenancy/nest';
 import { parents, relations } from './main.js';
 import type { AppDb } from './main.js';
 
@@ -127,11 +127,11 @@ void negativeContracts;
 
 // 017: additive contracts. Original 23 directives/statements above keep their
 // exact lines and independent mutation oracle; these are not counted as those 23.
-import { defineRlsContext } from '@rls-drizzle/tenancy-internal';
-import type { ContextAuthorizer, ContextMetadata } from '@rls-drizzle/tenancy-internal';
-import { createContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import type { ContextDatabase, ContextDatabaseOptions, ContextQueryDatabase, ContextTransaction } from '@rls-drizzle/tenancy-internal/drizzle';
-import { CONTEXT_DATABASE } from '@rls-drizzle/tenancy-internal/nest';
+import { defineRlsContext } from '@rls-drizzle/tenancy';
+import type { ContextAuthorizer, ContextMetadata } from '@rls-drizzle/tenancy';
+import { createContextDatabase } from '@rls-drizzle/tenancy/drizzle';
+import type { ContextDatabase, ContextDatabaseOptions, ContextQueryDatabase, ContextTransaction } from '@rls-drizzle/tenancy/drizzle';
+import { CONTEXT_DATABASE } from '@rls-drizzle/tenancy/nest';
 import type { FactoryProvider, InjectionToken } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 
