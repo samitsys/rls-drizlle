@@ -242,7 +242,7 @@ Veja [compatibilidade](docs/compatibility.md), [segurança](docs/security.md) e
 
 ## Alvo de desenvolvimento autorizado
 
-- Node.js **26.13.0**, TypeScript **7.0.2**, Drizzle **`1.0.0-rc.5` exato**,
+- Node.js **>= 26** (suite de testes executada e validada no Node.js **26.13.0**), TypeScript **7.0.2**, Drizzle **`1.0.0-rc.5` exato**,
   `pg`/`@types/pg` **8.23.1** e NestJS **12.3.3** nas evidências atuais.
 - Drizzle é **prerelease**, não stable nem suporte geral comprovado. Outra versão
   exige decisão explícita e validação; não há troca automática de pin.
@@ -446,10 +446,15 @@ nem `context` no legado. Não misturar registros Nest legado/contextual numa app
 
 ## Desenvolvimento
 
-Use **Node.js 26.13.0** (`.nvmrc`); npm observado: **11.20.0**.
+Requer **Node.js >= 26**. Os testes foram executados no **Node.js 26.13.0** (`.nvmrc`); outras versões >= 26 são aceitas, mas não foram testadas. npm observado: **11.20.0**.
 
 ```bash
 npm ci --engine-strict
+# Patches explícitos de typings (opt-in obrigatório após cada npm ci/install;
+# sem eles typecheck/build e o watcher do consumidor falham com "PATCHED identity required"):
+node packages/tenancy/compat/drizzle-rc5-exact-optional-types.mjs --apply --project-root "$PWD"    # ADR0013
+node packages/tenancy/compat/drizzle-rc5-postgres-js-types.mjs --apply --project-root "$PWD"       # ADR0014 (se postgres@4.1.0 instalado)
+node packages/tenancy/compat/temporal-1.25.0-exact-optional-types.mjs --apply --project-root "$PWD"
 npm run lint
 npm run typecheck
 npm test
