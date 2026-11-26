@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { tmpdir } from 'node:os';
+import { ensurePrivateTemporaryRoot } from '../tests/support/host-profile.ts';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { packageRoot, installation, allowedDiagnostics, classify, digest, execute,
@@ -12,7 +12,7 @@ import { captureBuildArtifact } from './run-consumer.mjs';
 // Deliberately small TOOLING fixtures, never presented as full product gates.
 // Copy only owned core/contract inputs: do not snapshot concurrent 010 writers.
 export function fixture() {
-  const directory = fs.mkdtempSync(path.join(fs.realpathSync(tmpdir()), 'tenancy-009-tooling-'));
+  const directory = fs.mkdtempSync(path.join(ensurePrivateTemporaryRoot(), 'tenancy-009-tooling-'));
   const pkg = path.join(directory, 'packages/tenancy');
   fs.mkdirSync(path.join(pkg, 'src/context'), { recursive: true });
   fs.mkdirSync(path.join(pkg, 'tests'));
@@ -380,7 +380,7 @@ test('output regression: stale suites, zero runtime tests, deleted build files a
 
 // No import/call from the compilation pipeline itself: bootstrap is independent.
 test('async lease: await work, reject competitors, preserve foreign ownership and symlinks', async () => {
-  const directory = fs.mkdtempSync(path.join(fs.realpathSync(tmpdir()), 'tenancy-009-async-lease-'));
+  const directory = fs.mkdtempSync(path.join(ensurePrivateTemporaryRoot(), 'tenancy-009-async-lease-'));
   const pkg = path.join(directory, 'pkg'); fs.mkdirSync(pkg);
   let release;
   let entered;
@@ -584,6 +584,24 @@ test('pack authority: real file0755 is observed;0644/unsafe modes, links and pat
       const ordinary = path.join(root, 'index.js'); fs.writeFileSync(ordinary, bytes); fs.chmodSync(ordinary, mode);
       assert.equal(captureBuildArtifact(root, 'index.js', sha256(bytes)).packMode, expected);
       assert.equal(fs.statSync(ordinary).mode & 0o7777, mode);
+    }
+  } finally { f.dispose(); }
+});
+test('caller umask regression: BUILD under umask 002 emits0644/0755 and labels expected negative output', () => {
+  const f = fixture();
+  const previous = process.umask(0o002); // Simulates IDE/pnpm shells; the child inherits it via spawnSync.
+  let built;
+  try { built = f.run('compile-checked.mjs', ['build']); } finally { process.umask(previous); }
+  try {
+    assert.equal(built.status, 0, built.stdout + built.stderr);
+    const dist = path.join(f.pkg, 'dist'), binRelative = 'cli/main.js';
+    const receipt = JSON.parse(fs.readFileSync(path.join(f.pkg, '.checked-build-receipt.json')));
+    for (const relative of Object.keys(receipt.files)) {
+      assert.equal(fs.statSync(path.join(dist, relative)).mode & 0o7777, relative === binRelative ? 0o755 : 0o644, relative);
+    }
+    for (const mode of ['removed', 'repaired']) {
+      assert.match(built.stdout, new RegExp(`^NEGATIVE PROBE \\(${mode}\\): expected diagnostics follow, not a failure`, 'm'));
+      assert.match(built.stdout, new RegExp(`^NEGATIVE PROBE \\(${mode}\\): end`, 'm'));
     }
   } finally { f.dispose(); }
 });

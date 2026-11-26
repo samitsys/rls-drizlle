@@ -1,0 +1,75 @@
+schema: 1
+story: '051'
+gate: PASS
+status_reason: >
+  Revisão independente (19/11/2026). AC1–AC6 verificados sem aceitar a
+  prosa da story. O guard `Unsafe initial bin owner/mode/size` está
+  intacto (diff só com adições) e `process.umask(0o022)` precede
+  `prepare()`. Na prova adversarial, sem a linha do umask o teste
+  `caller umask regression` falha com o erro do guard; restaurado byte a
+  byte, passa. O perfil de host é fonte única, os valores Darwin são
+  idênticos aos literais antigos, o pin de Node vem do passwd (não
+  tautológico) e a cerca Linux de `__CF_USER_TEXT_ENCODING` é fechada,
+  com contraprovas. O sucessor do hash 014 corresponde à decisão do
+  usuário, o amendment ainda exige o hash original e `candidates` está
+  inalterado. Gates reexecutados uma vez: lint 0, typecheck CLEAN,
+  test 2336/2336, test:tooling 38/38. Três ressalvas low, sem bloqueio.
+reviewer: 'Quinn'
+reviewed_revision: 'pre-commit: 01964e3895d2dda6a58d2cf713fb71afb194cfd2+working-tree'
+updated: '2026-11-19T00:00:00Z'
+top_issues:
+  - id: 'F051-QA-01'
+    severity: low
+    finding: >
+      tests/support/host-profile.ts:58-59 — ensurePrivateTemporaryRoot()
+      exige apenas (mode & 0o7022) === 0, aceitando raiz pré-existente
+      0755, e não verifica node_modules em ancestrais; o AC4 descreve
+      "0700" e "sem node_modules em ancestrais". Sem exposição
+      observada (raiz criada 0700; ~/.cache 700). Os guards de
+      patch/lease/consumidor mantêm suas checagens de ancestrais.
+      Divergência entre a prosa e o código.
+    suggested_action: 'Alinhar o texto do AC4 ou endurecer para (mode & 0o077) === 0.'
+  - id: 'F051-QA-02'
+    severity: low
+    finding: >
+      scripts/compile-checked.mjs:493 — umask(0o022) também afrouxa um
+      umask mais restritivo do chamador (077 -> artefatos 644). Antes,
+      077 já falhava no guard; dist é conteúdo público do pacote.
+      Informativo.
+    suggested_action: 'Nenhuma obrigatória.'
+  - id: 'F051-QA-03'
+    severity: low
+    finding: >
+      O rótulo NEGATIVE PROBE "not a failure" é impresso antes da
+      validação; numa falha real, ele precede o erro "Negative <mode>:
+      unexpected diagnostics". O erro continua sendo lançado. Cosmético.
+    suggested_action: 'Opcional: imprimir um rótulo de resultado após o requireThat.'
+waiver: { active: false }
+independent_reexecution:
+  performed_by: 'Quinn (Test Architect), subagente de QA independente, 19/11/2026'
+  environment: 'Linux 7.0.0-43-generic, Node v26.13.0 (nvm), npm 11.20.0, umask 022, TMPDIR padrão'
+  commands:
+    - 'git diff / leitura de host-profile.ts, host-profile.test.ts e de todos os pontos de uso'
+    - 'grep -rn "/Users/satanare\|/private/var/folders" packages/tenancy/{scripts,tests,src,compat} — só host-profile.ts e asserção Darwin do teste'
+    - 'sha256sum do 014 atual (680c7ed4…) e git show 01964e3^ (fe84b369…); comparação JSON de candidates (iguais)'
+    - 'adversarial: remoção da linha process.umask(0o022) -> node --test --test-name-pattern="caller umask regression" scripts/checked-tooling.test.mjs: exit 1, Unsafe initial bin owner/mode/size; restaurado (sha 7382600… idêntico) -> exit 0, 1/1'
+    - 'npm run lint — exit 0'
+    - 'npm run typecheck — exit 0, TYPECHECK: CLEAN; nativeExit=0; accepted=0; unexpected=0; admission=CLEAN'
+    - 'npm test — exit 0, tests 2336 / pass 2336 / fail 0 / skipped 0'
+    - 'npm run test:tooling — exit 0, tests 38 / pass 38 / fail 0 / skipped 0'
+  result: 'Todos os ACs demonstrados; nenhuma regressão; cleanup verificado.'
+cleanup:
+  - '~/.cache/rls-drizzle-tenancy-tmp vazio'
+  - 'nenhum .checked-lease / .checked-staging-* em packages/tenancy'
+  - 'git diff -- packages sha256 4291cd6b… idêntico ao início da revisão'
+limits:
+  - 'Não executado: Darwin, runner-signals.test.mjs, test:consumer/G5, harnesses Docker (fora de escopo declarado).'
+  - 'Sem declaração de suporte Linux; apenas execução neste host.'
+evidence:
+  - docs/stories/051-build-umask-and-linux-host-profile.md (QA Results)
+  - packages/tenancy/scripts/compile-checked.mjs
+  - packages/tenancy/tests/support/host-profile.ts
+  - packages/tenancy/tests/host-profile.test.ts
+  - packages/tenancy/tests/support/installed-consumer.ts
+  - packages/tenancy/tests/package-content.test.ts
+  - packages/tenancy/scripts/installed-launcher.test.mjs

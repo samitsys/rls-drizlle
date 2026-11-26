@@ -6,10 +6,12 @@ import { setImmediate as deliverSignals } from 'node:timers/promises';
 import { fixedPaths, leaseAsync, verifyReceipt } from './compile-checked.mjs';
 import { superviseRuntime } from './run-tests.mjs';
 import { packageRoot, plainParents, walk } from './type-diagnostics.mjs';
+import { closedChildPath, ensurePrivateTemporaryRoot, pinnedNode, privateTemporaryRoot } from '../tests/support/host-profile.ts';
 
-const TMP = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
-const NODE = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';
-const CHILD_PATH = [path.dirname(NODE), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(path.delimiter);
+// Host profile (single source): Darwin values unchanged; Linux derived from passwd home.
+const TMP = privateTemporaryRoot();
+const NODE = pinnedNode();
+const CHILD_PATH = closedChildPath();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const requireClosed = condition => { if (!condition) throw new Error('INSTALLED_WRAPPER_REJECTED'); };
 const canon = value => value === null || typeof value !== 'object' ? JSON.stringify(value)
@@ -167,7 +169,7 @@ function capturePackAuthority(owned, support) {
 }
 
 function createLaunch(mode, artifactPath, owned, pack) {
-  owned.assertOwner(); directory(TMP);
+  owned.assertOwner(); requireClosed(ensurePrivateTemporaryRoot() === TMP); directory(TMP);
   const created = [];
   const makeDirectory = name => { fs.mkdirSync(name, { mode: 0o700 }); const identity = directory(name); created.push({ kind: 'directory', identity }); return identity; };
   const makeRoot = prefix => { const name = fs.mkdtempSync(path.join(TMP, prefix)); fs.chmodSync(name, 0o700);

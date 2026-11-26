@@ -8,12 +8,13 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { captureOutcome, collectCleanupFailures, settleOutcome } from './runner-cleanup.mjs';
+import { ensurePrivateTemporaryRoot } from '../tests/support/host-profile.ts';
 
 // Infrastructure regression only. Never imports the runner/compiler or scans src.
 // Explicit hashes supplied AFTER the coordinator freezes the remediation prevent
 // accidentally reproducing the unsafe pre-fix PoC during parallel authorship.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const tempParent = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
+const tempParent = ensurePrivateTemporaryRoot();
 const auditFile = 'docs/qa/evidence/009-bootstrap-static-review.json';
 const auditHash = '0e5afbff2e0ac5c3eb4252a69c6ed283b5f91f53ee1f53ae5637151584fc8f57';
 const remediation = {

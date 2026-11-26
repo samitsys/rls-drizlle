@@ -8,6 +8,7 @@ import type { CaseId, CaseResult, CompilerCheck, HttpFacts, InstalledEmissionPro
 import type { X01CaseId, X01Result } from './support/cli-x01-installed.js';
 import { assertPostgresJsResult024, postgresJsNegativeCodes024, postgresJsTemplates024 } from './support/postgres-js-adapter-installed.js';
 import { postgresJsTypesRecipe, postgresJsTypesRecipeSha256 } from './support/postgres-js-types-recipe.js';
+import { closedChildPath, isInstalledHostTextProfile, pinnedNode, pinnedNodeVersion, privateTemporaryRoot } from './support/host-profile.js';
 
 // Schema checks are independent output validators, not an implementation of the runner.
 // All rejection messages are fixed: no assertion diff can disclose private input.
@@ -1213,19 +1214,16 @@ function parseEntry(argv: readonly string[]): { raw: { authorized: true; mode: '
   requireFact(mode !== 'example' || artifactPath !== undefined);
   return { raw: artifactPath === undefined ? { authorized: true, mode, runDir } : { authorized: true, mode, runDir, artifactPath }, proof };
 }
-/** Exact observed Darwin profile, not a universal encoding parser. */
-export function isInstalledDarwinTextEncoding(platform: string, uid: number, value: unknown): boolean {
-  return platform === 'darwin' && Number.isSafeInteger(uid) && uid >= 0
-    && value === `0x${uid.toString(16).toUpperCase()}:0x0:0x47`;
-}
+export { isInstalledDarwinTextEncoding, isInstalledHostTextProfile } from './support/host-profile.js';
 export function assertInstalledEntryEnvironment(): void {
-  const node = '/Users/satanare/.nvm/versions/node/v26.13.0/bin/node';
-  const temporary = '/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode';
-  requireFact(process.version === 'v26.13.0' && realpathSync(process.execPath) === realpathSync(node));
+  // Host profile (single source): Darwin values unchanged; Linux derived from passwd home.
+  const node = pinnedNode();
+  const temporary = privateTemporaryRoot();
+  requireFact(process.version === pinnedNodeVersion && realpathSync(process.execPath) === realpathSync(node));
   const uid = process.getuid?.(); requireFact(uid !== undefined);
-  requireFact(isInstalledDarwinTextEncoding(process.platform, uid, process.env.__CF_USER_TEXT_ENCODING));
+  requireFact(isInstalledHostTextProfile(process.platform, uid, process.env.__CF_USER_TEXT_ENCODING));
   requireFact(Object.keys(process.env).every(key => ['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'TZ', '__CF_USER_TEXT_ENCODING'].includes(key)));
-  requireFact(process.env.PATH === [dirname(node), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':'));
+  requireFact(process.env.PATH === closedChildPath());
   requireFact(process.env.LANG === 'C' && process.env.LC_ALL === 'C' && process.env.TZ === 'UTC');
   for (const key of ['HOME', 'TMPDIR']) {
     const value = process.env[key];

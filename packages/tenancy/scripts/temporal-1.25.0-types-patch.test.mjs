@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { test, mock } from 'node:test';
 import { apply, inspect, parseArguments, recipe, recipeSha256 } from '../compat/temporal-1.25.0-exact-optional-types.mjs';
+import { ensurePrivateTemporaryRoot } from '../tests/support/host-profile.ts';
 
 const workspace = path.resolve(import.meta.dirname, '../../..');
 const fixtures = path.resolve(import.meta.dirname, '../tests/fixtures/temporal-1.25.0');
@@ -39,7 +40,7 @@ function tree(root) {
   return out;
 }
 function fixture() {
-  const root = fs.mkdtempSync('/private/var/folders/s7/vv74r1ld3nx9fxbtrr9kc08c0000gn/T/opencode/temporal-helper-');
+  const root = fs.mkdtempSync(path.join(ensurePrivateTemporaryRoot(), 'temporal-helper-'));
   const owned = fs.lstatSync(root, { bigint: true });
   const actualLock = JSON.parse(fs.readFileSync(path.join(workspace, 'package-lock.json')));
   const tenancyManifest = { private: true, devDependencies: {

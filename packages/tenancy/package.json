@@ -8,7 +8,7 @@
     "tenancy-internal": "./dist/cli/main.js"
   },
   "engines": {
-    "node": "26.13.0"
+    "node": ">=26"
   },
   "exports": {
     ".": {
