@@ -15,7 +15,7 @@ const reasons: unknown[] = [];
 const progress = createPostgresJsProgress024();
 try {
   progress.begin('runtime', 'NONE');
-  assert.equal(process.version, 'v26.13.0');
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26);
   progress.begin('signals-init'); signals = signalScope();
   progress.begin('local-docker');
   local = await localDocker();

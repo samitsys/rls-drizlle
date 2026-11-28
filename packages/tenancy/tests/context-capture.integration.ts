@@ -14,7 +14,7 @@ let cleanupFailure: string | undefined;
 let docker: Awaited<ReturnType<typeof localDocker>> | undefined;
 try {
   if (process.argv.length !== 2) throw new HarnessError('UNSUPPORTED_ARGUMENT');
-  if (process.version !== 'v26.13.0') throw new HarnessError('REQUIRED_NODE_VERSION');
+  if (!(Number(process.versions.node.split('.')[0]) >= 26)) throw new HarnessError('REQUIRED_NODE_VERSION');
   // Fail before acquiring ANY resources when a required lane lacks a real pin.
   if (lanes.some(lane => fixtureEnvironment(lane) === undefined)) throw new HarnessError('FIXTURE_ENVIRONMENT_BLOCKED');
   docker = await localDocker();

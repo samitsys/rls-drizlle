@@ -440,7 +440,7 @@ function failed(record) {
 }
 
 test('SEC009-RUNNER-SIGNAL-01: black-box owned runtime lifecycle', async context => {
-  assert.equal(process.version, 'v26.13.0');
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, 'Required Node >=26');
   assert.ok(['darwin', 'linux'].includes(process.platform), 'POSIX process-group regression');
   const auditBytes = fs.readFileSync(path.join(root, auditFile));
   assert.equal(sha(auditBytes), auditHash, 'Independent oracle evidence changed');

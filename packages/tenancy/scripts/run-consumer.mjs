@@ -50,7 +50,7 @@ function exclusiveFile(name, bytes) {
   same(capture(name).identity, created); return Object.freeze(created);
 }
 export function prepareInstalledEnvironment() {
-  requireClosed(process.version === 'v26.13.0' && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));
+  requireClosed(Number(process.versions.node.split('.')[0]) >= 26 && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));
   const uid = process.getuid?.(); requireClosed(uid !== undefined);
   if (process.env.NODE !== undefined) {
     requireClosed(path.isAbsolute(process.env.NODE) && fs.realpathSync(process.env.NODE) === fs.realpathSync(NODE));

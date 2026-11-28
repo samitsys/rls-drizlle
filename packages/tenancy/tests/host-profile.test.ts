@@ -14,7 +14,7 @@ test('host profile: Darwin keeps the observed temporary root; Linux uses a priva
 });
 
 test('host profile: pinned Node/npm and closed PATH come from passwd home, not HOME or execPath', () => {
-  const node = path.join(os.userInfo().homedir, '.nvm/versions/node/v26.13.0/bin/node');
+  const node = path.join(os.userInfo().homedir, '.nvm/versions/node', process.version, 'bin/node');
   const saved = process.env.HOME;
   process.env.HOME = '/nonexistent-overwritten-home';
   try {

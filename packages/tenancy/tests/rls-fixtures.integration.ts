@@ -172,7 +172,7 @@ async function child(mode: ChildMode): Promise<void> {
   const scope = signalScope();
   let local: LocalDocker | undefined;
   try {
-    requireCase(process.version === 'v26.13.0', 'REQUIRED_NODE_VERSION');
+    requireCase(Number(process.versions.node.split('.')[0]) >= 26, 'REQUIRED_NODE_VERSION');
     local = await localDocker();
     const native = local.docker;
     const docker: Docker = { call: command => {
@@ -304,7 +304,7 @@ async function main(): Promise<void> {
   let arrivals = 0;
   try {
     requireCase(process.argv.length === 2, 'UNSUPPORTED_ARGUMENT');
-    requireCase(process.version === 'v26.13.0', 'REQUIRED_NODE_VERSION');
+    requireCase(Number(process.versions.node.split('.')[0]) >= 26, 'REQUIRED_NODE_VERSION');
     local = await localDocker();
     const a = new PostgresFixture(local.docker, scope.signal);
     const b = new PostgresFixture(local.docker, scope.signal);

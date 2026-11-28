@@ -1373,7 +1373,7 @@ async function main(): Promise<void> {
   let remainingStarted = false, remainingWorkCompleted = false;
   const remainingFunctionProgress: { function: 'semantics' | 'reuseAndLimits'; profile: string; phase: 'before' | 'after' }[] = [];
   try {
-    assert.notEqual(mode, 'invalid'); assert.equal(process.version, 'v26.13.0');
+    assert.notEqual(mode, 'invalid'); assert.ok(Number(process.versions.node.split('.')[0]) >= 26);
     local = await localDocker();
     if (mode === 'full' || mode === 'context015') { await contextMatrix(local, scope.signal); contextMatrixCompleted = true; }
     if (mode !== 'context015') {

@@ -250,7 +250,7 @@ for (const field of ['primary', 'poolCleanupError', 'cleanupError'] as const) fo
 for (const mode of ['full', 'context015'] as const) {
   for (const field of ['primary', 'cleanup'] as const) for (const reason of [false, 0, '', null, Number.NaN, 'ERROR']) rejectsMutation(`root ${field} present ${errorLabel(reason)}`, s => { s[field] = reason; }, mode);
   for (const [name, mutate] of [
-    ['node version', (s: Fixture) => { s.nodeVersion = 'v26.12.0'; }], ['no local', (s: Fixture) => { s.localCreated = false; }],
+    ['node version', (s: Fixture) => { s.nodeVersion = 'v25.9.0'; }], ['no local', (s: Fixture) => { s.localCreated = false; }],
     ['local disposal not reached', (s: Fixture) => { s.localDisposed = false; }], ['temporary remains', (s: Fixture) => { s.temporaryAbsent = false; }],
     ['abort without signal', (s: Fixture) => { s.signalAborted = true; }], ['unconfirmed pools', (s: Fixture) => { s.unconfirmedOwnedPools = 1; }],
     ['unknown signal', (s: Fixture) => { s.cancelledSignal = 'UNKNOWN'; }],

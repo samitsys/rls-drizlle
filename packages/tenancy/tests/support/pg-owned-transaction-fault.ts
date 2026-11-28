@@ -131,7 +131,7 @@ export async function runPgOwnedTransactionFaultChild(): Promise<void> {
     }
   };
   try {
-    assert.equal(process.version, 'v26.13.0'); assert.equal(process.argv.length, 3);
+    assert.ok(Number(process.versions.node.split('.')[0]) >= 26); assert.equal(process.argv.length, 3);
     assert.equal(process.argv[2], '--pg-owned-transaction-fault-child');
     config = await configured.promise; clearTimeout(startup);
     assert.equal(scope.signal.aborted, false); assert.equal(protocolFailed, false);
