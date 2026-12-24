@@ -121,7 +121,7 @@ function capturePackAuthority(owned, support) {
   const metadataRead = capture(path.join(packageRoot, 'package.json'));
   requireClosed(build.inputs[path.join(packageRoot, 'package.json')] === metadataRead.identity.sha256);
   const metadata = JSON.parse(metadataRead.bytes.toString('utf8'));
-  requireClosed(metadata.private === undefined && metadata.version === '0.1.0' && metadata.license === 'PolyForm-Noncommercial-1.0.0'
+  requireClosed(metadata.private === undefined && metadata.version === '0.1.1' && metadata.license === 'Apache-2.0'
     && Object.keys(metadata.bin ?? {}).length === 1);
   const bin = Object.values(metadata.bin)[0]; requireClosed(typeof bin === 'string' && bin.replace(/^\.\//, '') === 'dist/cli/main.js');
   const expectedMembers = [], observations = [];

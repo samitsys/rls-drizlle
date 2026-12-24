@@ -97,7 +97,7 @@ function tar(members: readonly MemberData[]): Buffer {
 function archive(members: readonly MemberData[]): Buffer { return gzipSync(tar(members)); }
 function dataMember(path: string, source: string, mode: 0o644 | 0o755 = 0o644): MemberData { return { path, data: Buffer.from(source, 'utf8'), mode }; }
 const fixturePackage = {
-  name: '@rls-drizzle/tenancy', version: '0.1.0', license: 'PolyForm-Noncommercial-1.0.0', type: 'module',
+  name: '@rls-drizzle/tenancy', version: '0.1.1', license: 'Apache-2.0', type: 'module',
   engines: { node: '26.13.0' }, files: ['dist'],
   exports: {
     '.': { types: './dist/index.d.ts', import: './dist/index.js' },
@@ -179,7 +179,7 @@ function npmRecord(bytes: Buffer, content: readonly MemberData[]) {
     id: `${fixturePackage.name}@${fixturePackage.version}`, name: fixturePackage.name, version: fixturePackage.version,
     size: bytes.length, unpackedSize: content.reduce((sum, item) => sum + item.data.length, 0),
     shasum: createHash('sha1').update(bytes).digest('hex'), integrity: `sha512-${digest.toString('base64')}`,
-    filename: 'rls-drizzle-tenancy-0.1.0.tgz',
+    filename: 'rls-drizzle-tenancy-0.1.1.tgz',
     files: content.filter(item => item.type === undefined || item.type === '0').map(item => ({ path: item.path.slice('package/'.length), size: item.data.length, mode: item.mode })),
     entryCount: content.length, bundled: [],
   };

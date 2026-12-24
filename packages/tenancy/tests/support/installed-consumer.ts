@@ -126,7 +126,7 @@ export type ProgramCaseResult = { readonly [K in ProgramCaseId]: CaseResultFor<K
 export interface ProbesDoneMessage { readonly protocolVersion: 1; readonly runId: string; readonly sequence: number; readonly kind: 'PROBES_DONE'; readonly cases: readonly ProgramCaseResult[]; }
 export interface ChildCounts { readonly spawned: number; readonly closed: number; readonly activeAtEnd: number; readonly streamsOpenAtEnd: number; readonly forcedTermination: boolean; }
 export interface LaneReport { readonly id: LaneId; readonly installationScope: InstallScope; readonly artifactSha256: Observation<string>; readonly artifactSha512: Observation<string>; readonly sri: Observation<string>; readonly installedContentManifestSha256: Observation<string>; readonly packageName: Observation<string>; readonly packageVersion: Observation<string>; readonly lockSha256: Observation<string>; readonly graphSha256: Observation<string>; readonly compilerExit: Observation<number>; readonly diagnostics: readonly Diagnostic[]; readonly caseIds: readonly CaseId[]; readonly caseResults: readonly CaseResult[]; readonly children: ChildCounts; readonly status: CaseOutcome; }
-export interface CandidateIdentity { readonly schemaVersion: 1; readonly package: Readonly<{ name: string; version: string; license: 'PolyForm-Noncommercial-1.0.0' }>; readonly artifact: Readonly<{ basename: string; sha256: string; sha512: string; sri: string; bytes: number }>; readonly inputsSha256: string; readonly buildReceiptSha256: string; readonly contentManifestSha256: string; readonly files: readonly Readonly<{ path: string; bytes: number; sha256: string; mode: number }>[]; readonly packAuthoritySha256: string; }
+export interface CandidateIdentity { readonly schemaVersion: 1; readonly package: Readonly<{ name: string; version: string; license: 'Apache-2.0' }>; readonly artifact: Readonly<{ basename: string; sha256: string; sha512: string; sri: string; bytes: number }>; readonly inputsSha256: string; readonly buildReceiptSha256: string; readonly contentManifestSha256: string; readonly files: readonly Readonly<{ path: string; bytes: number; sha256: string; mode: number }>[]; readonly packAuthoritySha256: string; }
 export type FailureCode = 'INPUT_INVALID' | 'IDENTITY_MISMATCH' | 'COMPILER_FAILED' | 'WORK_FAILED' | 'PROTOCOL_FAILED' | 'ORACLE_FAILED' | 'PROCESS_FAILED' | 'DRAIN_FAILED' | 'OWNERSHIP_FAILED' | 'CLEANUP_FAILED' | 'LEASE_FAILED' | 'CANCELLED' | 'DEADLINE';
 export interface FixtureResourceFacts { readonly slot: 'legacy' | 'context' | 'cli-drift' | 'cli-unsupported' | 'cli-context-unknown'; readonly runId: string; readonly invocationBindingSha256: string; readonly containerId: Observation<string>; readonly networkId: Observation<string>; readonly oracleVerified: boolean; readonly ownershipChecked: boolean; readonly containerAbsent: Observation<boolean>; readonly networkAbsent: Observation<boolean>; readonly cleanupAuthority: 'closed-fixture-helper'; }
 export interface CleanupReport { readonly primaryPresent: boolean; readonly primaryCode: FailureCode | null; readonly cleanupCodes: readonly FailureCode[]; readonly cancelledSignal: Signal | null; readonly deadlineHit: boolean; readonly processGroupEmpty: Observation<boolean>; readonly closeAcknowledged: Observation<boolean>; readonly fixtureContainerId: Observation<string>; readonly fixtureNetworkId: Observation<string>; readonly fixtureRemoved: Observation<boolean>; readonly fixtureResources: readonly FixtureResourceFacts[]; readonly transientRemoved: Observation<boolean>; readonly uncertain: boolean; }
@@ -422,7 +422,7 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   }
   if (!ended || authority.expectedMembers.some(m => m.required && !contents.has(m.path))) return failure();
   const metadata = exact(parsed(authority.packageJsonUtf8), Object.keys(object(parsed(authority.packageJsonUtf8))));
-  if (metadata.private !== undefined || metadata.license !== 'PolyForm-Noncommercial-1.0.0' || metadata.version !== '0.1.0') return failure();
+  if (metadata.private !== undefined || metadata.license !== 'Apache-2.0' || metadata.version !== '0.1.1') return failure();
   const pkgName = text(metadata.name), version = text(metadata.version), exports = object(metadata.exports), bin = object(metadata.bin);
   if (Object.keys(bin).length !== 1) return failure();
   same(Object.keys(exports).sort(), supportedSubpaths.map(entry => entry.key).sort());
@@ -504,7 +504,7 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   if (record.integrity !== sri) return failure();
   const basename = safeRelative(record.filename); if (basename.includes('/') || !basename.endsWith('.tgz')) return failure();
   files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return Object.freeze({ schemaVersion: 1, package: Object.freeze({ name: pkgName, version, license: 'PolyForm-Noncommercial-1.0.0' }),
+  return Object.freeze({ schemaVersion: 1, package: Object.freeze({ name: pkgName, version, license: 'Apache-2.0' }),
     artifact: Object.freeze({ basename, sha256: sha(input), sha512, sri, bytes: input.length }), inputsSha256: authority.inputsSha256,
     buildReceiptSha256: authority.buildReceiptSha256, packAuthoritySha256: sha(canonical(authority)), contentManifestSha256: sha(canonical(files)), files: Object.freeze(files) });
 }
@@ -663,7 +663,7 @@ export function createExecutionControl(identity: GuardIdentity): ExecutionContro
     if (value.kind === 'READY') {
       if (!hex(value.observedArtifactSha256, 64) || !hex(value.observedArtifactSha512, 128)
         || !hex(value.installedContentManifestSha256, 64) || typeof value.packageName !== 'string' || !value.packageName
-        || value.packageVersion !== '0.1.0' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
+        || value.packageVersion !== '0.1.1' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
       const port = Number(value.url.split(':')[2]?.slice(0, -1)); if (!Number.isSafeInteger(port) || port > 65535) return false;
     }
     if (value.kind === 'INIT' || value.kind === 'READY') {
