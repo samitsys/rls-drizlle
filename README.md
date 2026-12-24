@@ -474,10 +474,6 @@ compiladas; arquivos obsoletos não contam como testes da fonte atual.
 
 ## Documentação
 
-O site em `website/` mantém dependências e lock próprios, fora do workspace da
-biblioteca. Seus comandos estão em [website/README.md](website/README.md).
-Não usar seus resultados como evidência de qualidade ou isolamento da biblioteca.
-
 O planejamento e os probes em `docs/planning/` não substituem testes do produto.
 O progresso integrado está em [stories](docs/stories/) e no
 [plano de execução](docs/planning/integrated-execution-waves.md).

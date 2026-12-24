@@ -432,6 +432,28 @@ const stop = withTenantAuthorizationEmitter(emitter, 'charge-event', authorizer,
 });
 ```
 
+### Bull classic: dependências com alertas de segurança
+
+`bull` é um peer opcional: só afeta quem o instala. O `bull@4.16.5` traz duas
+dependências transitivas com vulnerabilidades moderadas conhecidas:
+
+- **`uuid@8.3.2`** ([GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq)):
+  o `bull` só chama `uuid.v4()`, que não é afetado. Para usar a versão
+  corrigida, adicione ao `package.json` raiz da sua aplicação (o npm ignora
+  `overrides` declarados por dependências):
+
+  ```json
+  { "overrides": { "bull": { "uuid": "11.1.1" } } }
+  ```
+
+- **`cron-parser@4.9.0`** ([GHSA-r9w7-75q6-r884](https://github.com/advisories/GHSA-r9w7-75q6-r884)):
+  uma expressão cron maliciosa pode esgotar a memória do processo. O `bull` a
+  interpreta em jobs repetíveis (`repeat.cron`), então nunca aceite essa
+  expressão de usuários não confiáveis. Não force `cron-parser@5` por
+  override: o `bull` depende de `parseExpression`, da API da v4.
+
+Em projetos novos, prefira o BullMQ (`./transport/bullmq`).
+
 ## Cache (`src/cache/`)
 
 > `./cache` (barrel) e `./cache/ioredis` (isolado, único arquivo do

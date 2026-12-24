@@ -301,7 +301,7 @@ não promessa de paridade integral nem autorização para portar todas as integr
 | D07 | Proposta técnica para implementação futura | `tenant_id` explícito nas escritas; RLS verifica, não há injeção de campos. | Default SQL é opção de schema do consumidor; reescrever inserts/bulk/upserts duplica o ORM. |
 | D08 | Proposta técnica para implementação futura | `app.tenant_id` como default; override único e imutável no bootstrap, refletido no inventário/DDL/diagnósticos. | Copiar `app.current_tenant` da referência sem alinhar os artefatos cria inconsistência. |
 | D09 | Implementado (Story048) — supersede a proposta original para `ContextDatabase` | `TenantDatabase` legado mantém a proposta original: reentrada sempre recusada (`TENANT_TRANSACTION_REENTRY`), nesting só pelo `tx.transaction` público, mesmo tenant. `ContextDatabase` evoluiu: `db.transaction()` aninhado dentro de uma transação já ativa da MESMA instância entra automaticamente na transação corrente via `AsyncLocalStorage` (join, não reentrada/erro) — `executor.ts:478-501`; e `tx.withContext(request, work)` (`contracts.ts:61`) abre um filho em outro **perfil**, reautorizado e checado contra não-escalonamento das dimensões já resolvidas pelo pai, via savepoint real na mesma conexão. Concorrência: filhos de uma mesma transação enfileiram FIFO (`TENANT_TRANSACTION_BUSY` só para quem tenta reentrar no próprio ramo, não para irmãos). | Reabrir transação em outro client pode consumir pool, perder atomicidade ou bloquear com pool max1; permitir isso exigiu prova real (Docker+Postgres) de que savepoint+reautorização+não-escalonamento preservam RLS antes de generalizar. |
-| D10 | Proposta técnica para implementação futura | Um pacote com limites lógicos e subpaths explícitos; website independente, npm e testes nativos Node. | Monorepo framework, pacotes por componente e test runner adicional não têm necessidade comprovada. |
+| D10 | Proposta técnica para implementação futura | Um pacote com limites lógicos e subpaths explícitos; npm e testes nativos Node. | Monorepo framework, pacotes por componente e test runner adicional não têm necessidade comprovada. |
 | D11 | Refinamento após revisão AR-01/02 | Executor recebe Pool dedicado + schema, adquire um PoolClient por unidade e cria Drizzle nele por factory pública controlada, sem cache de resultados. Finally externo libera ou descarta o client, inclusive se BEGIN falhar. | Delegar pool/lifecycle a DB arbitrário não demonstra cleanup nem configuração de cache segura. |
 | D12 | Implementado (Story050) | `ContextDatabase.query()`/`ContextTransaction.query()` (`contracts.ts:76/100`, `transaction.ts`): SQL cru na conexão/transação do frame ativo do ramo chamador, para adapters sem `tx` explícito. Reaproveita o mecanismo FIFO/BUSY de `transaction()`/`withContext()` (reserva `frame.child`/`stack` sem savepoint); contrato `{ rows: TRow[]; rowCount: number \| null }` (auditoria dos 77 call sites consumidor NestJS externo + exigência explícita do usuário para `rowCount` real do driver); barreira pré-envio (`scanStatementBoundary`) rejeita comandos de controle de transação/sessão e múltiplas instruções, documentada como defesa necessária-não-suficiente (`docs/security.md`). Sem fallback ao pool; `CONTEXT_NOT_ACTIVE`/`TENANT_SCOPE_CLOSED` fail-closed. | `tx.db.execute` continua a via preferida quando já se tem `tx`; `query()` só existe porque adapters reais (consumidor NestJS externo) recebem só `pg.Pool`/`ContextDatabase` top-level, nunca `tx`, na cadeia de injeção. `TenantDatabase` legado não ganhou este método (sem `withContext`/ALS de join hoje). |
 
@@ -665,8 +665,8 @@ bootstrap do módulo. Kit fica em desenvolvimento/tooling, nunca requisito runti
 Um único pacote de tenancy em `packages/tenancy/`, com módulos lógicos internos e
 subpaths explícitos para `/testing` e tooling quando anunciados; helpers públicos
 não são obrigatórios no primeiro artefato. Não criar vários pacotes ou framework
-de workspace antes de haver necessidade. Site existente em `website/` continua
-independente; sem compartilhar suas dependências com o pacote.
+de workspace antes de haver necessidade. O site Docusaurus que existia em
+`website/` foi removido em 24/12/2026: era só um esqueleto, sem deploy.
 
 ```text
 packages/tenancy/       # fundação privada criada na 002; integrações abaixo propostas
@@ -677,7 +677,6 @@ packages/tenancy/       # fundação privada criada na 002; integrações abaixo
   src/cli/             # geração/diagnóstico, sem import do barrel runtime
   tests/               # unit, integração, types e consumer fixtures
 docs/planning/         # plano e evidência, não distribuídos no tarball
-website/               # existente, preservado
 ```
 
 Build proposto: ESM único, `type: module`, `module/moduleResolution: NodeNext`,
@@ -695,7 +694,7 @@ referência; só entram mediante demanda e consumer lane própria.
 
 Atualização aprovada tecnicamente no ADR 0002: usar workspace npm nativo explícito
 `["packages/tenancy"]`, manifests privados e um lock raiz para instalar/verificar
-essa fundação com um `npm ci`. Website fica fora do workspace. Essa decisão
+essa fundação com um `npm ci`. Essa decisão
 substitui a sugestão anterior de comandos `npm --prefix`/instalações separadas;
 não introduz framework monorepo ou integração ORM para aparentar completude.
 
