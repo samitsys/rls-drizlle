@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as core from '@rls-drizzle/tenancy-internal';
-import type { TenantAccessRequest } from '@rls-drizzle/tenancy-internal';
-import type { ContextMetadata } from '@rls-drizzle/tenancy-internal';
-import * as contextRuntime from '@rls-drizzle/tenancy-internal/context';
+import * as core from '@rls-drizzle/tenancy';
+import type { TenantAccessRequest } from '@rls-drizzle/tenancy';
+import type { ContextMetadata } from '@rls-drizzle/tenancy';
+import * as contextRuntime from '@rls-drizzle/tenancy/context';
 
 /** Explicit invocation only; imports no /drizzle, Nest, driver or source alias. */
 export function inspectInstalledRoot() {

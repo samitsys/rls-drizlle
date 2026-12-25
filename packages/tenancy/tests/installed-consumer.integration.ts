@@ -138,7 +138,7 @@ const authorizedG3Projection = [
   { id: 'pg-policy-14', diagnostic: { code: 'TS2420', location: { kind: 'file', fileLabel: 'dependency/drizzle-orm/pg-core/policies.d.ts', line: 14, column: 15 }, messageSha256: '70cf65fc3f3f463b6aa8d7168e782d2ff1f9507fb605e42e6410a3d83ba0eae0' } },
   { id: 'pg-role-8', diagnostic: { code: 'TS2420', location: { kind: 'file', fileLabel: 'dependency/drizzle-orm/pg-core/roles.d.ts', line: 8, column: 15 }, messageSha256: 'ddf89967e7c21098e8ed19b7cf09b7f253840ba0fd8ef06df15aa89732ac3631' } },
 ] as const;
-const contractsTypesFinalSha256 = '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef';
+const contractsTypesFinalSha256 = '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04';
 // End immutable Test2 oracle data.
 const activeUndefinedProjection = authorizedG3Projection.filter(tuple => tuple.diagnostic.code === 'TS2420');
 const contextNegativeIds = ['identity-no-organization', 'readonly-subject', 'readonly-profile', 'no-native-client', 'nested-no-access', 'readonly-accounts', 'unknown-profile', 'no-legacy-top-level-options', 'context-async-arity', 'context-no-useClass', 'context-no-useExisting'] as const;
@@ -159,7 +159,7 @@ const context022Ids = ['context022-missing-access', 'context022-unknown-profile'
   'context022-readonly-values', 'context022-readonly-array', 'context022-sync-callback', 'context022-result', 'context022-no-settings', 'context022-no-current'] as const;
 const context022Codes = ['TS2741', 'TS2322', 'TS2339', 'TS2322', 'TS2540', 'TS2339', 'TS2322', 'TS2322', 'TS2345', 'TS2339'] as const;
 const context022Lines = [63, 65, 67, 69, 71, 73, 75, 77, 79, 81] as const;
-const context022SourceSha256 = 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0';
+const context022SourceSha256 = 'd7fdfc22ef0fb403f8d43c92b9d30e69cbabbcd36f825cec6c81f252e55fe0e5';
 const context022Scenarios = ['equal', 'contextual', 'legacy', 'denied', 'empty', 'copy', 'closed', 'fresh', 'mismatch'] as const;
 const private022Paths = ['/context/context-scope', '/dist/nest/registration.js', '/dist/context/runtime.js',
   '/compat/drizzle-rc5-exact-optional-types.mjs', '/compat/drizzle-rc5-postgres-js-types.mjs'] as const;
@@ -353,7 +353,7 @@ function caseShape(value: unknown): void {
   if (field(value, 'outcome') === 'NOT_RUN') requireFact(field(field(value, 'observations'), 'kind') === 'not-observed');
 }
 const command = shape({ ordinal: positive, id: literal('PACK', 'LIBRARY_TYPES', 'LIBRARY_BUILD', 'INSTALL', 'CI', 'TYPES_PATCH', 'CONFIG', 'TYPES', 'BUILD', 'NEGATIVE_REMOVED', 'NEGATIVE_REPAIRED', 'CONTEXT_NEGATIVE_REMOVED', 'CONTEXT_NEGATIVE_REPAIRED', 'ROOT_SMOKE', 'WORKER', 'CLI', 'AUDIT'), laneId: literal('core-only', 'nest-esm', 'example', 'cli', 'postgres-js-esm', 'library'), caseId: nullable(literal(...allIds)), sanitizedArgv: list(text, 64), cwdLabel: literal('core-only', 'nest-esm', 'example', 'cli', 'postgres-js-esm', 'root'), startedAt: observation(timestamp), endedAt: observation(timestamp), process: processShape, signalDelivery: observation(shape({ signal: literal('SIGINT', 'SIGTERM'), delivered: bool, targetPid: positive, afterSpawn: bool, afterReadiness: bool, readinessKind: literal('postgres-startup', 'postgres-authenticated') })), sanitizedOutputSha256: observation(hex256) });
-const identity = shape({ schemaVersion: literal(1), package: shape({ name: text, version: text, private: literal(true), license: literal('UNLICENSED') }), artifact: shape({ basename: value => { text(value); requireFact(typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/u.test(value)); }, sha256: hex256, sha512: hex512, sri, bytes: positive }), inputsSha256: hex256, buildReceiptSha256: hex256, contentManifestSha256: hex256, files: list(shape({ path: text, bytes: count, sha256: hex256, mode: count })), packAuthoritySha256: hex256 });
+const identity = shape({ schemaVersion: literal(1), package: shape({ name: text, version: text, license: literal('Apache-2.0') }), artifact: shape({ basename: value => { text(value); requireFact(typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/u.test(value)); }, sha256: hex256, sha512: hex512, sri, bytes: positive }), inputsSha256: hex256, buildReceiptSha256: hex256, contentManifestSha256: hex256, files: list(shape({ path: text, bytes: count, sha256: hex256, mode: count })), packAuthoritySha256: hex256 });
 const failureCode = literal('INPUT_INVALID', 'IDENTITY_MISMATCH', 'COMPILER_FAILED', 'WORK_FAILED', 'PROTOCOL_FAILED', 'ORACLE_FAILED', 'PROCESS_FAILED', 'DRAIN_FAILED', 'OWNERSHIP_FAILED', 'CLEANUP_FAILED', 'LEASE_FAILED', 'CANCELLED', 'DEADLINE');
 const fixtureResource = shape({ slot: literal('legacy', 'context', 'cli-drift', 'cli-unsupported', 'cli-context-unknown'), runId,
   invocationBindingSha256: hex256, containerId: observation(hex256), networkId: observation(hex256), oracleVerified: bool, ownershipChecked: bool,
@@ -1283,7 +1283,7 @@ const patchWitnessOracle = [
   ['cockroach-core/roles.js', 'bf768d93a37e83b52b25f539cf432f539910a1ca35e1e1d22d56fc5313c44cdf'],
   ['cockroach-core/roles.cjs', '21b34ef85de41bb222c5f4a2082ba3488100a037e716cce98cc5061bbe79726e'],
 ] as const;
-const patchHelperInput = 'node_modules/@rls-drizzle/tenancy-internal/compat/drizzle-rc5-exact-optional-types.mjs';
+const patchHelperInput = 'node_modules/@rls-drizzle/tenancy/compat/drizzle-rc5-exact-optional-types.mjs';
 /** Private independent seam for retained/resealed offline counterproofs. */
 export function checkRetainedTypesPatch(value: unknown, proof: InstalledEmissionProof, report: RuntimeReport, compilerInputs: unknown): void {
   emissionProofShape(proof); record(report);
@@ -1402,7 +1402,7 @@ export function checkRetainedPostgresJsPatch024(value: unknown, proof: Installed
   for (const file of postgresJsTypesRecipe.files) requireFact(ownField(before, 'node_modules/drizzle-orm/' + file.path) === file.beforeSha256
     && ownField(inputs, 'node_modules/drizzle-orm/' + file.path) === file.afterSha256);
   for (const file of postgresJsTypesRecipe.runtimeWitnesses) requireFact(ownField(before, 'node_modules/drizzle-orm/' + file.path) === file.sha256);
-  requireFact(ownField(inputs, 'node_modules/@rls-drizzle/tenancy-internal/compat/drizzle-rc5-postgres-js-types.mjs') === helper.sha256);
+  requireFact(ownField(inputs, 'node_modules/@rls-drizzle/tenancy/compat/drizzle-rc5-postgres-js-types.mjs') === helper.sha256);
   const stdout = field(value, 'stdout'); requireFact(typeof stdout === 'string' && stdout.endsWith('\n') && stdout.split('\n').length === 2);
   const receipt = parseJson(stdout), driver = { name: 'postgres', version: '4.1.0', resolved: 'https://registry.npmjs.org/postgres/-/postgres-4.1.0.tgz',
     integrity: 'sha512-s+0WH67YAyLdBQUb6XczbziBhY+C9uiQsg9S8R5RHdZhk6sdyK6202E+T2tXpiInSEEjDLRSJ3OpYBe3PN6MsQ==' };

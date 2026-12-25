@@ -97,7 +97,7 @@ function tar(members: readonly MemberData[]): Buffer {
 function archive(members: readonly MemberData[]): Buffer { return gzipSync(tar(members)); }
 function dataMember(path: string, source: string, mode: 0o644 | 0o755 = 0o644): MemberData { return { path, data: Buffer.from(source, 'utf8'), mode }; }
 const fixturePackage = {
-  name: '@rls-drizzle/tenancy-internal', version: '0.0.0', private: true, license: 'UNLICENSED', type: 'module',
+  name: '@rls-drizzle/tenancy', version: '0.1.2', license: 'Apache-2.0', type: 'module',
   engines: { node: '26.13.0' }, files: ['dist'],
   exports: {
     '.': { types: './dist/index.d.ts', import: './dist/index.js' },
@@ -179,7 +179,7 @@ function npmRecord(bytes: Buffer, content: readonly MemberData[]) {
     id: `${fixturePackage.name}@${fixturePackage.version}`, name: fixturePackage.name, version: fixturePackage.version,
     size: bytes.length, unpackedSize: content.reduce((sum, item) => sum + item.data.length, 0),
     shasum: createHash('sha1').update(bytes).digest('hex'), integrity: `sha512-${digest.toString('base64')}`,
-    filename: 'rls-drizzle-tenancy-internal-0.0.0.tgz',
+    filename: 'rls-drizzle-tenancy-0.1.2.tgz',
     files: content.filter(item => item.type === undefined || item.type === '0').map(item => ({ path: item.path.slice('package/'.length), size: item.data.length, mode: item.mode })),
     entryCount: content.length, bundled: [],
   };
@@ -983,10 +983,10 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer', installedG
         if (d.location.kind !== 'file') throw new Error('T017_FIXTURE_INVALID');
         return { ...d, code: 'TS2578', location: { ...d.location, line: d.location.line - 1, column: contextRepairedColumns[index] ?? 0 }, messageSha256: hash("Unused '@ts-expect-error' directive.") };
       });
-      negatives = { kind: 'checked', caseIds: negativeCaseIds, baseline: typecheck, removed: compilerData(addCommand('NEGATIVE_REMOVED', scope, null, 1), removed), repaired: compilerData(addCommand('NEGATIVE_REPAIRED', scope, null, 1), repaired), expectedSourceSha256: '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef', restoredSourceSha256: '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef',
+      negatives = { kind: 'checked', caseIds: negativeCaseIds, baseline: typecheck, removed: compilerData(addCommand('NEGATIVE_REMOVED', scope, null, 1), removed), repaired: compilerData(addCommand('NEGATIVE_REPAIRED', scope, null, 1), repaired), expectedSourceSha256: '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04', restoredSourceSha256: '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04',
         contextual: { kind: 'checked', caseIds: contextualIds, baseline: typecheck,
           removed: compilerData(addCommand('CONTEXT_NEGATIVE_REMOVED', scope, null, 1), contextualRemoved), repaired: compilerData(addCommand('CONTEXT_NEGATIVE_REPAIRED', scope, null, 1), contextualRepaired),
-          expectedSourceSha256: '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef', restoredSourceSha256: '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef' } };
+          expectedSourceSha256: '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04', restoredSourceSha256: '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04' } };
     }
     const build = compilerData(addCommand('BUILD', scope));
     const gate: G5LaneGate = { laneId: scope, installationScope: scope, installCommandOrdinals: [install.ordinal, ci.ordinal], typecheck, build, negatives, status: 'PASS' }; gates.push(gate);
@@ -995,7 +995,7 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer', installedG
       const smoke = addCommand('ROOT_SMOKE', scope, 'C-ROOT-IMPORT');
       const root: CaseResultFor<'C-ROOT-IMPORT'> = { caseId: 'C-ROOT-IMPORT', outcome: 'PASS', observations: observationData({ exports: ['TenancyError', 'defineRlsContext'], errorCode: 'TENANT_ACCESS_REQUIRED', process: smoke.process }) };
       const physicalInventorySha256 = hash('synthetic physical inventory');
-      const sourceSha256 = 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0';
+      const sourceSha256 = 'd7fdfc22ef0fb403f8d43c92b9d30e69cbabbcd36f825cec6c81f252e55fe0e5';
       const negatives022 = context022Negatives.map(([id, code], index) => {
         const statement = 63 + index * 2;
         const diagnostic: Diagnostic = { code, location: { kind: 'file', fileLabel: 'consumer/src/main.ts', line: statement, column: 1 }, messageSha256: hash('synthetic022 ' + id) };
@@ -1041,8 +1041,8 @@ function fullReportFixture(mode: 'consumer' | 'example' = 'consumer', installedG
         { id: 'PJ04-FAULT', variant: 'legacy/disconnect-during-work/drain-before-reuse/independent-witness', pids: [123, 124] },
         { id: 'PJ04-CONCURRENT', variant: 'two-dedicated-Sql/fault-isolation', pids: [123, 124] });
       caseResults = [checkedCaseData({ caseId: 'PJ04-INSTALLED', outcome: 'PASS', observations: observationData({ artifactSha256: candidate.artifact.sha256,
-        physicalInventorySha256: hash('synthetic024 physical inventory'), sourceSha256: '561654dc0c2aef81af5eda7f16df82793d768ecdd2d255b9d678f3a4e844f032',
-        restoredSourceSha256: '561654dc0c2aef81af5eda7f16df82793d768ecdd2d255b9d678f3a4e844f032', baseline: typecheck, removed, repaired, process: worker.process,
+        physicalInventorySha256: hash('synthetic024 physical inventory'), sourceSha256: '2cbe56a953cadb9073b0ae20b8d0eb03ebd38d4b1314b52bb790abcf99142dfb',
+        restoredSourceSha256: '2cbe56a953cadb9073b0ae20b8d0eb03ebd38d4b1314b52bb790abcf99142dfb', baseline: typecheck, removed, repaired, process: worker.process,
         result: { facts: runtimeFacts, cleanupConfirmed: true, lostAck: 'COMMIT_ACK_LOSS_MEASURED', individualLifecycleAcks: 'NOT_EXPOSED',
           // Synthetic schema data ONLY, never a measured protocol report.
           protocolWitnesses: ['PJ04-WIRE-COMMIT-LOST-ACK', 'PJ04-WIRE-ROOT-ROLLBACK-ERROR', 'PJ04-WIRE-ROOT-ROLLBACK-UNDEFINED', 'PJ04-WIRE-CHILD-RECOVERY'].map((id, index) => ({
@@ -1917,10 +1917,10 @@ function withTemplateWorkspace(work: (workspace: string, inputs: ReturnType<type
 test('T014-TPL01: real reconciler preserves9 candidates and real copier uses both amended manifests with only TGZ substitution', () => {
   withTemplateWorkspace((workspace, inputs) => {
     // Anonymized successor (01964e3) of the original parent fe84b369…, which the amendment still references.
-    check(hash(inputs.parentBytes) === '680c7ed447862919fd549c6f5f0b47d88e08f5a2aa67ec7258ef4b196965936c');
+    check(hash(inputs.parentBytes) === '208dfc6d7153d43f5670df9935be20af0e6eb22273874131619f532f5a6c7ef3');
     check((JSON.parse(inputs.amendmentBytes.toString('utf8')) as { parentSha256: unknown }).parentSha256
       === 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e');
-    check(hash(inputs.amendmentBytes) === '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1');
+    check(hash(inputs.amendmentBytes) === 'd85ed54fef4940bb2f6cee33434ab2a77a8040e4faba5c237e97603f66a31532');
     const effective = admits(() => reconcileTemplateInventory(inputs.parent, inputs.amendment));
     check(effective.length === 11 && new Set(effective.map(candidate => candidate.targetPath)).size === 11);
     let changed = 0;
@@ -1946,10 +1946,10 @@ test('T014-TPL01: real reconciler preserves9 candidates and real copier uses bot
         if (relative !== 'package.json') check(copied === currentSource);
         else {
           const metadata = JSON.parse(copied) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
-          check(metadata.dependencies['@rls-drizzle/tenancy-internal'] === 'file:' + artifact);
+          check(metadata.dependencies['@rls-drizzle/tenancy'] === 'file:' + artifact);
           check(lane === 'core-only' ? !Object.hasOwn(metadata.devDependencies, '@types/express') : metadata.devDependencies['@types/express'] === '5.0.6');
           check(lane === 'core-only' ? !Object.hasOwn(metadata.devDependencies, 'mysql2') : metadata.devDependencies.mysql2 === '3.24.6');
-          metadata.dependencies['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__';
+          metadata.dependencies['@rls-drizzle/tenancy'] = 'file:__014_TGZ_ABSOLUTE_PATH__';
           check(canonical(metadata) === canonical(JSON.parse(currentSource)));
         }
       }
@@ -1969,7 +1969,7 @@ test('PJ04-PACK: new templates have literal preimages and the copier rejects a m
       if (relative !== 'package.json') check(hash(readFileSync(join(target, relative))) === digest);
     }
     const metadata = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
-    check(metadata.dependencies['@rls-drizzle/tenancy-internal'] === 'file:' + artifact && metadata.dependencies.postgres === '4.1.0'
+    check(metadata.dependencies['@rls-drizzle/tenancy'] === 'file:' + artifact && metadata.dependencies.postgres === '4.1.0'
       && metadata.devDependencies.mysql2 === '3.24.6' && !Object.hasOwn(metadata.dependencies, 'mysql2'));
     writeFileSync(join(workspace, 'fixtures/consumers/postgres-js-esm/src/main.ts'), '// tampered024\n');
     rejects(() => copyConsumerTemplate(workspace, 'postgres-js-esm', join(workspace, 'bad024'), artifact));
@@ -2115,7 +2115,7 @@ test('T014-TPL02: actual shared structural guard rejects bad lineage, counts, ta
   rejects(() => reconcileTemplateInventory(inputs.parent, { ...inputs.amendment, extra: true }));
   rejects(() => reconcileTemplateInventory(inputs.parent, { ...inputs.amendment, amendments: [{ ...first, extra: true }, first] }));
   for (const [field, value] of [
-    ['dependencies', { '@rls-drizzle/tenancy-internal': 'file:arbitrary.tgz' }],
+    ['dependencies', { '@rls-drizzle/tenancy': 'file:arbitrary.tgz' }],
     ['scripts', { build: 'tsc --skipLibCheck', typecheck: 'true' }],
     ['engines', { node: 'other' }], ['private', false], ['compilerOptions', { skipLibCheck: true }],
     ['devDependencies', { '@types/express': '5.0.7' }],
@@ -2204,7 +2204,7 @@ function fourInstalledReportFixture(mode: 'consumer' | 'example' = 'consumer', i
   const owner = base.gates.installedG5.find(gate => gate.laneId === scope);
   if (!owner || owner.typecheck.kind !== 'checked' || owner.build.kind !== 'checked') throw new Error('T014_FOUR_DATA_INVALID');
   const roots = scope === 'nest-esm' ? ['src/main.ts', 'src/contracts.types.ts'] : ['src/main.ts'];
-  const inputs = Object.fromEntries(roots.map(name => [name, name.endsWith('contracts.types.ts') ? '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef' : hash('synthetic main source')]));
+  const inputs = Object.fromEntries(roots.map(name => [name, name.endsWith('contracts.types.ts') ? '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04' : hash('synthetic main source')]));
   const dependencyFiles = g3DiagnosticData().map(tuple => {
     if (tuple.diagnostic.location.kind !== 'file') throw new Error('T014_FOUR_DATA_INVALID');
     return 'node_modules/' + tuple.diagnostic.location.fileLabel.slice('dependency/'.length);
@@ -2603,7 +2603,7 @@ function retainedPatch020() {
     ['singlestore/driver.d.ts', 'dea36fda5419b27976bb16f3517ee287d7bbc2d6cf0506c702651507b9bd62b0'],
     ['singlestore/session.d.ts', 'c1a3ddb0ae534c79bc237da49938977217676beb27e66580d57045f184ea1699'],
   ] as const) fullBefore[name] = fullAfter[name] = digest;
-  const inputs: Record<string, string> = { ...control, ['node_modules/@rls-drizzle/tenancy-internal/' + compat020]: hash(source) };
+  const inputs: Record<string, string> = { ...control, ['node_modules/@rls-drizzle/tenancy/' + compat020]: hash(source) };
   // Computed property below avoids teaching either validator its expected table.
   for (const [name, digest] of Object.entries(fullAfter)) inputs['node_modules/drizzle-orm/' + name] = digest;
   const before = { files: beforeFiles, runtimeWitnesses: witnesses, full: fullBefore, control, controlUtf8 };
@@ -2654,7 +2654,7 @@ test('020 retained proof: raw eight declarations/witnesses, recipe/helper/contro
   }
   const { typesPatch: _patchRef, ...withoutPatch } = f.proof; void _patchRef;
   rejects(() => checkRetainedTypesPatch(f.patch, withoutPatch, f.report, f.inputs));
-  for (const name of ['node_modules/drizzle-orm/pg-core/roles.d.cts', 'node_modules/@rls-drizzle/tenancy-internal/' + compat020, 'package-lock.json']) {
+  for (const name of ['node_modules/drizzle-orm/pg-core/roles.d.cts', 'node_modules/@rls-drizzle/tenancy/' + compat020, 'package-lock.json']) {
     const inputs = { ...f.inputs }; delete inputs[name]; rejects(() => checkRetainedTypesPatch(f.patch, f.proof, f.report, inputs));
   }
   rejects(() => checkRetainedTypesPatch(f.patch, f.proof, { ...f.report, commands: [] }, f.inputs));
@@ -2710,7 +2710,7 @@ test('PJ04 retained022: exact two-file transform, driver identity and order befo
   const driver = { name: 'postgres', version: '4.1.0', resolved: 'https://registry.npmjs.org/postgres/-/postgres-4.1.0.tgz',
     integrity: 'sha512-s+0WH67YAyLdBQUb6XczbziBhY+C9uiQsg9S8R5RHdZhk6sdyK6202E+T2tXpiInSEEjDLRSJ3OpYBe3PN6MsQ==' };
   const lock = JSON.stringify({ packages: { 'node_modules/postgres': { version: driver.version, resolved: driver.resolved, integrity: driver.integrity } } });
-  const before: Record<string, string> = { 'package-lock.json': hash(lock), ['node_modules/@rls-drizzle/tenancy-internal/' + postgresJsTypesMember]: hash(source) };
+  const before: Record<string, string> = { 'package-lock.json': hash(lock), ['node_modules/@rls-drizzle/tenancy/' + postgresJsTypesMember]: hash(source) };
   for (const file of postgresJsTypesRecipe.files) before['node_modules/drizzle-orm/' + file.path] = file.beforeSha256;
   for (const file of postgresJsTypesRecipe.runtimeWitnesses) before['node_modules/drizzle-orm/' + file.path] = file.sha256;
   const after = { ...before };

@@ -5,11 +5,13 @@
 // schema/profiles (context-fixture.ts, context-test-schema.ts) — no new DDL.
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import postgres from 'postgres';
 import { eq, sql } from 'drizzle-orm';
 import {
   HarnessError, localDocker, PostgresFixture, safeCode, signalScope,
 } from './support/postgres-harness.js';
 import { createContextDatabase } from '../src/drizzle/index.js';
+import { createPostgresJsContextDatabase } from '../src/postgres-js/index.js';
 import { fixtureContext } from './support/context-fixture.js';
 import { CONTEXT_IDS as ids } from './support/context-fixture-cases.js';
 import * as contextSchema from './support/context-test-schema.js';
@@ -37,6 +39,109 @@ const authorizer: ContextAuthorizer<D, P> = {
     }
   },
 };
+
+const KEYS = ['app.account_scope', 'app.tenant_id', 'app.organization_text', 'app.user_id'] as const;
+const READ_KEYS = sql`SELECT pg_backend_pid() AS pid, NULLIF(current_setting('app.account_scope', true), '') AS accounts,
+  NULLIF(current_setting('app.tenant_id', true), '') AS organization, NULLIF(current_setting('app.organization_text', true), '') AS portal,
+  NULLIF(current_setting('app.user_id', true), '') AS subject`;
+type Effective = { pid: number; accounts: string | null; organization: string | null; portal: string | null; subject: string | null };
+const wideValues = { accounts: `{${[ids.accountA, accountA2].sort().join(',')}}`, organization: ids.organizationA, portal: null, subject: ids.subjectA };
+const foreignValues = { accounts: `{${accountA2}}`, organization: ids.organizationB, portal: null, subject: ids.subjectA };
+const wideAccess = { profile: 'accounts_subject', principal: wide } as const;
+const foreignAccess = { profile: 'accounts_subject', principal: foreign } as const;
+
+/** 0.1.2: grouped preflight/write proven on real PostgreSQL, one physical connection per pool. */
+async function groupedSetup(endpoint: pg.PoolConfig): Promise<Record<string, unknown>> {
+  const pool = new pg.Pool({ ...endpoint, max: 1 });
+  const log: string[] = [];
+  let failPreflight = false;
+  pool.on('connect', client => {
+    const original = client.query;
+    Object.defineProperty(client, 'query', { configurable: true, writable: true, value: (...args: unknown[]) => {
+      let text = args[0];
+      if (typeof text === 'string') {
+        log.push(text);
+        if (failPreflight && text.startsWith('SELECT NULLIF(pg_catalog.current_setting(')) {
+          failPreflight = false;
+          // A genuine server error while evaluating the THIRD of the four columns.
+          text = text.replace("current_setting($3, true), '')", "current_setting($3, true), (1/0)::text)");
+        }
+      }
+      return Reflect.apply(original, client, [text, ...args.slice(1)]);
+    } });
+  });
+  try {
+    // PostgreSQL itself: every set_config of one list runs, and each column is the NEW value.
+    const client = await pool.connect();
+    try {
+      const names = Array.from({ length: 16 }, (_, index) => `app.grouped_${index}`);
+      const columns = names.map((_, index) => `pg_catalog.set_config($${index * 2 + 1}, $${index * 2 + 2}, true) AS c${index}`).join(', ');
+      const write = (prefix: string) => client.query<Record<string, string>>(`SELECT ${columns}`, names.flatMap((name, index) => [name, `${prefix}${index}`]));
+      const read = async () => (await client.query<{ value: string | null }>(
+        "SELECT NULLIF(current_setting(name, true), '') AS value FROM unnest($1::text[]) WITH ORDINALITY AS item(name, position) ORDER BY position", [names])).rows.map(item => item.value);
+      const expected = (prefix: string) => names.map((_, index) => `${prefix}${index}`);
+      await client.query('BEGIN');
+      assert.deepEqual(Object.values((await write('old')).rows[0]!), expected('old')); assert.deepEqual(await read(), expected('old'));
+      assert.deepEqual(Object.values((await write('new')).rows[0]!), expected('new')); assert.deepEqual(await read(), expected('new'));
+      await client.query('ROLLBACK'); assert.deepEqual(await read(), names.map(() => null));
+    } finally { client.release(); }
+
+    const db = createContextDatabase({ pool, relations: contextSchema.contextRelations, context: fixtureContext, authorizer });
+    const effective = async (tx: { db: { execute(query: typeof READ_KEYS, mode: 'objects'): PromiseLike<unknown> } }) =>
+      ((await tx.db.execute(READ_KEYS, 'objects')) as Effective[])[0]!;
+    log.length = 0;
+    await db.transaction(wideAccess, async () => undefined);
+    const statements = log.length; assert.equal(statements, 4, log.join('\n'));
+
+    // Same connection, two customers, no carry-over in either direction.
+    const first = await db.transaction(wideAccess, async tx => ({ ...await effective(tx), rows: (await tx.db.select().from(contextSchema.organizations)).map(item => item.organizationId) }));
+    const between = await pool.query<{ pid: number; clean: boolean }>(`SELECT pg_backend_pid() AS pid, ${KEYS.map(key => `COALESCE(current_setting('${key}', true), '') = ''`).join(' AND ')} AS clean`);
+    const second = await db.transaction(foreignAccess, async tx => ({ ...await effective(tx), rows: (await tx.db.select().from(contextSchema.organizations)).map(item => item.organizationId) }));
+    assert.deepEqual(first, { pid: first.pid, ...wideValues, rows: [ids.organizationA] });
+    assert.deepEqual(between.rows, [{ pid: first.pid, clean: true }]);
+    assert.deepEqual(second, { pid: first.pid, ...foreignValues, rows: [ids.organizationB] });
+
+    // Rollback: the write is gone and the next customer starts clean.
+    const stop = new Error('rollback');
+    await assert.rejects(db.transaction(wideAccess, async tx => {
+      await tx.db.delete(contextSchema.accounts).where(eq(contextSchema.accounts.id, 50)); throw stop;
+    }), reason => reason === stop);
+    const afterRollback = await db.transaction(foreignAccess, effective);
+    assert.deepEqual(afterRollback, { pid: afterRollback.pid, ...foreignValues });
+    assert.equal((await db.transaction(wideAccess, async tx => tx.db.select().from(contextSchema.accounts))).length, 2);
+
+    // Server error in the middle of the preflight: no work, no write, connection replaced.
+    const before = (await db.transaction(wideAccess, effective)).pid; let work = 0;
+    log.length = 0; failPreflight = true;
+    await assert.rejects(db.transaction(wideAccess, async () => { work++; }), reason => reason instanceof Error && 'code' in reason && reason.code === '22012');
+    assert.equal(work, 0); assert.equal(failPreflight, false);
+    assert.equal(log.some(text => text.includes('set_config(')), false); assert.equal(log.includes('COMMIT'), false);
+    const after = await db.transaction(foreignAccess, effective);
+    assert.notEqual(after.pid, before); assert.deepEqual(after, { pid: after.pid, ...foreignValues });
+
+    // Child with another scope, then the exact parent values again.
+    const nested = await db.transaction(wideAccess, async tx => ({ start: await effective(tx),
+      child: await tx.withContext({ profile: 'accounts_subject', principal: narrow }, effective), end: await effective(tx),
+      other: await tx.withContext({ profile: 'organization', principal: {} }, effective), last: await effective(tx) }));
+    assert.deepEqual(nested.start, { pid: after.pid, ...wideValues });
+    assert.deepEqual(nested.child, { ...nested.start, accounts: `{${ids.accountA}}` });
+    assert.equal(nested.other.organization, ids.organizationA);
+    assert.deepEqual(nested.end, nested.start); assert.deepEqual(nested.last, nested.start);
+
+    // postgres.js: same count, same reuse, same isolation.
+    const sent: string[] = [];
+    const client2 = postgres({ host: String(endpoint.host), port: Number(endpoint.port), database: String(endpoint.database), user: String(endpoint.user),
+      password: String(endpoint.password), ssl: false, max: 1, fetch_types: false, onnotice: () => undefined, debug: (_connection, query) => { sent.push(query); } });
+    const js = createPostgresJsContextDatabase({ sql: client2, relations: contextSchema.contextRelations, context: fixtureContext, authorizer, ownership: 'exclusive-consumer-owned-close-on-fault' });
+    try {
+      await js.transaction(wideAccess, async () => undefined);
+      assert.deepEqual(sent.map(text => text.trim().split(' ')[0]!.toUpperCase()), ['BEGIN', 'SELECT', 'SELECT', 'COMMIT'], sent.join('\n'));
+      const one = await js.transaction(wideAccess, effective), two = await js.transaction(foreignAccess, effective);
+      assert.deepEqual(one, { pid: one.pid, ...wideValues }); assert.deepEqual(two, { pid: one.pid, ...foreignValues });
+    } finally { await js.shutdown(); await client2.end({ timeout: 2 }); }
+    return { statements, postgresJsStatements: 4, sameConnection: true, preflightErrorReplacedConnection: true, setConfigColumns: 16 };
+  } finally { await pool.end(); }
+}
 
 async function main(): Promise<void> {
   const scope = signalScope();
@@ -208,6 +313,9 @@ async function main(): Promise<void> {
     assert.equal(loadResult.poolTotalDuring, poolTotalBefore); // pool never grew to serve the burst
     assert.equal(poolTotalAfter, poolTotalBefore);
 
+    const grouped = await groupedSetup({ host: endpoint.host, port: endpoint.port, database: endpoint.database,
+      user: endpoint.user, password: endpoint.password, ssl: false, connectionTimeoutMillis: 10_000 });
+
     // Cleanup: remove the seeded accountA2 row so the fixture's own baseline
     // oracle (not invoked here) would still see only the original dataset.
     await db.transaction({ profile: 'accounts_subject', principal: wide }, async tx => {
@@ -222,7 +330,7 @@ async function main(): Promise<void> {
       results: { organizationsVisible: narrowingResult.childResult.organizationsVisible, afterChildCount: narrowingResult.afterChildCount,
         samePid: narrowingResult.childResult.pid === narrowingResult.parentPid, narrowToWideDenied, foreignDenied, widenDenied,
         joinSamePid: joinResult.outerPid === joinResult.innerPid, nestedJoinSamePid: nestedJoin.viaTransaction === nestedJoin.parent && nestedJoin.viaWithContext === nestedJoin.parent, childToParent, joinedEscalationDenied, concurrentSamePid: concurrentResult.a === concurrentResult.b,
-        loadCount: LOAD, loadDistinctPids: new Set(loadResult.results.map(row => row.pid)).size, loadPoolStable: poolTotalAfter === poolTotalBefore } })}\n`);
+        loadCount: LOAD, loadDistinctPids: new Set(loadResult.results.map(row => row.pid)).size, loadPoolStable: poolTotalAfter === poolTotalBefore, grouped } })}\n`);
   } catch (error) {
     const errorCode = error instanceof HarnessError ? safeCode(error) : 'PRIVATE_FAILURE';
     try { await pool?.end(); } catch { /* preserved in primary error above */ }

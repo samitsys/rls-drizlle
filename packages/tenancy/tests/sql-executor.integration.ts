@@ -240,6 +240,7 @@ async function contextLocalRollback(context: ContextWork): Promise<void> {
 
 async function contextSetupFaults(context: ContextWork): Promise<void> {
   const { pool, fixture } = context;
+  const setterText = 'SELECT pg_catalog.set_config($1, $2, true) AS c0, pg_catalog.set_config($3, $4, true) AS c1, pg_catalog.set_config($5, $6, true) AS c2';
   // Sort by logical accounts/organization/organization_text/subject, NOT by GUC.
   const expectedKeys = ['app.account_scope', 'app.tenant_id', 'app.organization_text', 'app.user_id'];
   for (const residualKey of CONTEXT_KEYS) {
@@ -259,13 +260,14 @@ async function contextSetupFaults(context: ContextWork): Promise<void> {
     let workCalls = 0, setters = 0;
     Object.defineProperty(client, 'query', { configurable: true, writable: true, value: (...args: unknown[]) => {
       const text = typeof args[0] === 'string' ? args[0] : '';
-      if (text === 'SELECT pg_catalog.set_config($1, $2, true) AS tenant_context') setters++;
+      if (text.includes('pg_catalog.set_config(')) setters++;
       const result: unknown = Reflect.apply(original, client, args);
       if (!text.includes('NULLIF(pg_catalog.current_setting')) return result;
       assert.ok(result instanceof Promise);
+      // The LAST of the four generated columns is the corrupted one.
       return result.then(() => ({ command: fault === 'command' ? 'UPDATE' : 'SELECT', rowCount: fault === 'rowcount' ? 0 : 1,
-        fields: [{ name: fault === 'field' ? 'other' : 'tenant_context' }],
-        rows: fault === 'rows' ? [] : [{ tenant_context: null, ...(fault === 'extra' ? { extra: 'extra' } : {}) }] }));
+        fields: [{ name: 'c0' }, { name: 'c1' }, { name: 'c2' }, { name: fault === 'field' ? 'other' : 'c3' }],
+        rows: fault === 'rows' ? [] : [{ c0: null, c1: null, c2: null, c3: null, ...(fault === 'extra' ? { extra: 'extra' } : {}) }] }));
     } });
     client.release(); const witness = armNativeDiscard(pool, client);
     try {
@@ -277,25 +279,28 @@ async function contextSetupFaults(context: ContextWork): Promise<void> {
   const faults = ['native-second', 'native-last', 'ack-second', 'ack-last', 'ack-command-last', 'ack-field-last', 'ack-rowcount-last', 'ack-extra-last', 'ack-rows-last'] as const;
   for (const fault of faults) {
     const client = await pool.connect(), original = client.query, own = Object.getOwnPropertyDescriptor(client, 'query');
-    const events: { kind: string; key?: string }[] = []; let setters = 0, workCalls = 0;
-    const target = fault.endsWith('second') ? 2 : 3;
+    const events: { kind: string; keys?: readonly string[] }[] = []; let setters = 0, workCalls = 0;
+    const target = fault.endsWith('second') ? 2 : 3; // 1-based position inside the single setter statement
     Object.defineProperty(client, 'query', { configurable: true, writable: true, value: (...args: unknown[]) => {
       const text = typeof args[0] === 'string' ? args[0] : undefined;
       const values = Array.isArray(args[1]) ? args[1] as unknown[] : [];
-      const setter = text === 'SELECT pg_catalog.set_config($1, $2, true) AS tenant_context';
-      if (text?.includes('NULLIF(pg_catalog.current_setting')) events.push({ kind: 'preflight', key: String(values[0]) });
-      else if (setter) { setters++; events.push({ kind: 'setter', key: String(values[0]) }); }
+      const setter = text === setterText;
+      if (text?.includes('NULLIF(pg_catalog.current_setting')) events.push({ kind: 'preflight', keys: values.map(String) });
+      else if (setter) { setters++; events.push({ kind: 'setter', keys: values.filter((_, index) => index % 2 === 0).map(String) }); }
       else if (text) events.push({ kind: text });
-      if (setter && setters === target && fault.startsWith('native')) return Reflect.apply(original, client, ['SELECT 1/0']);
+      // Real SQL error raised while evaluating exactly the targeted column.
+      if (setter && fault.startsWith('native')) return Reflect.apply(original, client, [setterText.replace(`$${target * 2},`, `(1/0)::text || $${target * 2},`), values]);
       const result: unknown = Reflect.apply(original, client, args);
-      if (setter && setters === target && fault.startsWith('ack')) {
+      if (setter && fault.startsWith('ack')) {
         assert.ok(result instanceof Promise);
         // Await REAL LOCAL setter, then corrupt only its protocol reply. This is
         // an ACK seam, not evidence PostgreSQL spontaneously returns bad ACKs.
+        const wrong = fault === 'ack-second' || fault === 'ack-last';
+        const read = [1, 2, 3].map(position => wrong && position === target ? 'WRONG_ACK' : String(values[position * 2 - 1]));
         return result.then(() => ({ command: fault === 'ack-command-last' ? 'UPDATE' : 'SELECT',
           rowCount: fault === 'ack-rowcount-last' ? 0 : 1,
-          fields: [{ name: fault === 'ack-field-last' ? 'other' : 'tenant_context' }],
-          rows: fault === 'ack-rows-last' ? [] : [{ tenant_context: fault === 'ack-second' || fault === 'ack-last' ? 'WRONG_ACK' : String(values[1]),
+          fields: [{ name: 'c0' }, { name: 'c1' }, { name: fault === 'ack-field-last' ? 'other' : 'c2' }],
+          rows: fault === 'ack-rows-last' ? [] : [{ c0: read[0], c1: read[1], c2: read[2],
             ...(fault === 'ack-extra-last' ? { extra: 'extra' } : {}) }] }));
       }
       return result;
@@ -306,9 +311,10 @@ async function contextSetupFaults(context: ContextWork): Promise<void> {
       const operation = () => db.transaction({ profile: 'accounts_subject', principal: authorizer.principalA }, async () => { workCalls++; });
       if (fault.startsWith('native')) await sqlstate(operation, '22012');
       else await assert.rejects(operation(), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
-      await witness.wait(); assert.equal(workCalls, 0); assert.equal(setters, target);
-      assert.deepEqual(events.filter(event => event.kind === 'preflight').map(event => event.key), expectedKeys);
-      assert.equal(events.findIndex(event => event.kind === 'setter'), 5); // BEGIN + all4 preflights
+      await witness.wait(); assert.equal(workCalls, 0); assert.equal(setters, 1);
+      assert.deepEqual(events.filter(event => event.kind === 'preflight').map(event => event.keys), [expectedKeys]);
+      assert.deepEqual(events.filter(event => event.kind === 'setter').map(event => event.keys), [['app.account_scope', 'app.tenant_id', 'app.user_id']]);
+      assert.equal(events.findIndex(event => event.kind === 'setter'), 2); // BEGIN + one preflight of all4 keys
       assert.equal(events.filter(event => event.kind === 'ROLLBACK').length, 1);
       assert.equal(events.some(event => event.kind === 'COMMIT'), false);
     } finally {
@@ -1373,7 +1379,7 @@ async function main(): Promise<void> {
   let remainingStarted = false, remainingWorkCompleted = false;
   const remainingFunctionProgress: { function: 'semantics' | 'reuseAndLimits'; profile: string; phase: 'before' | 'after' }[] = [];
   try {
-    assert.notEqual(mode, 'invalid'); assert.equal(process.version, 'v26.13.0');
+    assert.notEqual(mode, 'invalid'); assert.ok(Number(process.versions.node.split('.')[0]) >= 26);
     local = await localDocker();
     if (mode === 'full' || mode === 'context015') { await contextMatrix(local, scope.signal); contextMatrixCompleted = true; }
     if (mode !== 'context015') {

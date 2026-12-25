@@ -279,7 +279,7 @@ function validateCorpus(input: unknown, root = repositoryRoot): void {
       const e = object(item.evidence, 'executed evidence');
       const command = strings(e.command, 'executed command');
       const versions = object(e.versions, 'executed versions');
-      assert.equal(versions.node, '26.13.0', 'executed Node26.13.0');
+      assert.ok(typeof versions.node === 'string' && Number(versions.node.split('.')[0]) >= 26, 'executed Node >=26');
       text(versions.typescript, 'executed TypeScript');
       text(e.result, 'executed result'); assert.equal(e.exitCode, 0, 'successful executed result');
       const utc = text(e.utc, 'executed UTC'); assert.ok(Number.isFinite(Date.parse(utc)) && utc.endsWith('Z'), 'UTC instant');

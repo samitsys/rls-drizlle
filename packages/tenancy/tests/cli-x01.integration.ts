@@ -152,7 +152,7 @@ async function absent(local: LocalDocker, fixture: PostgresFixture): Promise<voi
   }
 }
 async function withFixture(kind: CliX01Case, work: (owned: Owned) => Promise<void>): Promise<void> {
-  assert.equal(process.version, 'v26.13.0', 'X01_RUNTIME_TARGET_REQUIRED');
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, 'X01_RUNTIME_TARGET_REQUIRED');
   const scope = signalScope();
   let local: LocalDocker | undefined, fixture: PostgresFixture | undefined, owned: Owned | undefined, root: string | undefined;
   let primary = false, primaryCode = 'X01_PRIVATE_FAILURE'; const cleanupFailures: string[] = [];

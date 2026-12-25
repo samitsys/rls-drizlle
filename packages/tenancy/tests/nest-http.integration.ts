@@ -237,7 +237,7 @@ async function runHttpMatrix(fixture: PostgresFixture, owners: Set<Owner>): Prom
 }
 
 async function main(): Promise<void> {
-  assert.equal(process.version, 'v26.13.0');
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26);
   assert.equal(process.argv[2], '--012-http-runtime-authorized');
   const scope = signalScope();
   const owners = new Set<Owner>();

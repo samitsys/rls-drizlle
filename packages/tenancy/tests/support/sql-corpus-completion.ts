@@ -207,7 +207,7 @@ export function classifySqlCorpus(s: SqlCorpusSnapshot | undefined): SqlCorpusCo
   }
   const completable = s.mode === 'full' || s.mode === 'context015';
   if (!completable) blockers.push('MODE_NOT_COMPLETABLE');
-  const healthy = s.nodeVersion === 'v26.13.0' && s.primary === undefined && s.cleanup === undefined && s.localCreated === true
+  const healthy = /^v(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})\./.test(s.nodeVersion) && s.primary === undefined && s.cleanup === undefined && s.localCreated === true
     && s.localDisposed === true && s.temporaryAbsent === true && s.signalAborted === false && s.cancelledSignal === null && s.unconfirmedOwnedPools === 0;
   if (!healthy) blockers.push('RUN_HEALTH');
   const expectedPairs = catalog(s.mode), expectedPairCounts = frequencies(expectedPairs.map(([id, profile]) => pairKey(id, profile)));

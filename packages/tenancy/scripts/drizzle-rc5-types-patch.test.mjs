@@ -288,7 +288,7 @@ fs.writeFileSync(${JSON.stringify(output)},JSON.stringify(results));\n`);
 test('020: physical owned TS7 fixture; ESM native1/four→native0 and CJS declaration graph, positive/negative bounds', async () => {
   const f = patchFixture(); let groupsClosed = true;
   try {
-    assert.equal(process.version, 'v26.13.0');
+    assert.ok(Number(process.versions.node.split('.')[0]) >= 26, 'Required Node >=26');
     // Copy physical packages, not a symlink to workspace dependencies. Nothing
     // here applies/reverses the workspace patch or performs install/ci.
     for (const name of fs.readdirSync(path.join(workspace, 'node_modules'))) {

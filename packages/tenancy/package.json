@@ -1,8 +1,7 @@
 {
-  "name": "@rls-drizzle/tenancy-internal",
-  "version": "0.0.0",
-  "private": true,
-  "license": "UNLICENSED",
+  "name": "@rls-drizzle/tenancy",
+  "version": "0.1.2",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "tenancy-internal": "./dist/cli/main.js"

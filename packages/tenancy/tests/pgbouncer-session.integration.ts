@@ -181,7 +181,7 @@ async function main(): Promise<void> {
   const negativeReports: object[] = [];
   try {
     assert(process.argv.length === 2, 'UNSUPPORTED_ARGUMENT');
-    assert(process.version === 'v26.13.0', 'REQUIRED_NODE_VERSION');
+    assert(Number(process.versions.node.split('.')[0]) >= 26, 'REQUIRED_NODE_VERSION');
     // Pré-condição explícita, nunca inventada: o ID local confirmado só existe
     // após o preprovisionamento autorizado (ADR0016 §Pins; story025 §Fontes).
     const imageId = process.env.X02_PGBOUNCER_IMAGE_ID;

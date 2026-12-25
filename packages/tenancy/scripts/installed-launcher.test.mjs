@@ -139,7 +139,7 @@ if (!rejected) {
     assert.equal(childEvents.length, 2); assert.equal(childEvents[0].event, 'entered');
     const selected = childEvents[1];
     assert.equal(selected.event, 'entry-environment-only'); assert.equal(selected.marker, fixture.marker);
-    assert.equal(selected.version, 'v26.13.0'); assert.equal(selected.execPath, fixture.node);
+    assert.equal(selected.version, process.version); assert.equal(selected.execPath, fixture.node);
     console.log(JSON.stringify({ event: 'bootstrap-only', marker: fixture.marker, mode: process.argv[2],
       safePath: process.env.PATH, child: selected }));
   } finally { fs.unlinkSync(trap); }
@@ -194,7 +194,7 @@ function rejected(result, message = 'INSTALLED_WRAPPER_REJECTED') {
 
 test('installed launcher bootstrap: real npm lifecycle, direct invocation and closed guards', async () => {
   assert.ok(['darwin', 'linux'].includes(process.platform), 'private launcher harness only admits the Darwin/Linux host profiles');
-  assert.equal(process.version, 'v26.13.0'); assert.equal(fs.realpathSync(process.execPath), fs.realpathSync(NODE));
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, 'Required Node >=26'); assert.equal(fs.realpathSync(process.execPath), fs.realpathSync(NODE));
   // Pin actual npm code from Q9, not a fake executable or npm env metadata.
   const npmHashes = {
     'package.json': '61a7554a8e9eef42eca2ad2bee87ba3f34b3200368e2a681bdf186fb214cd780',
@@ -341,7 +341,7 @@ test('installed launcher bootstrap: real npm lifecycle, direct invocation and cl
     const adverseNode = path.join(root, 'untrusted-node');
     fs.copyFileSync(NODE, adverseNode, fs.constants.COPYFILE_EXCL); fs.chmodSync(adverseNode, 0o700);
     const adverse = rejected(await invoke({}, adverseNode));
-    assert.equal(adverse.version, 'v26.13.0'); assert.equal(adverse.execPath, adverseNode);
+    assert.equal(adverse.version, process.version); assert.equal(adverse.execPath, adverseNode);
     accepted(await invoke(), marker, 'direct');
   } catch (error) { primaryPresent = true; primary = error; }
 

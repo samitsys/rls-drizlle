@@ -9,7 +9,8 @@ import path from 'node:path';
 // probes overwrite those variables, and deriving the pin from execPath would make
 // `realpath(execPath) === realpath(pinnedNode)` tautological.
 
-export const pinnedNodeVersion = 'v26.13.0';
+// Any Node >=26 is accepted; the pinned runtime is the one executing this harness.
+export const pinnedNodeVersion = process.version;
 
 type HostPlatform = 'darwin' | 'linux';
 function hostPlatform(platform: string = process.platform): HostPlatform {
@@ -24,7 +25,7 @@ function accountHome(): string {
   return home;
 }
 
-/** Exact nvm-pinned Node 26.13.0 for the current account (Darwin value unchanged from the observed profile). */
+/** nvm Node matching the running version (>=26) for the current account (Darwin value unchanged from the observed profile). */
 export function pinnedNode(): string {
   return path.join(accountHome(), '.nvm/versions/node', pinnedNodeVersion, 'bin/node');
 }

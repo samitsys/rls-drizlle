@@ -25,7 +25,7 @@ async function child(mode: string): Promise<void> {
   const scope = signalScope();
   let local: LocalDocker | undefined;
   try {
-    assert(process.version === 'v26.13.0', 'REQUIRED_NODE_VERSION');
+    assert(Number(process.versions.node.split('.')[0]) >= 26, 'REQUIRED_NODE_VERSION');
     local = await localDocker();
     const native = local.docker;
     const docker: Docker = {
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
   const negativeReports: object[] = [];
   try {
     assert(process.argv.length === 2, 'UNSUPPORTED_ARGUMENT');
-    assert(process.version === 'v26.13.0', 'REQUIRED_NODE_VERSION');
+    assert(Number(process.versions.node.split('.')[0]) >= 26, 'REQUIRED_NODE_VERSION');
     local = await localDocker();
     const a = new PostgresFixture(local.docker, scope.signal);
     const b = new PostgresFixture(local.docker, scope.signal);

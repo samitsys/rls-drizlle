@@ -8,7 +8,7 @@ Biblioteca nova para contexto RLS tipado e multitenancy NestJS + Drizzle + Postg
 
 ## O que a biblioteca faz
 
-Quatro superfícies públicas: raiz (`@rls-drizzle/tenancy-internal`), `/drizzle`,
+Quatro superfícies públicas: raiz (`@rls-drizzle/tenancy`), `/drizzle`,
 `/nest` e `/cli`. Nada abaixo prova isolamento por si só sem as policies/role
 reais descritas em [docs/security.md](docs/security.md); isto é um mapa de
 capacidades, não uma alegação de garantia.
@@ -146,7 +146,7 @@ DISCARD PLANS e DEALLOCATE. Não promete retry/LRU transparente, PgBouncer,
 postgres.js ou composição instalada. A sentinela instalada pertinente integra o
 candidato024 ainda sem execução; composição ampliada permanece ALL-01.
 
-Pacote privado `@rls-drizzle/tenancy-internal`, em `packages/tenancy/`.
+Pacote privado `@rls-drizzle/tenancy`, em `packages/tenancy/`.
 
 ### Core comum022 — concluído e congelado no recorte B0–B5
 
@@ -319,11 +319,11 @@ import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
 import { defineRelations } from 'drizzle-orm';
 import { pgTable, integer, text, uuid } from 'drizzle-orm/pg-core';
-import { defineRlsContext } from '@rls-drizzle/tenancy-internal';
-import type { ContextAuthorizer } from '@rls-drizzle/tenancy-internal';
-import { createContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import type { ContextDatabase } from '@rls-drizzle/tenancy-internal/drizzle';
-import { CONTEXT_DATABASE, TenancyModule } from '@rls-drizzle/tenancy-internal/nest';
+import { defineRlsContext } from '@rls-drizzle/tenancy';
+import type { ContextAuthorizer } from '@rls-drizzle/tenancy';
+import { createContextDatabase } from '@rls-drizzle/tenancy/drizzle';
+import type { ContextDatabase } from '@rls-drizzle/tenancy/drizzle';
+import { CONTEXT_DATABASE, TenancyModule } from '@rls-drizzle/tenancy/nest';
 
 const identities = pgTable('identities', {
   userId: uuid('user_id').notNull(), id: integer('id').notNull(), value: text('value').notNull(),
@@ -473,10 +473,6 @@ symlinks nesses destinos. O gate de testes falha se não houver suítes runtime
 compiladas; arquivos obsoletos não contam como testes da fonte atual.
 
 ## Documentação
-
-O site em `website/` mantém dependências e lock próprios, fora do workspace da
-biblioteca. Seus comandos estão em [website/README.md](website/README.md).
-Não usar seus resultados como evidência de qualidade ou isolamento da biblioteca.
 
 O planejamento e os probes em `docs/planning/` não substituem testes do produto.
 O progresso integrado está em [stories](docs/stories/) e no

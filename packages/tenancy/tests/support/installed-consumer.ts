@@ -126,7 +126,7 @@ export type ProgramCaseResult = { readonly [K in ProgramCaseId]: CaseResultFor<K
 export interface ProbesDoneMessage { readonly protocolVersion: 1; readonly runId: string; readonly sequence: number; readonly kind: 'PROBES_DONE'; readonly cases: readonly ProgramCaseResult[]; }
 export interface ChildCounts { readonly spawned: number; readonly closed: number; readonly activeAtEnd: number; readonly streamsOpenAtEnd: number; readonly forcedTermination: boolean; }
 export interface LaneReport { readonly id: LaneId; readonly installationScope: InstallScope; readonly artifactSha256: Observation<string>; readonly artifactSha512: Observation<string>; readonly sri: Observation<string>; readonly installedContentManifestSha256: Observation<string>; readonly packageName: Observation<string>; readonly packageVersion: Observation<string>; readonly lockSha256: Observation<string>; readonly graphSha256: Observation<string>; readonly compilerExit: Observation<number>; readonly diagnostics: readonly Diagnostic[]; readonly caseIds: readonly CaseId[]; readonly caseResults: readonly CaseResult[]; readonly children: ChildCounts; readonly status: CaseOutcome; }
-export interface CandidateIdentity { readonly schemaVersion: 1; readonly package: Readonly<{ name: string; version: string; private: true; license: 'UNLICENSED' }>; readonly artifact: Readonly<{ basename: string; sha256: string; sha512: string; sri: string; bytes: number }>; readonly inputsSha256: string; readonly buildReceiptSha256: string; readonly contentManifestSha256: string; readonly files: readonly Readonly<{ path: string; bytes: number; sha256: string; mode: number }>[]; readonly packAuthoritySha256: string; }
+export interface CandidateIdentity { readonly schemaVersion: 1; readonly package: Readonly<{ name: string; version: string; license: 'Apache-2.0' }>; readonly artifact: Readonly<{ basename: string; sha256: string; sha512: string; sri: string; bytes: number }>; readonly inputsSha256: string; readonly buildReceiptSha256: string; readonly contentManifestSha256: string; readonly files: readonly Readonly<{ path: string; bytes: number; sha256: string; mode: number }>[]; readonly packAuthoritySha256: string; }
 export type FailureCode = 'INPUT_INVALID' | 'IDENTITY_MISMATCH' | 'COMPILER_FAILED' | 'WORK_FAILED' | 'PROTOCOL_FAILED' | 'ORACLE_FAILED' | 'PROCESS_FAILED' | 'DRAIN_FAILED' | 'OWNERSHIP_FAILED' | 'CLEANUP_FAILED' | 'LEASE_FAILED' | 'CANCELLED' | 'DEADLINE';
 export interface FixtureResourceFacts { readonly slot: 'legacy' | 'context' | 'cli-drift' | 'cli-unsupported' | 'cli-context-unknown'; readonly runId: string; readonly invocationBindingSha256: string; readonly containerId: Observation<string>; readonly networkId: Observation<string>; readonly oracleVerified: boolean; readonly ownershipChecked: boolean; readonly containerAbsent: Observation<boolean>; readonly networkAbsent: Observation<boolean>; readonly cleanupAuthority: 'closed-fixture-helper'; }
 export interface CleanupReport { readonly primaryPresent: boolean; readonly primaryCode: FailureCode | null; readonly cleanupCodes: readonly FailureCode[]; readonly cancelledSignal: Signal | null; readonly deadlineHit: boolean; readonly processGroupEmpty: Observation<boolean>; readonly closeAcknowledged: Observation<boolean>; readonly fixtureContainerId: Observation<string>; readonly fixtureNetworkId: Observation<string>; readonly fixtureRemoved: Observation<boolean>; readonly fixtureResources: readonly FixtureResourceFacts[]; readonly transientRemoved: Observation<boolean>; readonly uncertain: boolean; }
@@ -422,7 +422,7 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   }
   if (!ended || authority.expectedMembers.some(m => m.required && !contents.has(m.path))) return failure();
   const metadata = exact(parsed(authority.packageJsonUtf8), Object.keys(object(parsed(authority.packageJsonUtf8))));
-  if (metadata.private !== true || metadata.license !== 'UNLICENSED' || metadata.version !== '0.0.0') return failure();
+  if (metadata.private !== undefined || metadata.license !== 'Apache-2.0' || metadata.version !== '0.1.2') return failure();
   const pkgName = text(metadata.name), version = text(metadata.version), exports = object(metadata.exports), bin = object(metadata.bin);
   if (Object.keys(bin).length !== 1) return failure();
   same(Object.keys(exports).sort(), supportedSubpaths.map(entry => entry.key).sort());
@@ -504,7 +504,7 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   if (record.integrity !== sri) return failure();
   const basename = safeRelative(record.filename); if (basename.includes('/') || !basename.endsWith('.tgz')) return failure();
   files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return Object.freeze({ schemaVersion: 1, package: Object.freeze({ name: pkgName, version, private: true, license: 'UNLICENSED' }),
+  return Object.freeze({ schemaVersion: 1, package: Object.freeze({ name: pkgName, version, license: 'Apache-2.0' }),
     artifact: Object.freeze({ basename, sha256: sha(input), sha512, sri, bytes: input.length }), inputsSha256: authority.inputsSha256,
     buildReceiptSha256: authority.buildReceiptSha256, packAuthoritySha256: sha(canonical(authority)), contentManifestSha256: sha(canonical(files)), files: Object.freeze(files) });
 }
@@ -663,7 +663,7 @@ export function createExecutionControl(identity: GuardIdentity): ExecutionContro
     if (value.kind === 'READY') {
       if (!hex(value.observedArtifactSha256, 64) || !hex(value.observedArtifactSha512, 128)
         || !hex(value.installedContentManifestSha256, 64) || typeof value.packageName !== 'string' || !value.packageName
-        || value.packageVersion !== '0.0.0' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
+        || value.packageVersion !== '0.1.2' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
       const port = Number(value.url.split(':')[2]?.slice(0, -1)); if (!Number.isSafeInteger(port) || port > 65535) return false;
     }
     if (value.kind === 'INIT' || value.kind === 'READY') {
@@ -978,7 +978,7 @@ export function createCliInterruptGate(readiness: CliCancelReadiness, deliver: (
 async function captureInstalledCommand(command: string, args: readonly string[], cwd: string,
   environment: NodeJS.ProcessEnv, signal: AbortSignal, milliseconds: number, readiness?: CliCancelReadiness): Promise<CapturedCommand> {
   const binSmoke = command === path.join(cwd, 'node_modules/.bin/tenancy-internal')
-    && fs.realpathSync(command) === path.join(cwd, 'node_modules/@rls-drizzle/tenancy-internal/dist/cli/main.js');
+    && fs.realpathSync(command) === path.join(cwd, 'node_modules/@rls-drizzle/tenancy/dist/cli/main.js');
   if (signal.aborted || !['darwin', 'linux'].includes(process.platform) || ![PINNED_NODE, PINNED_NPM].includes(command) && !binSmoke) return failure();
   let groupObservation = observeOwnedEntryDescendants();
   const startedAt = new Date().toISOString();
@@ -1074,16 +1074,16 @@ interface PreparedInstallation {
 // on disk are pinned to the anonymized successor, while the unchanged amendment keeps
 // referencing the original parent it was authored against.
 const TEMPLATE_PARENT_ORIGINAL_SHA256 = 'fe84b369c964720c5cafe6746eba38b4308a478c2c5aebcd697dfc7dc705524e';
-const TEMPLATE_PARENT_SHA256 = '680c7ed447862919fd549c6f5f0b47d88e08f5a2aa67ec7258ef4b196965936c';
-const TEMPLATE_AMENDMENT_SHA256 = '2f1ce50bf388048ac1f79b32891dc1b91be1068df628e4336e6d9ad38da7fdb1';
-const MYSQL2_AMENDMENT_SHA256 = 'b30e644d0dafd9f4f197e872434e76fafaf98dbbccf2d6b1e6320ea5b1df7400';
+const TEMPLATE_PARENT_SHA256 = '208dfc6d7153d43f5670df9935be20af0e6eb22273874131619f532f5a6c7ef3';
+const TEMPLATE_AMENDMENT_SHA256 = 'd85ed54fef4940bb2f6cee33434ab2a77a8040e4faba5c237e97603f66a31532';
+const MYSQL2_AMENDMENT_SHA256 = 'd085430570ed2b169deb36aa335154b5e9d73e226d2e09bb2b61d1c6232726f3';
 const templateFreeze017: Readonly<Record<string, string>> = Object.freeze({
-  'fixtures/consumers/nest-esm/package.json': '2b93f684e3209c4ccc33b5143aed51f95e6eb8e260493f96d50a7151be425123',
-  'fixtures/consumers/nest-esm/src/main.ts': '41a26898c45f44183828d931e2b93bf0efe8771ebd32e636683ff05191461fa0',
-  'fixtures/consumers/nest-esm/src/contracts.types.ts': '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef',
-  'examples/nest-http/src/main.ts': '8a5ea1d708057bd19b9f04284a2d2974f2adcae99929b2d551fe3156402d5372',
+  'fixtures/consumers/nest-esm/package.json': 'dcd5f06a1feae6b62ca86e2e471843deae5f8510ca1847d01acce763e6198bea',
+  'fixtures/consumers/nest-esm/src/main.ts': 'e56e60abc8748942c4a8bb23ad2a1acab055ffe36fe6da7f1111a275b51a1d88',
+  'fixtures/consumers/nest-esm/src/contracts.types.ts': '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04',
+  'examples/nest-http/src/main.ts': 'f624631abda048307e03699183e1e55ff6686accdf66bf875f8824b12cb06ff5',
   'examples/nest-http/README.md': 'c5456ddc961df89cb1c64b847d8ea846ba328506e77caf203391f4608b5f5d3a',
-  'examples/nest-http/package.json': 'd71f9af2a9ff81c2dc2f2db51db650a4ec88cfd16107c8c20ca798d16da1121d',
+  'examples/nest-http/package.json': 'b0acc5f09929a875c3977e41992ae2f2ecdffb2750e7f03b953c73ec84573ac6',
 });
 // Only022's core template changes (017 was b8800d6a469ab478db201fb0572dd5e83106002623b6861d930703f5b84f010d).
 // All017 Nest/example identities remain byte-for-byte above; original archives are unchanged.
@@ -1092,7 +1092,7 @@ const templateFreeze022 = Object.freeze({
 });
 const templateFreeze024 = Object.freeze({
   ...templateFreeze022,
-  'fixtures/consumers/core-only/src/main.ts': 'ff41d00287f4485bb4a0c6f7dd47275e9bcebb389490152ad611cb2eb1219ec0',
+  'fixtures/consumers/core-only/src/main.ts': 'd7fdfc22ef0fb403f8d43c92b9d30e69cbabbcd36f825cec6c81f252e55fe0e5',
 });
 const templateTargets = [
   'fixtures/consumers/nest-esm/package.json', 'fixtures/consumers/nest-esm/tsconfig.json',
@@ -1216,11 +1216,11 @@ export function copyConsumerTemplate(workspace: string, lane: InstallScope, targ
     fs.mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
     if (relative === 'package.json') {
       const metadata = object(parsed(body)), dependencies = object(metadata.dependencies);
-      if (dependencies['@rls-drizzle/tenancy-internal'] !== 'file:__014_TGZ_ABSOLUTE_PATH__') return failure();
-      dependencies['@rls-drizzle/tenancy-internal'] = 'file:' + artifact;
+      if (dependencies['@rls-drizzle/tenancy'] !== 'file:__014_TGZ_ABSOLUTE_PATH__') return failure();
+      dependencies['@rls-drizzle/tenancy'] = 'file:' + artifact;
       const materialized = JSON.stringify({ ...metadata, dependencies }, null, 2) + '\n';
       const original = object(parsed(materialized)), dep = object(original.dependencies);
-      dep['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; same({ ...original, dependencies: dep }, parsed(body));
+      dep['@rls-drizzle/tenancy'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; same({ ...original, dependencies: dep }, parsed(body));
       fs.writeFileSync(destination, materialized, { flag: 'wx', mode: 0o600 });
     } else fs.writeFileSync(destination, body, { flag: 'wx', mode: 0o600 });
   }
@@ -1332,7 +1332,7 @@ export function installedNegativeLocals(check: CompilerCheck, baseline: Compiler
   return local;
 }
 export function restoreInstalledNegativeSource(filename: string, source: string): void {
-  if (sha(source) !== '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef') return failure();
+  if (sha(source) !== '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04') return failure();
   templateParents(filename); fs.writeFileSync(filename, source);
   if (regular(filename).identity.sha256 !== sha(source)) return failure();
 }
@@ -1373,7 +1373,7 @@ export function verifyInstalledCompilerPins(directory: string, scope: InstallSco
     for (const [name, expected] of Object.entries(installedUndefinedDeclarationHashes)) {
       if (regular(path.join(directory, 'node_modules/drizzle-orm', name)).identity.sha256 !== expected) return failure();
     }
-  } else inspectInstalledTypesPatch(directory, 'PATCHED', regular(path.join(directory, 'node_modules/@rls-drizzle/tenancy-internal', typesPatchMember), 1024 * 1024).bytes.toString('utf8'));
+  } else inspectInstalledTypesPatch(directory, 'PATCHED', regular(path.join(directory, 'node_modules/@rls-drizzle/tenancy', typesPatchMember), 1024 * 1024).bytes.toString('utf8'));
   return { typescript, drizzle: version('drizzle-orm', '1.0.0-rc.5'), mysql2: version('mysql2', '3.24.6') };
 }
 function installedGraph(output: string, directory: string): readonly string[] {
@@ -1597,9 +1597,9 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
     Object.fromEntries(Object.entries(inputsBefore).filter(([name]) => name.startsWith('src/'))));
   // Formatting alone is not an installation failure; semantic metadata stays fixed.
   const normalizedPackage = (value: unknown) => {
-    const metadata = object(value), dependencies = object(metadata.dependencies), spec = text(dependencies['@rls-drizzle/tenancy-internal']);
+    const metadata = object(value), dependencies = object(metadata.dependencies), spec = text(dependencies['@rls-drizzle/tenancy']);
     if (!spec.startsWith('file:') || fs.realpathSync(path.resolve(target, spec.slice(5))) !== artifact) return failure();
-    dependencies['@rls-drizzle/tenancy-internal'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; return { ...metadata, dependencies };
+    dependencies['@rls-drizzle/tenancy'] = 'file:__014_TGZ_ABSOLUTE_PATH__'; return { ...metadata, dependencies };
   };
   same(normalizedPackage(copiedPackage), normalizedPackage(parsed(regular(path.join(target, 'package.json')).bytes.toString('utf8'))));
   same(copiedConfig, parsed(regular(path.join(target, 'tsconfig.json')).bytes.toString('utf8')));
@@ -1633,7 +1633,7 @@ async function prepareInstalledSandbox(request: ValidatedLaneRequest, lane: 'cor
   for (const root of effective.files) if (!baselineGraph.includes(path.resolve(target, text(root)))) return failure();
   if (lane === 'nest-esm') {
     const filename = path.join(target, 'src/contracts.types.ts'), source = fs.readFileSync(filename, 'utf8'), lines = source.split('\n');
-    if (sha(source) !== '6a0ab652da5c1ea5b2cd7aef1b93b733bc0b9d30945aaaa83c090809efbb2cef') return failure();
+    if (sha(source) !== '6690cb040581bf793ac9386cb758d6777f18e04c4420352658fa54c5ee564c04') return failure();
     const expectedCodes = ['TS2339', 'TS2353', 'TS2769', 'TS2322', 'TS2540', 'TS2339', 'TS2339', 'TS2339', 'TS2551', 'TS2540', 'TS2554',
       'TS2339', 'TS2554', 'TS2741', 'TS2322', 'TS2339', 'TS2339', 'TS2353', 'TS2741', 'TS2322', 'TS2322', 'TS2322', 'TS2379'];
     const negatives = lines.flatMap((line, index) => {
@@ -2159,11 +2159,11 @@ function workerSource(identity: CandidateIdentity, runId: string, binding: strin
     "import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';",
     "import {createHash} from 'node:crypto'; import {fileURLToPath} from 'node:url';",
     "import {Pool,DatabaseError} from 'pg'; import {eq,sql,DrizzleQueryError} from 'drizzle-orm';",
-    "import {createTenantDatabase,createContextDatabase} from '@rls-drizzle/tenancy-internal/drizzle';",
-    "import {TenancyError} from '@rls-drizzle/tenancy-internal';",
-    "import {createContextRuntime,assertContextScopeEqual} from '@rls-drizzle/tenancy-internal/context';",
-    "import {TenancyModule,TENANT_DATABASE,CONTEXT_DATABASE} from '@rls-drizzle/tenancy-internal/nest';",
-    "import * as rootBarrel022 from '@rls-drizzle/tenancy-internal';import * as drizzleBarrel022 from '@rls-drizzle/tenancy-internal/drizzle';import * as nestBarrel022 from '@rls-drizzle/tenancy-internal/nest';",
+    "import {createTenantDatabase,createContextDatabase} from '@rls-drizzle/tenancy/drizzle';",
+    "import {TenancyError} from '@rls-drizzle/tenancy';",
+    "import {createContextRuntime,assertContextScopeEqual} from '@rls-drizzle/tenancy/context';",
+    "import {TenancyModule,TENANT_DATABASE,CONTEXT_DATABASE} from '@rls-drizzle/tenancy/nest';",
+    "import * as rootBarrel022 from '@rls-drizzle/tenancy';import * as drizzleBarrel022 from '@rls-drizzle/tenancy/drizzle';import * as nestBarrel022 from '@rls-drizzle/tenancy/nest';",
     "import {Module} from '@nestjs/common'; import {NestFactory} from '@nestjs/core';",
     "import {parents,relations,startFixtureConsumer,startContextFixtureConsumer,contextDefinition,contextRelations,identities,organizations,accountRecords,accountChildren,demoContextIds,createDemoContextAuthority} from './dist/main.js';",
     ...supportedSubpaths.filter(entry => entry.key === '.' || entry.key === './drizzle' || entry.key === './nest').map(entry =>
@@ -2447,7 +2447,7 @@ async function postgresJsCases024(prepared: PreparedInstallation, artifact: Arch
   if (!commandSettled(result, signal) || result.exit !== 0 || result.stderr !== '') return failure();
   const packet = exact(parsed(result.stdout), ['inspected', 'denied', 'result']);
   same(packet.inspected, { exports: ['PostgresJsAdapterError', 'createPostgresJsContextDatabase', 'createPostgresJsTenantDatabase'], code: 'POSTGRES_JS_CLOSED' });
-  same(packet.denied, ['@rls-drizzle/tenancy-internal/postgres-js', '@rls-drizzle/tenancy-internal/unknown', '@rls-drizzle/tenancy-internal/postgres-js/executor']);
+  same(packet.denied, ['@rls-drizzle/tenancy/postgres-js', '@rls-drizzle/tenancy/unknown', '@rls-drizzle/tenancy/postgres-js/executor']);
   assertPostgresJsResult024(packet.result);
   if (regular(script).identity.sha256 !== programSha256 || programSha256 !== sha(program)) return failure();
   retainRuntimeEvidence(state, lane + '-protocol-program024.json', { format: 1, artifactSha256: artifact.identity.artifact.sha256,
@@ -2465,7 +2465,7 @@ async function postgresJsCases024(prepared: PreparedInstallation, artifact: Arch
 async function coreCases(result: PreparedInstallation, artifact: ArchiveBinding, request: ValidatedLaneRequest, state: RuntimeState, signal: AbortSignal): Promise<CaseResult[]> {
   artifact.recheck(); verifyInstalledContent(result.installedDirectory, artifact.identity); const script = path.join(result.directory, 'root-smoke.mjs');
   writeExclusive(script, "import assert from 'node:assert/strict';import{inspectInstalledRoot,inspectInstalledContext}from'./dist/main.js';\n"
-    + 'const denied=[];for(const subpath of ' + JSON.stringify(privateSubpaths) + "){try{await import('@rls-drizzle/tenancy-internal'+subpath);assert.fail('PRIVATE_EXPORT_VISIBLE');}catch(e){assert.equal(e.code,'ERR_PACKAGE_PATH_NOT_EXPORTED');denied.push({subpath,code:e.code});}}\n"
+    + 'const denied=[];for(const subpath of ' + JSON.stringify(privateSubpaths) + "){try{await import('@rls-drizzle/tenancy'+subpath);assert.fail('PRIVATE_EXPORT_VISIBLE');}catch(e){assert.equal(e.code,'ERR_PACKAGE_PATH_NOT_EXPORTED');denied.push({subpath,code:e.code});}}\n"
     + 'process.stdout.write(JSON.stringify({root:inspectInstalledRoot(),context:await inspectInstalledContext(),denied}));\n');
   const smoke = await runtimeCommand(state, 'ROOT_SMOKE', 'core-only', 'C-ROOT-IMPORT', PINNED_NODE, [script], result.directory, result.environment, signal, 10000);
   if (!commandSettled(smoke, signal) || smoke.exit !== 0 || smoke.stderr !== '') return failure();
@@ -2883,7 +2883,7 @@ async function installedCli(prepared: PreparedInstallation, artifact: ArchiveBin
   if (!containedLink || !shebangMatched || !executable) return failure();
   artifact.recheck();
   const barrelScript = path.join(prepared.directory, 'cli-barrel022.mjs');
-  writeExclusive(barrelScript, "import assert from 'node:assert/strict';import * as cli from '@rls-drizzle/tenancy-internal/cli';assert.deepEqual(Object.keys(cli).sort(),['runCli']);\n");
+  writeExclusive(barrelScript, "import assert from 'node:assert/strict';import * as cli from '@rls-drizzle/tenancy/cli';assert.deepEqual(Object.keys(cli).sort(),['runCli']);\n");
   const barrel = await runtimeCommand(state, 'CLI', 'cli', null, PINNED_NODE, [barrelScript], prepared.directory, prepared.environment, signal, 10000);
   if (!commandSettled(barrel, signal) || barrel.exit !== 0 || barrel.stdout !== '' || barrel.stderr !== '') return failure();
   const smoke = await runtimeCommand(state, 'CLI', 'cli', 'K-BIN', link, ['help'], prepared.directory, prepared.environment, signal, 10000);

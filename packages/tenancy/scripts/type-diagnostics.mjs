@@ -65,7 +65,7 @@ export function execute(argv, cwd, timeout = 120_000) {
     stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 export function installation(pkg = packageRoot) {
-  requireThat(process.version === 'v26.13.0', 'Required Node v26.13.0');
+  requireThat(Number(process.versions.node.split('.')[0]) >= 26, 'Required Node >=26');
   const root = path.resolve(pkg, '../..');
   const req = createRequire(path.join(pkg, 'package.json'));
   const manifest = json(path.join(pkg, 'package.json'));

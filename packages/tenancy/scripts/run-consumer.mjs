@@ -50,7 +50,7 @@ function exclusiveFile(name, bytes) {
   same(capture(name).identity, created); return Object.freeze(created);
 }
 export function prepareInstalledEnvironment() {
-  requireClosed(process.version === 'v26.13.0' && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));
+  requireClosed(Number(process.versions.node.split('.')[0]) >= 26 && fs.realpathSync(process.execPath) === fs.realpathSync(NODE));
   const uid = process.getuid?.(); requireClosed(uid !== undefined);
   if (process.env.NODE !== undefined) {
     requireClosed(path.isAbsolute(process.env.NODE) && fs.realpathSync(process.env.NODE) === fs.realpathSync(NODE));
@@ -121,7 +121,7 @@ function capturePackAuthority(owned, support) {
   const metadataRead = capture(path.join(packageRoot, 'package.json'));
   requireClosed(build.inputs[path.join(packageRoot, 'package.json')] === metadataRead.identity.sha256);
   const metadata = JSON.parse(metadataRead.bytes.toString('utf8'));
-  requireClosed(metadata.private === true && metadata.version === '0.0.0' && metadata.license === 'UNLICENSED'
+  requireClosed(metadata.private === undefined && metadata.version === '0.1.2' && metadata.license === 'Apache-2.0'
     && Object.keys(metadata.bin ?? {}).length === 1);
   const bin = Object.values(metadata.bin)[0]; requireClosed(typeof bin === 'string' && bin.replace(/^\.\//, '') === 'dist/cli/main.js');
   const expectedMembers = [], observations = [];

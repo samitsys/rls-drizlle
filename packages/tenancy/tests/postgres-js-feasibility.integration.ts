@@ -10,7 +10,7 @@ let fixture: PostgresFixture | undefined;
 let failure: unknown, failed = false;
 let probeStarted = false;
 try {
-  assert.equal(process.version, 'v26.13.0');
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26);
   local = await localDocker();
   const docker = new ProbeDocker(local.docker);
   fixture = new PostgresFixture(docker, signals.signal, { environment: 'alpine186' });

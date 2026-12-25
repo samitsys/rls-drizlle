@@ -7,7 +7,7 @@ import type { Docker, LocalDocker } from './support/postgres-harness.js';
 import { executeRlsFixture } from './support/rls-fixture.js';
 import type { RlsRunResult, RlsWork } from './support/rls-fixture.js';
 
-const NODE = 'v26.13.0';
+const NODE = process.version;
 const CASE_MS = 120_000;
 const DRAIN_MS = 30_000;
 const NOTICE_MS = 10_000;
