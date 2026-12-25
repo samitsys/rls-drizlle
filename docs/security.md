@@ -143,7 +143,12 @@ fora do perfil atual e dimensões omitidas. Somente null/placeholder vazio `''`
 representam ausência; whitespace, `'{}'` e qualquer residual significativo negam.
 Não faz RESET. Namespace e Pool dedicado devem ser consumer-owned e confiáveis.
 Setters parametrizados LOCAL usam a mesma conexão/tx e verificam ACK exato; erro
-parcial não libera callback. Reuse saudável no mesmo PID, LOCAL/ROLLBACK no mesmo
+parcial não libera callback. Desde a 0.1.2 o preflight é um único `SELECT` com uma
+coluna por chave e os setters são outro `SELECT`, sempre depois dele: transação
+vazia tem quatro comandos (BEGIN, preflight, setters, COMMIT), qualquer que seja o
+número de dimensões. Colunas têm nomes gerados (`c0`, `c1`…), chaves e valores são
+sempre parâmetros, e forma, ordem, tipo e valor são conferidos por posição. O filho
+de `withContext` aplica e restaura com um `SELECT` cada. Reuse saudável no mesmo PID, LOCAL/ROLLBACK no mesmo
 backend e erro/discard com PID substituto são provas distintas, não intercambiáveis.
 
 Erros próprios contextuais usam mensagens estáticas sem valores. Falha do

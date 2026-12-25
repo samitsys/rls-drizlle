@@ -5,6 +5,7 @@ import type { Sql } from 'postgres';
 import type { ContextAccessRequest, ContextDimensions, ContextMetadata, ContextProfiles, TenantAccessRequest, TenantMetadata } from '../contracts.js';
 import { ContextScope } from '../context/context-scope.js';
 import { TenantScope } from '../context/tenant-scope.js';
+import { contextColumn } from '../context/values.js';
 import type { ContextSetting } from '../context/values.js';
 import { TenancyError } from '../errors.js';
 import type { TenancyErrorCode } from '../errors.js';
@@ -15,8 +16,11 @@ import type { OwnershipPorts } from './ownership.js';
 import { executeTransaction } from './transaction.js';
 import type { NativeTransaction } from './transaction.js';
 
-/** RowList is an array with command/count, not node-postgres' rows/fields shape. */
-export function readContextAck(result: unknown): string | null {
+/**
+ * RowList is an array with command/count, not node-postgres' rows/fields shape.
+ * Accepts one row with exactly the generated columns, in order.
+ */
+export function readContextAck(result: unknown, expected: number): readonly (string | null)[] {
   const fail = (): never => { throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'); };
   const own = (value: object, key: string): unknown => {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -29,25 +33,37 @@ export function readContextAck(result: unknown): string | null {
   const command: unknown = Reflect.get(result, 'command'), count: unknown = Reflect.get(result, 'count');
   const columns: unknown = Reflect.get(result, 'columns');
   if (command !== 'SELECT' || count !== 1) return fail();
-  if (!Array.isArray(columns) || own(columns, 'length') !== 1) return fail();
-  const column = own(columns, '0');
-  if (typeof column !== 'object' || column === null || own(column, 'name') !== 'tenant_context') return fail();
+  if (!Array.isArray(columns) || own(columns, 'length') !== expected) return fail();
   const row = own(result, '0');
-  if (typeof row !== 'object' || row === null || Array.isArray(row)
-    || Reflect.ownKeys(row).length !== 1 || !Object.hasOwn(row, 'tenant_context')) return fail();
-  const value = own(row, 'tenant_context');
-  if (value !== null && typeof value !== 'string') return fail();
-  return value;
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return fail();
+  const names = Reflect.ownKeys(row);
+  if (names.length !== expected) return fail();
+  const values: (string | null)[] = [];
+  for (let index = 0; index < expected; index++) {
+    const name = contextColumn(index), column = own(columns, String(index));
+    if (typeof column !== 'object' || column === null || own(column, 'name') !== name || names[index] !== name) return fail();
+    const value = own(row, name);
+    if (value !== null && typeof value !== 'string') return fail();
+    values.push(value);
+  }
+  return values;
 }
 
-async function configure<R extends AnyRelations>(native: NativeTransaction<R>, keys: readonly string[], settings: readonly ContextSetting[]): Promise<void> {
-  for (const key of keys) {
-    const value = readContextAck(await native.execute(sql`SELECT NULLIF(pg_catalog.current_setting(${key}, true), '') AS tenant_context`, 'raw'));
-    if (value !== null && value !== '') throw new TenancyError('TENANT_SESSION_CONTEXT_PRESENT');
+/** Preflight and write stay separate statements; only the generated column name is raw SQL. */
+export async function configure<R extends AnyRelations>(native: NativeTransaction<R>, keys: readonly string[], settings: readonly ContextSetting[]): Promise<void> {
+  if (keys.length > 0) {
+    const columns = keys.map((key, index) =>
+      sql`NULLIF(pg_catalog.current_setting(${key}, true), '') AS ${sql.raw(contextColumn(index))}`);
+    const values = readContextAck(await native.execute(sql`SELECT ${sql.join(columns, sql`, `)}`, 'raw'), keys.length);
+    if (values.some(value => value !== null && value !== '')) throw new TenancyError('TENANT_SESSION_CONTEXT_PRESENT');
   }
-  for (const setting of settings) {
-    const value = readContextAck(await native.execute(sql`SELECT pg_catalog.set_config(${setting.settingKey}, ${setting.value}, true) AS tenant_context`, 'raw'));
-    if (value !== setting.value) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  if (settings.length > 0) {
+    const columns = settings.map((setting, index) =>
+      sql`pg_catalog.set_config(${setting.settingKey}, ${setting.value}, true) AS ${sql.raw(contextColumn(index))}`);
+    const values = readContextAck(await native.execute(sql`SELECT ${sql.join(columns, sql`, `)}`, 'raw'), settings.length);
+    if (settings.some((setting, index) => values[index] !== setting.value)) {
+      throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+    }
   }
 }
 

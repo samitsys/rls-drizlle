@@ -9,6 +9,11 @@ export interface ContextSetting {
   readonly value: string;
 }
 
+/** Fixed column names of the grouped context statements; never derived from keys or values. */
+export function contextColumn(index: number): string {
+  return `c${index}`;
+}
+
 export interface CapturedResolution<TMetadata extends object> {
   readonly metadata: TMetadata;
   readonly settings: readonly ContextSetting[];

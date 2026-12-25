@@ -422,7 +422,7 @@ export function inspectCandidateArchive(bytes: Uint8Array, context: InspectConte
   }
   if (!ended || authority.expectedMembers.some(m => m.required && !contents.has(m.path))) return failure();
   const metadata = exact(parsed(authority.packageJsonUtf8), Object.keys(object(parsed(authority.packageJsonUtf8))));
-  if (metadata.private !== undefined || metadata.license !== 'Apache-2.0' || metadata.version !== '0.1.1') return failure();
+  if (metadata.private !== undefined || metadata.license !== 'Apache-2.0' || metadata.version !== '0.1.2') return failure();
   const pkgName = text(metadata.name), version = text(metadata.version), exports = object(metadata.exports), bin = object(metadata.bin);
   if (Object.keys(bin).length !== 1) return failure();
   same(Object.keys(exports).sort(), supportedSubpaths.map(entry => entry.key).sort());
@@ -663,7 +663,7 @@ export function createExecutionControl(identity: GuardIdentity): ExecutionContro
     if (value.kind === 'READY') {
       if (!hex(value.observedArtifactSha256, 64) || !hex(value.observedArtifactSha512, 128)
         || !hex(value.installedContentManifestSha256, 64) || typeof value.packageName !== 'string' || !value.packageName
-        || value.packageVersion !== '0.1.1' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
+        || value.packageVersion !== '0.1.2' || typeof value.url !== 'string' || !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/$/.test(value.url)) return false;
       const port = Number(value.url.split(':')[2]?.slice(0, -1)); if (!Number.isSafeInteger(port) || port > 65535) return false;
     }
     if (value.kind === 'INIT' || value.kind === 'READY') {

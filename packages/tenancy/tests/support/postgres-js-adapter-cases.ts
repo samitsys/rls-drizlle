@@ -597,16 +597,18 @@ export async function postgresJsAdapterCases(adapter: typeof Adapter, endpoint: 
 
     for (const faulty of [0, 1, 2]) {
       step('construction', 'PJ04-SETUP');
-      let setters = 0, callbacks = 0;
+      const setters: string[] = []; let callbacks = 0;
       const expected = ['ACK_A', 'ACK_B', 'ACK_C'][faulty];
-      const client = root(true, {}, query => { if (query.includes('pg_catalog.set_config(')) setters++; }, value => value === expected ? 'WRONG_ACK' : value);
+      const client = root(true, {}, query => { if (query.includes('pg_catalog.set_config(')) setters.push(query); }, value => value === expected ? 'WRONG_ACK' : value);
       const db = adapter.createPostgresJsContextDatabase({ sql: client, relations, ownership,
         context: { dimensions: { a: { settingKey: 'app.adapter024_a', type: 'text' }, b: { settingKey: 'app.adapter024_b', type: 'text' }, c: { settingKey: 'app.adapter024_c', type: 'text' } },
           profiles: { faults: { allowed: ['a', 'b', 'c'], required: ['a', 'b', 'c'], empty: {} } } },
         authorizer: { async authorize() { return { profile: 'faults', values: { a: 'ACK_A', b: 'ACK_B', c: 'ACK_C' } }; } } });
       step('transaction', 'PJ04-SETUP');
       await assert.rejects(db.transaction({ profile: 'faults', principal: a }, async () => { callbacks++; }), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
-      assert.equal(setters, faulty + 1); assert.equal(callbacks, 0); assert.deepEqual(client.stats, zero()); await db.shutdown();
+      // One statement writes all three values; the mismatch is detected at each position.
+      assert.deepEqual(setters, ['SELECT pg_catalog.set_config($1, $2, true) AS c0, pg_catalog.set_config($3, $4, true) AS c1, pg_catalog.set_config($5, $6, true) AS c2']);
+      assert.equal(callbacks, 0); assert.deepEqual(client.stats, zero()); await db.shutdown();
       facts.push({ id: 'PJ04-SETUP', variant: `context/public-value-transform-ack-mismatch-${faulty + 1}-of-3`, pids: [] });
     }
 

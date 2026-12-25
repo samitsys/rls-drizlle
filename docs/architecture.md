@@ -123,6 +123,7 @@ handler/job fixa perfil -> principal autenticado + candidatos opacos
  -> único authorizer -> {profile,values} canônico capturado
  -> lease pg único -> BEGIN -> preflight TODAS as GUCs
  -> setters LOCAL somente dos valores presentes -> callback tx.db
+    (desde a 0.1.2: um SELECT para o preflight e outro para os setters)
  -> nesting serial/snapshot único -> COMMIT/ROLLBACK -> release/discard
 ```
 
@@ -506,7 +507,7 @@ por chamada, retry automático ou fallback fora da transação.
 | Reentrada de `tenantDb.transaction` (`TenantDatabase` legado), mesmo tenant ou A→B | Recusar antes de nova autorização/conexão, inclusive quando o authorizer chama a própria API. Services colaboram recebendo o mesmo `tx`; membership não consulta circularmente essa API. |
 | Reentrada de `contextDb.transaction` (`ContextDatabase`) dentro de uma transação já ativa da MESMA instância | **Story048:** não recusa — entra automaticamente na transação corrente via `AsyncLocalStorage` (join), mantendo perfil/metadata do pai. Reentrada só é recusada (`TENANT_TRANSACTION_REENTRY`) se o controle não expõe `withContext` (engine legado sem `enterContext`). |
 | `tx.withContext(request, work)` (só `ContextDatabase`) | Abre um filho em outro perfil via savepoint real na mesma conexão: reautoriza, nega escalonamento além das dimensões já resolvidas pelo pai (`CONTEXT_ESCALATION_DENIED`), restaura o `set_config` do perfil pai só no caminho de sucesso (RELEASE não desfaz `set_config`; ROLLBACK TO desfaz sozinho). Um filho concorrente da mesma transação enfileira FIFO; reentrar no próprio ramo (filho chamando o pai) é `TENANT_TRANSACTION_BUSY` imediato, nunca enfileira (evita deadlock). |
-| Preflight de sessão | Antes do setter, ler `NULLIF(pg_catalog.current_setting(settingKey, true), '')` na mesma tx. Qualquer valor não vazio recusa callback, mesmo se igual ao tenant atual. Não fazer RESET ou prometer saneamento do pool. |
+| Preflight de sessão | Antes do setter, ler `NULLIF(pg_catalog.current_setting(settingKey, true), '')` na mesma tx, com todas as chaves configuradas em um único `SELECT` (desde a 0.1.2). Qualquer valor não vazio recusa callback, mesmo se igual ao tenant atual. Não fazer RESET ou prometer saneamento do pool. |
 | Savepoint por `tx.transaction` | Permitir composição nativa no mesmo tenant/perfil. Setter externo ocorre antes dos savepoints; não redefinir tenant no nested (troca de perfil é só via `withContext`). |
 | Callback lança/rejeita | Capturar erro primário dentro do callback e pedir rollback pela Promise nativa. Se rollback também falhar, reportar ambos em `AggregateError` próprio, sem ocultar o primário. Não converter erro em sucesso. |
 | Setter falha | Callback nunca executa; rollback/erro propagam. |

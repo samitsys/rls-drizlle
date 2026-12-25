@@ -10,6 +10,7 @@ import { captureContextAuthorizer, captureMethod, captureRecord, defineRlsContex
 import { buildScopeMap, createChildContextResolver } from '../context/child-context.js';
 import { ContextScope } from '../context/context-scope.js';
 import { TenantScope } from '../context/tenant-scope.js';
+import { contextColumn } from '../context/values.js';
 import type { ContextSetting } from '../context/values.js';
 import { TenancyError } from '../errors.js';
 import type { TenancyErrorCode } from '../errors.js';
@@ -197,38 +198,61 @@ function requireAck(result: unknown, expected: string): void {
   }
 }
 
-function readTenantContext(result: unknown): string | null {
+/** One row with exactly the generated columns, in order; anything else is unconfirmed. */
+function readContextValues(result: unknown, expected: number): readonly (string | null)[] {
   requireAck(result, 'SELECT');
   if (!isRecord(result)) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
   const rows: unknown = result.rows;
   const fields: unknown = result.fields;
   if (!Array.isArray(rows) || rows.length !== 1 || result.rowCount !== 1
-    || !Array.isArray(fields) || fields.length !== 1) {
+    || !Array.isArray(fields) || fields.length !== expected) {
     throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
   }
-  const field: unknown = fields[0];
-  if (!isRecord(field) || field.name !== 'tenant_context') throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
   const row: unknown = rows[0];
-  if (!isRecord(row) || !Object.hasOwn(row, 'tenant_context') || Reflect.ownKeys(row).length !== 1) {
-    throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  if (!isRecord(row)) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  const names = Reflect.ownKeys(row);
+  if (names.length !== expected) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  const values: (string | null)[] = [];
+  for (let index = 0; index < expected; index++) {
+    const name = contextColumn(index);
+    const field: unknown = fields[index];
+    if (!isRecord(field) || field.name !== name || names[index] !== name) {
+      throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+    }
+    const value = row[name];
+    if (value !== null && typeof value !== 'string') {
+      throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+    }
+    values.push(value);
   }
-  const value = row.tenant_context;
-  if (value !== null && typeof value !== 'string') {
-    throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
-  }
-  return value;
+  return values;
 }
 
-/** Shared verified set_config loop; reused for root settings AND child-context apply/restore. */
+/** Refuses residue in ANY configured key, including keys outside the active profile. */
+async function assertNoSessionContext(
+  client: PoolClient, settingKeys: readonly string[], assertHealthy: () => void,
+): Promise<void> {
+  if (settingKeys.length === 0) return;
+  assertHealthy();
+  const columns = settingKeys.map((_, index) =>
+    `NULLIF(pg_catalog.current_setting($${index + 1}, true), '') AS ${contextColumn(index)}`);
+  const values = readContextValues(await client.query(`SELECT ${columns.join(', ')}`, [...settingKeys]), settingKeys.length);
+  if (values.some(value => value !== null && value.length > 0)) throw new TenancyError('TENANT_SESSION_CONTEXT_PRESENT');
+}
+
+/** One verified set_config statement; reused for root settings AND child-context apply/restore. */
 async function applyContextSettings(
   client: PoolClient, settings: readonly ContextSetting[], assertHealthy: () => void,
 ): Promise<void> {
-  for (const setting of settings) {
-    assertHealthy();
-    const value = readTenantContext(await client.query(
-      'SELECT pg_catalog.set_config($1, $2, true) AS tenant_context', [setting.settingKey, setting.value],
-    ));
-    if (value !== setting.value) throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
+  if (settings.length === 0) return;
+  assertHealthy();
+  const columns = settings.map((_, index) =>
+    `pg_catalog.set_config($${index * 2 + 1}, $${index * 2 + 2}, true) AS ${contextColumn(index)}`);
+  const values = readContextValues(await client.query(
+    `SELECT ${columns.join(', ')}`, settings.flatMap(setting => [setting.settingKey, setting.value]),
+  ), settings.length);
+  if (settings.some((setting, index) => values[index] !== setting.value)) {
+    throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');
   }
 }
 
@@ -247,18 +271,7 @@ function createCommandPort(
       case 'begin':
         requireAck(await client.query(begin), 'BEGIN');
         return;
-      case 'preflight': {
-        for (const settingKey of settingKeys) {
-          assertHealthy();
-          const value = readTenantContext(await client.query(
-            "SELECT NULLIF(pg_catalog.current_setting($1, true), '') AS tenant_context", [settingKey],
-          ));
-          if (typeof value === 'string' && value.length > 0) {
-            throw new TenancyError('TENANT_SESSION_CONTEXT_PRESENT');
-          }
-        }
-        return;
-      }
+      case 'preflight': return assertNoSessionContext(client, settingKeys, assertHealthy);
       case 'set-tenant': return applyContextSettings(client, settings, assertHealthy);
       case 'commit': {
         if (commitState !== 'not-attempted') throw new TenancyError('TENANT_TRANSACTION_COMMAND_UNCONFIRMED');

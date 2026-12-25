@@ -149,25 +149,25 @@ test('PJ04-CAPTURE descriptors reject extras/getters/symbols without invocation'
 });
 
 test('PJ04-SETUP independent RowList ACK counterproofs reject wrong shape/count/value', () => {
-  const rowList = (rows: unknown[], command = 'SELECT', count = 1) => Object.assign(rows, { command, count, columns: [{ name: 'tenant_context' }] });
-  assert.equal(readContextAck(rowList([{ tenant_context: null }])), null);
-  assert.equal(readContextAck(rowList([{ tenant_context: 'A' }])), 'A');
+  const rowList = (rows: unknown[], command = 'SELECT', count = 1) => Object.assign(rows, { command, count, columns: [{ name: 'c0' }] });
+  assert.deepEqual(readContextAck(rowList([{ c0: null }]), 1), [null]);
+  assert.deepEqual(readContextAck(rowList([{ c0: 'A' }]), 1), ['A']);
   class NativeShape extends Array<unknown> {
     get command() { return 'SELECT'; }
     get count() { return 1; }
-    get columns() { return [{ name: 'tenant_context' }]; }
+    get columns() { return [{ name: 'c0' }]; }
   }
-  assert.equal(readContextAck(new NativeShape({ tenant_context: 'A' })), 'A');
+  assert.deepEqual(readContextAck(new NativeShape({ c0: 'A' }), 1), ['A']);
   let getters = 0;
-  const accessor = Object.defineProperty({}, 'tenant_context', { enumerable: true, get() { getters++; return 'A'; } });
-  assert.throws(() => readContextAck(rowList([accessor])), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
+  const accessor = Object.defineProperty({}, 'c0', { enumerable: true, get() { getters++; return 'A'; } });
+  assert.throws(() => readContextAck(rowList([accessor]), 1), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
   assert.equal(getters, 0);
-  for (const value of [null, [], [{ tenant_context: 'A' }], { rows: [{ tenant_context: 'A' }], command: 'SELECT', count: 1 },
-    rowList([{ tenant_context: 'A' }], 'UPDATE'), rowList([{ tenant_context: 'A' }], 'SELECT', 2),
-    rowList([{ tenant_context: true }]), rowList([{ tenant_context: 'A', extra: 1 }]), rowList([[{ tenant_context: 'A' }]]),
-    Object.assign(rowList([{ tenant_context: 'A' }]), { columns: [{ name: 'tenant_context' }, { name: 'tenant_context' }] }),
-    Object.assign(rowList([{ tenant_context: 'A' }]), { columns: [{ name: 'wrong' }] })]) {
-    assert.throws(() => readContextAck(value), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
+  for (const value of [null, [], [{ c0: 'A' }], { rows: [{ c0: 'A' }], command: 'SELECT', count: 1 },
+    rowList([{ c0: 'A' }], 'UPDATE'), rowList([{ c0: 'A' }], 'SELECT', 2),
+    rowList([{ c0: true }]), rowList([{ c0: 'A', extra: 1 }]), rowList([[{ c0: 'A' }]]),
+    Object.assign(rowList([{ c0: 'A' }]), { columns: [{ name: 'c0' }, { name: 'c0' }] }),
+    Object.assign(rowList([{ c0: 'A' }]), { columns: [{ name: 'wrong' }] })]) {
+    assert.throws(() => readContextAck(value, 1), code('TENANT_TRANSACTION_COMMAND_UNCONFIRMED'));
   }
 });
 

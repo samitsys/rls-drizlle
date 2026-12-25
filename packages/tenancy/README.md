@@ -60,7 +60,10 @@ With `skipLibCheck: true`, no extra steps are needed. With
    principal may access it.
 3. **Context is per transaction, not per session.** Each `set_config(key,
    value, true)` is local to the transaction, on the SAME connection leased
-   from the pool. It is never a persisted session variable.
+   from the pool. It is never a persisted session variable. Since 0.1.2, the
+   check for leftover context and the write take one statement each, whatever
+   the number of dimensions: an empty transaction is 4 statements (`BEGIN`,
+   check, write, `COMMIT`).
 4. **The application role must not be a superuser or have `BYPASSRLS`.**
 
 The library does not create your RLS policies. Isolation depends on the
